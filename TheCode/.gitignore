@@ -29,6 +29,9 @@ GoogleService-Info.plist
 lib/firebase_options.dart
 firebase-debug.log
 firestore-debug.log
+*-debug.log
+.firebase/
+firebase-export*/
 config/*.local.json
 lib/firebase_options_*.dart
 *.mobileprovision

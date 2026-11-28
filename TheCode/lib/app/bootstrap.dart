@@ -1,55 +1,72 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/firebase/firebase_clients.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_tokens.dart';
-import '../features/shared/tasks/application/task_providers.dart';
 import '../features/campus/application/campus_providers.dart';
 import '../features/campus/domain/campus_data.dart';
 import '../features/personal/application/personal_providers.dart';
 import '../features/personal/domain/personal_data.dart';
+import '../features/shared/tasks/application/task_providers.dart';
 import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import 'config/app_config.dart';
+import 'config/firebase_config.dart';
 import 'demo_tasks.dart';
+import 'firebase_bootstrap.dart';
 import 'routing/navigation_controller.dart';
 import 'tarteeb_app.dart';
 
 /// The composition root selects infrastructure. Features only see contracts.
-void bootstrap() {
+Future<void> bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
   try {
     final config = AppConfig.parse(
       environment: const String.fromEnvironment('APP_ENV'),
       flavor: appFlavor,
     );
-    runApp(createApp(config));
-  } on FormatException {
+    final firebaseConfig = FirebaseConfig.fromEnvironment(
+      config,
+      release:
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          kReleaseMode,
+    );
+    final firebase = await initializeFirebase(firebaseConfig)
+        .timeout(const Duration(seconds: 20));
+    runApp(createApp(config, firebase: firebase));
+  } on Exception {
     runApp(const ConfigurationErrorApp());
   }
 }
 
 /// Production has no demo fixtures and stays signed out until an authentication
-/// adapter is injected. No build silently connects to a Firebase project.
-Widget createApp(AppConfig config, {NavigationController? navigation}) =>
-    ProviderScope(
-      overrides: [
-        personalSourceProvider.overrideWithValue(
-          () async =>
-              config.useDemoData ? samplePersonal : const PersonalData(),
-        ),
-        campusSourceProvider.overrideWithValue(
-          () async => config.useDemoData ? sampleCampus : const CampusData(),
-        ),
-        taskRepositoryProvider.overrideWith(
-          (ref) => InMemoryTaskRepository(config.useDemoData ? demoTasks : []),
-        ),
-      ],
-      child: TarteebApp(
-        workspaceLabel: config.workspaceLabel,
-        demoAccessEnabled: config.useDemoData,
-        navigation: navigation,
-      ),
-    );
+/// adapter is injected. Firebase client setup does not enable account UI/storage.
+Widget createApp(
+  AppConfig config, {
+  NavigationController? navigation,
+  FirebaseClients? firebase,
+}) => ProviderScope(
+  overrides: [
+    if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    personalSourceProvider.overrideWithValue(
+      () async => config.useDemoData ? samplePersonal : const PersonalData(),
+    ),
+    campusSourceProvider.overrideWithValue(
+      () async => config.useDemoData ? sampleCampus : const CampusData(),
+    ),
+    taskRepositoryProvider.overrideWith(
+      (ref) => InMemoryTaskRepository(config.useDemoData ? demoTasks : []),
+    ),
+  ],
+  child: TarteebApp(
+    workspaceLabel: config.workspaceLabel,
+    demoAccessEnabled: config.useDemoData,
+    navigation: navigation,
+  ),
+);
 
 class ConfigurationErrorApp extends StatelessWidget {
   const ConfigurationErrorApp({super.key});

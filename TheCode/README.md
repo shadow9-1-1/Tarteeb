@@ -46,6 +46,9 @@ For a quick web run with Chrome installed:
 flutter run -d chrome --dart-define-from-file=config/development.json
 ```
 
+For Phase 2 Android Firebase runs, use the dedicated project setup and local
+define files in [Firebase setup](docs/firebase.md).
+
 See [environments and signing](docs/environments.md) for production builds,
 configuration precedence, local overrides and troubleshooting.
 Android, iOS and web scaffolds are included and share the Dart code in `lib/`.
@@ -83,8 +86,8 @@ This stops Gradle daemons of the wrapper's version, including any serving other
 projects, so do not use it during another build. The next build uses the new
 settings. Avoid routine `flutter clean`, which forces expensive recompilation.
 
-These resource settings have been checked statically; Android build success and
-peak memory with the reduced limits still need verification during the next run.
+Android development and production debug builds passed with these settings during
+[Firebase verification](docs/firebase-verification.md); peak memory has not been measured.
 See [Gradle configuration](https://docs.gradle.org/current/userguide/build_environment.html),
 [Kotlin daemon memory](https://kotlinlang.org/docs/gradle-compilation-and-caches.html)
 and [test concurrency](https://github.com/dart-lang/test/blob/master/pkgs/test/doc/configuration.md#concurrency).
@@ -125,10 +128,12 @@ isolation. See [environment verification](docs/environment-verification.md) and
 
 ## Firebase and private configuration
 
-Live Firebase setup is a follow-up, described in the architecture document.
-Do not run configuration tools against a private project as part of routine demo
-startup. When integration is implemented, initialize Firebase in app bootstrap and
-inject its repository adapter; keep SDK types in the data layer.
+Firebase Core, Auth and Firestore clients are initialized at bootstrap when
+explicitly enabled. Development and production have dedicated Firebase projects;
+the offline demo remains available. Follow [Firebase setup](docs/firebase.md)
+for public config generation, Android debug/release builds and local emulators.
+Account UI and Firestore task persistence remain follow-up work. Keep SDK types
+in infrastructure/data adapters.
 
 Local environment files, generated Firebase config, service-account filenames and
 signing keys are ignored. Ignore patterns are a safeguard, not secret detection:

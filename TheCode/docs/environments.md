@@ -68,7 +68,7 @@ the repository. `storeFile` accepts an absolute path (forward slashes work on
 Windows) or a path relative to `android/`.
 
 ```sh
-flutter build appbundle --release --flavor production --dart-define-from-file=config/production.json
+flutter build appbundle --release --flavor production --dart-define-from-file=config/production.firebase.local.json
 ```
 
 Release builds use the private signing configuration only when it exists. They
@@ -94,9 +94,12 @@ still an empty in-memory preview. See [navigation](navigation.md).
 - Git ignores local environment/configuration files, Firebase configuration,
   signing keys, FVM caches, build outputs and SDK-local paths. Ignore rules do not
   remove secrets that were already tracked. Review `git diff --cached` before committing.
-- Live Firebase Auth/Firestore setup remains a separate task. Future environments
-  must use separate Firebase projects and matching native registrations, with
-  access enforced by authentication and security rules, not just the build flavor.
+- Firebase clients now use dedicated projects and matching native registrations.
+  See [Firebase setup](firebase.md) for generating `*.firebase.local.json` files.
+  The original JSON files above select offline previews; **Android release runs
+  require `config/production.firebase.local.json` instead**. Access is enforced
+  by authentication and security rules, not just the build flavor. Account UI
+  and task persistence are still follow-up work.
 
 ## Troubleshooting
 

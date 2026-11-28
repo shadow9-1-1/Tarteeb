@@ -49,7 +49,8 @@ capabilities such as tasks belong in `features/shared/`, not in `core/`.
 ## Dependency diagram
 
 Arrows mean source dependency, not runtime response direction. Dashed nodes/edges
-describe the planned Firebase integration, which is not enabled in this starter.
+describe the planned repository integration. Firebase clients can now be enabled
+at bootstrap; task storage remains in memory.
 
 ```mermaid
 flowchart TD
@@ -63,7 +64,8 @@ flowchart TD
   memory --> domain
   bootstrap -.-> firebase["Planned: data / FirestoreTaskRepository"]
   firebase -.-> domain
-  firebase -.-> sdk["Planned: Firebase SDK"]
+  firebase -.-> sdk["Firebase SDK"]
+  bootstrap --> sdk
   bootstrap --> core["core / theme and technical utilities"]
 ```
 
@@ -119,15 +121,17 @@ same `TaskRepository`. Keep document parsing/DTOs in `data/`; convert timestamps
 document IDs and SDK exceptions there, exposing only domain values and typed
 failures. Do not pass snapshots or Firebase exceptions through widgets.
 
-`app/bootstrap.dart` will initialize Firebase and override `taskRepositoryProvider`
-with the adapter. Inject the initialized client and authenticated user context;
+`app/bootstrap.dart` now awaits Firebase initialization and provides
+`core/firebase/FirebaseClients` through `firebaseClientsProvider`. The next data
+adapter will override `taskRepositoryProvider`. Inject the initialized client and authenticated user context;
 do not create Firebase singletons in widgets. Bind repository lifetime to the
 authenticated session, invalidate task state on sign-out/account change, and
 enforce ownership through Firestore security rules as well as query scope.
 Mode filtering is not an authorization boundary.
 
-Firebase setup, Auth, schema/index design, rules/emulator tests and production
-configuration remain separate backlog tasks (004, 014, 015). This starter does
+Firebase project/client setup is documented in [Firebase setup](firebase.md).
+Auth UI, schema/index design, ownership rules and repository emulator tests
+remain separate backlog tasks. This starter does
 not claim persistent storage or live synchronization. When those arrive, contract
 tests must run against both adapters; SDK behavior needs emulator tests.
 
@@ -150,7 +154,7 @@ tests must run against both adapters; SDK behavior needs emulator tests.
 - [Riverpod overrides](https://riverpod.dev/docs/concepts2/overrides) supply the
   repository injection mechanism used by bootstrap and tests.
 - [Firebase Flutter setup](https://firebase.google.com/docs/flutter/setup) documents
-  the future environment-specific initialization workflow.
+  the environment-specific initialization workflow.
 
 See [ADR 0001](adr/0001-feature-first-layered-architecture.md) for alternatives and
 [verification](verification.md) for validation and remaining device checks.

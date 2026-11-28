@@ -1,1 +1,10 @@
 Tarteeb_GitHub_Backlog/
+# Never commit Admin SDK credentials, including files outside the Flutter app.
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.p12
+.env
+.env.*
+!.env.example

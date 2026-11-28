@@ -31,6 +31,8 @@ For Android, choose a device from `flutter devices`, then run
 `flutter run -d <device-id> --flavor development --dart-define-from-file=config/development.json`.
 Development and production use different Android app IDs. See the
 [environment and signing guide](TheCode/docs/environments.md) for production.
+Phase 2 Firebase projects, Auth/Firestore initialization and emulator commands
+are documented in [Firebase setup](TheCode/docs/firebase.md).
 iOS builds require macOS and Xcode; use `flutter run -d <ios-device-id>` without
 an Android flavor flag.
 
