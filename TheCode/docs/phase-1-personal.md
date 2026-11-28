@@ -8,7 +8,7 @@ The planner includes timed errands, a focus block and personal time.
 ## Data and boundaries
 
 - `app/demo_tasks.dart` supplies six Personal tasks, two complete.
-  The shared `Task.isCompleted` field defaults to false for existing callers.
+  The shared `Task.isCompleted` getter derives from task status.
 - `tasksProvider(TaskMode.personal)` supplies both the dashboard and full list.
   `personalTaskProgressProvider` derives completion from that same collection;
   an empty list reports 0%, and Campus tasks never enter the calculation.
@@ -20,8 +20,9 @@ The planner includes timed errands, a focus block and personal time.
 - Task and wellbeing requests have independent loading/error/retry states.
   Raw exception details are not shown.
 
-This is a read-only Phase 1 preview. Tasks and habits cannot be edited, no timer
-runs, and no reminders or calendar connections are created. The labelled sample
+Tasks now support [shared create/edit and status flows](shared-task-flows.md)
+in memory. Habits and focus remain read-only previews; no timer runs and no
+reminders or calendar connections are created. The labelled sample
 day is fixed rather than derived from the device clock. Future date-aware task
 filtering and persistence belong to the shared task application/domain layers.
 

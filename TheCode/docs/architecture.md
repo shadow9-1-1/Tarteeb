@@ -1,8 +1,8 @@
 # Tarteeb architecture
 
 Feature-first organization with four layers inside each feature: presentation,
-application (Riverpod state), domain, and data. The starter implements a read-only
-task slice to demonstrate the boundaries. Add other layers when a feature needs
+application (Riverpod state), domain, and data. Shared tasks implement in-memory
+create, edit, status and list flows to demonstrate the boundaries. Add other layers when a feature needs
 them; do not create empty controller/service abstractions.
 
 `app/config/app_config.dart` validates public development/production settings at
@@ -86,7 +86,7 @@ the lightweight guard is not a full Dart dependency analyzer.
 
 ## State and shared task ownership
 
-`TaskRepository` owns the read contract. The in-memory adapter snapshots its input,
+`TaskRepository` owns the read/create/update contract. The in-memory adapter snapshots its input,
 filters by mode and returns immutable lists. Both task screens invoke the same
 `TaskList(mode: ...)` and `tasksProvider(mode)` family. Mode is a query parameter,
 not a reason to clone task models, providers, repositories, or widgets.
@@ -105,8 +105,10 @@ and async states remain scrollable at large text sizes. See the
 Retry invalidates just the current mode's provider and displays loading again.
 Raw exceptions and private backend details are never rendered to the user.
 
-Future mutations belong in shared application controllers using `AsyncNotifier`
-when they need state. Keep validation and planning rules in pure domain code;
+`TaskActions` performs writes and invalidates only the affected mode; editor and
+detail widgets own pending/error state. Details and dashboard progress derive
+from the same task collection. See [shared task flows](shared-task-flows.md).
+Future mutations can use `AsyncNotifier` when they require shared mutable state. Keep validation and planning rules in pure domain code;
 introduce a use-case class only for reusable or multi-repository business logic.
 Do not add pass-through use cases to every read.
 
