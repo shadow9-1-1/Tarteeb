@@ -7,6 +7,8 @@ import '../core/theme/app_tokens.dart';
 import '../features/shared/tasks/application/task_providers.dart';
 import '../features/campus/application/campus_providers.dart';
 import '../features/campus/domain/campus_data.dart';
+import '../features/personal/application/personal_providers.dart';
+import '../features/personal/domain/personal_data.dart';
 import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import 'config/app_config.dart';
 import 'demo_tasks.dart';
@@ -31,6 +33,10 @@ void bootstrap() {
 Widget createApp(AppConfig config, {NavigationController? navigation}) =>
     ProviderScope(
       overrides: [
+        personalSourceProvider.overrideWithValue(
+          () async =>
+              config.useDemoData ? samplePersonal : const PersonalData(),
+        ),
         campusSourceProvider.overrideWithValue(
           () async => config.useDemoData ? sampleCampus : const CampusData(),
         ),

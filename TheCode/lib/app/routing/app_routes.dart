@@ -9,6 +9,8 @@ abstract final class AppRoutes {
   static const personalPreview = 'personalPreview';
   static const campus = 'campus';
   static const personal = 'personal';
+  static const personalTasks = 'personal-tasks';
+  static const personalPlanner = 'personal-planner';
 
   static const launchPath = '/launch';
   static const onboardingPath = '/onboarding';
@@ -20,6 +22,8 @@ abstract final class AppRoutes {
   static const personalPreviewPath = '/preview/personal';
   static const campusPath = '/campus';
   static const personalPath = '/personal';
+  static const personalTasksPath = '/personal/tasks';
+  static const personalPlannerPath = '/personal/planner';
 
   static const publicPaths = {
     onboardingPath,
@@ -63,6 +67,8 @@ abstract final class AppRoutes {
     return switch (uri.path) {
       campusPath => campusPath,
       personalPath => personalPath,
+      personalTasksPath => personalTasksPath,
+      personalPlannerPath => personalPlannerPath,
       _ => null,
     };
   }

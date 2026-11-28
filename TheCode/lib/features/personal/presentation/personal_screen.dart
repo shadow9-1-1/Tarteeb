@@ -1,25 +1,180 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/app_loader.dart';
+import '../../shared/tasks/application/task_providers.dart';
+import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
-import '../../shared/tasks/presentation/task_list.dart';
+import '../application/personal_providers.dart';
+import 'personal_widgets.dart';
 
-class PersonalScreen extends StatelessWidget {
+class PersonalScreen extends ConsumerWidget {
   const PersonalScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => SliverMainAxisGroup(
-    slivers: [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-          child: Text(
-            'Personal tasks',
-            style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasks = ref.watch(tasksProvider(TaskMode.personal));
+    final progress = ref.watch(personalTaskProgressProvider);
+    final data = ref.watch(personalDataProvider);
+    return SliverToBoxAdapter(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Your personal day',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(data.asData?.value.dayLabel ?? 'Today'),
+                const SizedBox(height: AppSpacing.sm),
+                const Text('A little structure. More room for you.'),
+                const SizedBox(height: AppSpacing.lg),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => context.go('/personal/tasks'),
+                      icon: const Icon(Icons.checklist),
+                      label: const Text('Personal tasks'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/personal/planner'),
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      label: const Text('Open planner'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide =
+                        constraints.maxWidth >= 800 &&
+                        MediaQuery.textScalerOf(context).scale(16) <= 24;
+                    final taskColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        tasks.when(
+                          skipLoadingOnRefresh: false,
+                          loading: () =>
+                              const AppLoader(label: 'Loading tasks'),
+                          error: (_, _) => AppErrorBanner(
+                            message:
+                                'Tasks could not be loaded. Please try again.',
+                            actionLabel: 'Retry tasks',
+                            onAction: () => ref.invalidate(
+                              tasksProvider(TaskMode.personal),
+                            ),
+                          ),
+                          data: (items) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              PersonalProgressCard(
+                                completed: items
+                                    .where((task) => task.isCompleted)
+                                    .length,
+                                total: items.length,
+                                progress: progress.asData?.value ?? 0,
+                                onTasks: () => context.go('/personal/tasks'),
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              _TodayTasks(tasks: items),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                    final wellbeingColumn = data.when(
+                      skipLoadingOnRefresh: false,
+                      loading: () =>
+                          const AppLoader(label: 'Loading your personal day'),
+                      error: (_, _) => AppErrorBanner(
+                        message: 'Your personal day could not be loaded. Please try again.',
+                        actionLabel: 'Retry',
+                        onAction: () => ref.invalidate(personalDataProvider),
+                      ),
+                      data: (day) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PersonalFocusCard(
+                            data: day,
+                            onPlanner: () => context.go('/personal/planner'),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          PersonalHabitsCard(data: day),
+                        ],
+                      ),
+                    );
+                    if (wide) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 3, child: taskColumn),
+                          const SizedBox(width: AppSpacing.lg),
+                          Expanded(flex: 2, child: wellbeingColumn),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        taskColumn,
+                        const SizedBox(height: AppSpacing.lg),
+                        wellbeingColumn,
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const Text(
+                  'Phase 1 preview · Tasks, habits and focus are read-only.',
+                ),
+              ],
+            ),
           ),
         ),
       ),
-      const TaskList(mode: TaskMode.personal),
+    );
+  }
+}
+
+class _TodayTasks extends StatelessWidget {
+  const _TodayTasks({required this.tasks});
+  final List<Task> tasks;
+
+  @override
+  Widget build(BuildContext context) => PersonalCard(
+    title: 'Today’s tasks',
+    icon: Icons.today_outlined,
+    children: [
+      if (tasks.isEmpty)
+        const AppEmptyState(
+          message: 'No tasks yet. Your plans will appear here.',
+        ),
+      for (final task in tasks.take(4))
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          leading: Icon(
+            task.isCompleted ? Icons.check_circle : Icons.circle_outlined,
+            semanticLabel: task.isCompleted ? 'Completed' : 'To do',
+          ),
+          title: Text(task.title, style: Theme.of(context).textTheme.bodyLarge),
+          subtitle: Text(task.isCompleted ? 'Completed' : 'To do'),
+          onTap: () => context.go('/personal/tasks'),
+        ),
+      if (tasks.length > 4) Text('+${tasks.length - 4} more in Personal tasks'),
     ],
   );
 }

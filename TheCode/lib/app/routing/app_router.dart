@@ -5,6 +5,8 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
 import '../../features/campus/presentation/campus_tasks_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
+import '../../features/personal/presentation/personal_tasks_screen.dart';
+import '../../features/personal/presentation/personal_planner_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/onboarding/presentation/privacy_screen.dart';
 import '../../features/onboarding/presentation/mode_selection_screen.dart';
@@ -294,6 +296,26 @@ GoRouter createAppRouter({
             GoRoute(
               name: AppRoutes.personal,
               path: AppRoutes.personalPath,
+              routes: [
+                GoRoute(
+                  name: AppRoutes.personalTasks,
+                  path: 'tasks',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-tasks',
+                    child: const PersonalTasksScreen(),
+                  ),
+                ),
+                GoRoute(
+                  name: AppRoutes.personalPlanner,
+                  path: 'planner',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-planner',
+                    child: const PersonalPlannerScreen(),
+                  ),
+                ),
+              ],
               builder: (context, state) => ModeWorkspace(
                 workspaceLabel: workspaceLabel,
                 mode: 'personal',

@@ -117,6 +117,8 @@ void main() {
             if (label == 'Personal') {
               await tester.tap(find.text(label));
               await tester.pumpAndSettle();
+              await tester.scrollUntilVisible(find.text('Personal tasks'), 100);
+              await tapVisible(tester, find.text('Personal tasks'));
             }
             await tester.scrollUntilVisible(find.text('$label tasks'), 100);
             final heading = tester.widget<Text>(find.text('$label tasks'));

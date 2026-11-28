@@ -58,7 +58,17 @@ class TaskList extends ConsumerWidget {
             itemBuilder: (context, index) => Card(
               child: ListTile(
                 key: ValueKey(items[index].id),
-                leading: const Icon(Icons.task_alt),
+                leading: Icon(
+                  items[index].isCompleted
+                      ? Icons.check_circle
+                      : Icons.circle_outlined,
+                  semanticLabel: items[index].isCompleted
+                      ? 'Completed'
+                      : 'To do',
+                ),
+                subtitle: Text(
+                  items[index].isCompleted ? 'Completed' : 'To do',
+                ),
                 title: Text(
                   items[index].title,
                   style: theme.textTheme.bodyLarge,

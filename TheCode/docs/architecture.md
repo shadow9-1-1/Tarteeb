@@ -87,9 +87,11 @@ the lightweight guard is not a full Dart dependency analyzer.
 ## State and shared task ownership
 
 `TaskRepository` owns the read contract. The in-memory adapter snapshots its input,
-filters by mode and returns immutable lists. Both screens invoke the same
+filters by mode and returns immutable lists. Both task screens invoke the same
 `TaskList(mode: ...)` and `tasksProvider(mode)` family. Mode is a query parameter,
 not a reason to clone task models, providers, repositories, or widgets.
+The Personal dashboard also reads this provider for its preview and completion
+progress; focus, habits and planner blocks use a separate injectable Personal source.
 
 Riverpod owns asynchronous loading state and dependency injection. GoRouter owns
 the selected mode and independent branch navigators. Visited mode branches stay

@@ -45,10 +45,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Personal tasks'), findsOneWidget);
     expect(find.text('Review lecture notes'), findsNothing);
-    expect(
-      find.text('No tasks yet. Your plans will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('Your personal day'), findsOneWidget);
+    expect(find.text('2 of 6 tasks complete'), findsOneWidget);
     await tester.tap(find.text('Campus'));
     await tester.pumpAndSettle();
     expect(find.text('Review lecture notes'), findsOneWidget);

@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/app_loader.dart';
+import '../application/personal_providers.dart';
+import 'personal_widgets.dart';
+
+class PersonalPlannerScreen extends ConsumerWidget {
+  const PersonalPlannerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SliverToBoxAdapter(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => context.go('/personal'),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Personal dashboard'),
+                ),
+              ),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Your daily planner',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ref
+                  .watch(personalDataProvider)
+                  .when(
+                    skipLoadingOnRefresh: false,
+                    loading: () => const AppLoader(label: 'Loading your plan'),
+                    error: (_, _) => AppErrorBanner(
+                      message:
+                          'Your plan could not be loaded. Please try again.',
+                      actionLabel: 'Retry',
+                      onAction: () => ref.invalidate(personalDataProvider),
+                    ),
+                    data: (day) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(day.dayLabel),
+                        const SizedBox(height: AppSpacing.lg),
+                        if (day.plan.isEmpty)
+                          const AppEmptyState(
+                            title: 'Room for what matters',
+                            message:
+                                'Your planned activities will appear here.',
+                            icon: Icons.event_available_outlined,
+                          ),
+                        for (final block in day.plan)
+                          PersonalPlanCard(block: block),
+                      ],
+                    ),
+                  ),
+              const Text(
+                'Read-only preview · No calendar is connected or reminders scheduled.',
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

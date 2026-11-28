@@ -18,7 +18,9 @@ owns the router for its widget lifetime and renders `MaterialApp.router`.
 | `campus-classes`, `campus-deadlines`, `campus-courses` | `/campus/classes`, `/campus/deadlines`, `/campus/courses` | Full Campus collections |
 | `campus-course` | `/campus/courses/:courseId` | Course detail |
 | `campus-tasks`, `campus-resources` | `/campus/tasks`, `/campus/resources` | Task list and resource placeholder |
-| `personal` | `/personal` | Protected Personal task workspace |
+| `personal` | `/personal` | Protected Personal dashboard |
+| `personal-tasks` | `/personal/tasks` | Personal task list |
+| `personal-planner` | `/personal/planner` | Daily plan and focus blocks |
 
 `/` resolves to the appropriate launch destination. Use
 `context.goNamed(AppRoutes.personal)` instead of scattering path literals.
@@ -37,7 +39,7 @@ The top-level redirect runs before protected screens build:
    default). Authenticated users visiting public entry routes return to a mode.
 
 A known requested destination travels through the gates in the `from` query
-parameter. Only local `/campus`, `/personal`, and the listed Campus child destinations are accepted;
+parameter. Only local `/campus`, `/personal`, and the listed Campus and Personal child destinations are accepted;
 external URLs, protocol-relative URLs, traversal paths, and unknown paths cannot
 be used as return destinations. These routes currently have no query-driven
 screen state, so only the canonical path is retained. Course IDs use lowercase
@@ -102,7 +104,7 @@ On a fresh launch:
 
 - An explicit supported deep link takes precedence over the saved mode.
 - Without a deep link, restore the last mode after the session gates pass.
-  Campus child routes restore their matching detail or collection screen.
+  Campus and Personal child routes restore their matching screen.
 - A missing/expired session always requires sign-in first, even when a protected
   mode was saved. A valid backend session can proceed immediately after restore.
 

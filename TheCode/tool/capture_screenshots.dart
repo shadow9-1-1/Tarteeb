@@ -101,6 +101,56 @@ void main() {
       });
     }
 
+    if (const bool.fromEnvironment('PERSONAL_SCREENSHOTS')) {
+      for (final (name, size, path, theme) in [
+        (
+          'dashboard-mobile',
+          const Size(390, 844),
+          '/personal',
+          ThemeMode.light,
+        ),
+        ('dashboard-full', const Size(390, 2100), '/personal', ThemeMode.light),
+        (
+          'dashboard-desktop',
+          const Size(1280, 1100),
+          '/personal',
+          ThemeMode.light,
+        ),
+        ('dashboard-dark', const Size(1280, 1100), '/personal', ThemeMode.dark),
+        (
+          'planner',
+          const Size(390, 1200),
+          '/personal/planner',
+          ThemeMode.light,
+        ),
+        ('tasks', const Size(390, 1000), '/personal/tasks', ThemeMode.light),
+      ]) {
+        tester.view.physicalSize = size;
+        final navigation = await readyNavigation();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: ProviderScope(
+              key: ObjectKey(navigation),
+              overrides: [
+                taskRepositoryProvider.overrideWithValue(
+                  InMemoryTaskRepository(demoTasks),
+                ),
+              ],
+              child: TarteebApp(
+                navigation: navigation,
+                initialLocation: path,
+                themeMode: theme,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('personal-$name');
+      }
+      return;
+    }
+
     if (const bool.fromEnvironment('CAMPUS_SCREENSHOTS')) {
       for (final (name, size, path, theme) in [
         ('dashboard-mobile', const Size(390, 1800), '/campus', ThemeMode.light),
