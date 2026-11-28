@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_banner.dart';
+import '../../../../core/widgets/app_loader.dart';
+import '../application/task_actions.dart';
+import '../application/task_providers.dart';
+import '../domain/task.dart';
+import '../domain/task_mode.dart';
+import 'task_navigation.dart';
+import 'task_page.dart';
+
+class TaskDetailScreen extends ConsumerStatefulWidget {
+  const TaskDetailScreen({required this.mode, required this.taskId, super.key});
+  final TaskMode mode;
+  final String taskId;
+
+  @override
+  ConsumerState<TaskDetailScreen> createState() => _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _setStatus(Task task, TaskStatus status) async {
+    if (_saving || task.status == status) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(taskActionsProvider).setStatus(task, status);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Task marked ${status.label.toLowerCase()}.')),
+        );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Status could not be updated. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TaskPage(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => context.go(TaskNavigation.list(widget.mode)),
+            icon: const Icon(Icons.arrow_back),
+            label: Text('Back to ${TaskNavigation.label(widget.mode)} tasks'),
+          ),
+        ),
+        ref
+            .watch(taskProvider((widget.mode, widget.taskId)))
+            .when(
+              skipLoadingOnRefresh: false,
+              loading: () => const AppLoader(label: 'Loading task'),
+              error: (_, _) => AppErrorBanner(
+                message: 'Task could not be loaded. Please try again.',
+                actionLabel: 'Retry',
+                onAction: () => ref.invalidate(tasksProvider(widget.mode)),
+              ),
+              data: (task) => task == null
+                  ? const AppEmptyState(
+                      title: 'Task not found',
+                      message: 'It may belong to another mode or a previous app session.',
+                    )
+                  : _content(context, task),
+            ),
+      ],
+    ),
+  );
+
+  Widget _content(BuildContext context, Task task) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        '${TaskNavigation.label(task.mode)} task',
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Semantics(
+        header: true,
+        child: Text(
+          task.title,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Chip(
+          avatar: const Icon(Icons.flag_outlined, size: 18),
+          label: Text('${task.priority.label} priority', maxLines: 3),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      Text('Notes', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: AppSpacing.sm),
+      Text(task.notes.isEmpty ? 'No notes yet.' : task.notes),
+      const SizedBox(height: AppSpacing.lg),
+      Text('Status', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          for (final status in TaskStatus.values)
+            ChoiceChip(
+              label: Text(status.label, maxLines: 3),
+              selected: task.status == status,
+              onSelected: _saving ? null : (_) => _setStatus(task, status),
+            ),
+        ],
+      ),
+      if (_saving) const AppLoader(label: 'Updating status'),
+      if (_error != null) ...[
+        const SizedBox(height: AppSpacing.md),
+        AppErrorBanner(message: _error!),
+      ],
+      const SizedBox(height: AppSpacing.lg),
+      AppButton(
+        label: 'Edit task',
+        icon: Icons.edit_outlined,
+        onPressed: _saving
+            ? null
+            : () => context.go(TaskNavigation.edit(task.mode, task.id)),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      const Text('Mock task · Changes last until the app restarts.'),
+    ],
+  );
+}

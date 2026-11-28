@@ -4,6 +4,16 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
 
+final taskProvider = Provider.autoDispose
+    .family<AsyncValue<Task?>, (TaskMode, String)>(
+      (ref, key) => ref.watch(tasksProvider(key.$1)).whenData<Task?>((tasks) {
+        for (final task in tasks) {
+          if (task.id == key.$2) return task;
+        }
+        return null;
+      }),
+    );
+
 final taskRepositoryProvider = Provider<TaskRepository>(
   (ref) =>
       throw StateError('Configure TaskRepository at the app composition root.'),

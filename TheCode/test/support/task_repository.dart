@@ -1,0 +1,19 @@
+import 'package:tarteeb/features/shared/tasks/domain/task.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
+
+/// Read-path test doubles deliberately fail if a test unexpectedly mutates data.
+abstract class ReadOnlyTaskRepository implements TaskRepository {
+  @override
+  Future<Task> createTask({
+    required TaskMode mode,
+    required String title,
+    String notes = '',
+    TaskPriority priority = TaskPriority.normal,
+    TaskStatus status = TaskStatus.toDo,
+  }) async => throw UnsupportedError('This test double only supports reads.');
+
+  @override
+  Future<Task> updateTask(Task task) async =>
+      throw UnsupportedError('This test double only supports reads.');
+}

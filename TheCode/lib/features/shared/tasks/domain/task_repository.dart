@@ -1,8 +1,18 @@
 import 'task.dart';
 import 'task_mode.dart';
 
-/// Returns only the selected mode's tasks; an empty list is a successful read.
-/// Failures complete the future with an error, never an empty success result.
+/// Reads and writes are scoped to a mode. Failures never become empty successes.
 abstract interface class TaskRepository {
   Future<List<Task>> fetchTasks(TaskMode mode);
+
+  Future<Task> createTask({
+    required TaskMode mode,
+    required String title,
+    String notes = '',
+    TaskPriority priority = TaskPriority.normal,
+    TaskStatus status = TaskStatus.toDo,
+  });
+
+  /// Reject missing tasks and IDs belonging to another mode.
+  Future<Task> updateTask(Task task);
 }

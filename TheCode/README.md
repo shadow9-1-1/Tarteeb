@@ -7,7 +7,7 @@ or credentials. First launch offers welcome, privacy/notification explanations,
 mode selection and a sample dashboard, then **Enter demo workspace**.
 Production has no demo fixtures and remains at sign-in until real authentication
 is connected. Onboarding and the last mode are saved locally; tasks still have
-no persistent storage or editing. See [routing and access](docs/navigation.md).
+no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 
 ## Run from a fresh clone
 
@@ -55,6 +55,39 @@ run `flutter run -d <ios-device-id>` from `TheCode`. The Xcode workspace is
 iOS builds cannot be verified on this Windows host.
 Commit `pubspec.lock` so application dependencies stay reproducible. First-time
 dependency/tool downloads require network access; app startup needs no backend.
+
+## Keeping local runs responsive
+
+Android builds use a 3 GB Gradle heap, a separate 1 GB Kotlin heap, at most two
+Gradle workers and low process priority. These are heap limits, not a cap on
+total system or JVM memory. Tests default to one suite at a time through
+`dart_test.yaml`; a dedicated CI runner can override this with
+`flutter test --concurrency=4`.
+
+Run analysis, tests, screenshot capture and builds sequentially, and avoid
+starting tests while an Android build or IDE Gradle import is active. Prefer a
+targeted test file during iteration. These settings trade some build/test speed
+for lower peak resource use.
+
+A VS Code Java extension can import the Android Gradle project in the background.
+If Oracle Java and Red Hat Java are both enabled, disable Oracle Java **for this
+workspace** when doing Flutter/Dart work (Extensions > Java by Oracle > gear >
+Disable (Workspace)). This avoids the extra Oracle Gradle import while retaining
+Dart/Flutter tooling. A failed IDE import reporting `Java heap space` is a
+separate problem; reducing heap limits alone does not repair that import.
+
+Existing Gradle/Kotlin processes keep their original memory settings. After
+current builds/imports finish or you cancel them, close the IDE, then run
+`TheCode\android\gradlew.bat --stop` from the repository root before reopening.
+This stops Gradle daemons of the wrapper's version, including any serving other
+projects, so do not use it during another build. The next build uses the new
+settings. Avoid routine `flutter clean`, which forces expensive recompilation.
+
+These resource settings have been checked statically; Android build success and
+peak memory with the reduced limits still need verification during the next run.
+See [Gradle configuration](https://docs.gradle.org/current/userguide/build_environment.html),
+[Kotlin daemon memory](https://kotlinlang.org/docs/gradle-compilation-and-caches.html)
+and [test concurrency](https://github.com/dart-lang/test/blob/master/pkgs/test/doc/configuration.md#concurrency).
 
 ## Verify
 

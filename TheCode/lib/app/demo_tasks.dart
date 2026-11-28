@@ -17,7 +17,13 @@ const demoTasks = [
     mode: TaskMode.personal,
     isCompleted: true,
   ),
-  Task(id: 'personal-3', title: 'Pick up groceries', mode: TaskMode.personal),
+  Task(
+    id: 'personal-3',
+    title: 'Pick up groceries',
+    mode: TaskMode.personal,
+    notes: 'Vegetables, oats, yogurt and coffee. Bring a reusable bag.',
+    priority: TaskPriority.high,
+  ),
   Task(
     id: 'personal-4',
     title: 'Plan meals for the week',

@@ -10,11 +10,14 @@ import 'package:tarteeb/features/shared/tasks/data/in_memory_task_repository.dar
 import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
+
+import '../support/task_repository.dart';
+
 import 'package:tarteeb/main.dart' as entry;
 
 import '../support/navigation.dart';
 
-class CallbackTaskRepository implements TaskRepository {
+class CallbackTaskRepository extends ReadOnlyTaskRepository {
   CallbackTaskRepository(this.fetch);
   final Future<List<Task>> Function(TaskMode) fetch;
 

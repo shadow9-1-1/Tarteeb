@@ -12,9 +12,11 @@ import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
+import '../support/task_repository.dart';
+
 import '../support/navigation.dart';
 
-class _Tasks implements TaskRepository {
+class _Tasks extends ReadOnlyTaskRepository {
   final calls = <TaskMode>[];
   @override
   Future<List<Task>> fetchTasks(TaskMode mode) async {

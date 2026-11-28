@@ -13,6 +13,8 @@ import '../../features/onboarding/presentation/mode_selection_screen.dart';
 import '../../features/onboarding/presentation/dashboard_preview_screen.dart';
 import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
+import '../../features/shared/tasks/presentation/task_detail_screen.dart';
+import '../../features/shared/tasks/presentation/task_editor_screen.dart';
 import '../home_screen.dart';
 import 'access_screen.dart';
 import 'app_routes.dart';
@@ -279,6 +281,8 @@ GoRouter createAppRouter({
                               ),
                             ),
                           ]
+                        : section == 'tasks'
+                        ? _taskRoutes(workspaceLabel, TaskMode.campus)
                         : [],
                   ),
               ],
@@ -300,6 +304,7 @@ GoRouter createAppRouter({
                 GoRoute(
                   name: AppRoutes.personalTasks,
                   path: 'tasks',
+                  routes: _taskRoutes(workspaceLabel, TaskMode.personal),
                   builder: (context, state) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
@@ -342,3 +347,42 @@ GoRouter createAppRouter({
     ),
   ),
 );
+
+List<RouteBase> _taskRoutes(String workspaceLabel, TaskMode mode) => [
+  GoRoute(
+    name: '${mode.name}-task-new',
+    path: 'new',
+    builder: (context, state) => ModeWorkspace(
+      workspaceLabel: workspaceLabel,
+      mode: '${mode.name}-task-new',
+      child: TaskEditorScreen(mode: mode),
+    ),
+  ),
+  GoRoute(
+    name: '${mode.name}-task-detail',
+    path: ':taskId',
+    builder: (context, state) => ModeWorkspace(
+      workspaceLabel: workspaceLabel,
+      mode: '${mode.name}-task-${state.pathParameters['taskId']}',
+      child: TaskDetailScreen(
+        key: ValueKey((mode, state.pathParameters['taskId'])),
+        mode: mode,
+        taskId: state.pathParameters['taskId']!,
+      ),
+    ),
+    routes: [
+      GoRoute(
+        name: '${mode.name}-task-edit',
+        path: 'edit',
+        builder: (context, state) => ModeWorkspace(
+          workspaceLabel: workspaceLabel,
+          mode: '${mode.name}-task-${state.pathParameters['taskId']}-edit',
+          child: TaskEditorScreen(
+            mode: mode,
+            taskId: state.pathParameters['taskId']!,
+          ),
+        ),
+      ),
+    ],
+  ),
+];

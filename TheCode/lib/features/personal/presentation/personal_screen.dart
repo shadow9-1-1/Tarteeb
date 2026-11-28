@@ -9,6 +9,7 @@ import '../../../core/widgets/app_loader.dart';
 import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/personal_providers.dart';
 import 'personal_widgets.dart';
 
@@ -139,7 +140,7 @@ class PersonalScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const Text(
-                  'Phase 1 preview · Tasks, habits and focus are read-only.',
+                  'Mock tasks stay until restart. Habits and focus are sample previews.',
                 ),
               ],
             ),
@@ -171,8 +172,9 @@ class _TodayTasks extends StatelessWidget {
             semanticLabel: task.isCompleted ? 'Completed' : 'To do',
           ),
           title: Text(task.title, style: Theme.of(context).textTheme.bodyLarge),
-          subtitle: Text(task.isCompleted ? 'Completed' : 'To do'),
-          onTap: () => context.go('/personal/tasks'),
+          subtitle: Text(task.status.label),
+          onTap: () =>
+              context.go(TaskNavigation.detail(TaskMode.personal, task.id)),
         ),
       if (tasks.length > 4) Text('+${tasks.length - 4} more in Personal tasks'),
     ],

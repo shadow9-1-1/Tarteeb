@@ -17,6 +17,8 @@ import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
+import '../support/task_repository.dart';
+
 import '../support/navigation.dart';
 
 GoRouter router(WidgetTester tester) =>
@@ -53,7 +55,7 @@ Future<void> mount(
   );
 }
 
-class RetryTasks implements TaskRepository {
+class RetryTasks extends ReadOnlyTaskRepository {
   int calls = 0;
   @override
   Future<List<Task>> fetchTasks(TaskMode mode) async {
@@ -79,11 +81,7 @@ void main() {
       expect(find.text('25 min'), findsOneWidget);
       expect(find.text('2 of 3 habits complete'), findsOneWidget);
       expect(find.text('Review lecture notes'), findsNothing);
-      for (final label in [
-        'Personal tasks',
-        'View all tasks',
-        'Pick up groceries',
-      ]) {
+      for (final label in ['Personal tasks', 'View all tasks']) {
         await tapVisible(tester, find.text(label));
         expect(
           router(tester).routeInformationProvider.value.uri.path,
@@ -94,6 +92,13 @@ void main() {
         expect(find.text('To do'), findsNWidgets(4));
         await tapVisible(tester, find.text('Personal dashboard'));
       }
+      await tapVisible(tester, find.text('Pick up groceries'));
+      expect(
+        router(tester).routeInformationProvider.value.uri.path,
+        '/personal/tasks/personal-3',
+      );
+      await tapVisible(tester, find.text('Back to Personal tasks'));
+      await tapVisible(tester, find.text('Personal dashboard'));
       for (final label in ['Open planner', 'See focus plan']) {
         await tapVisible(tester, find.text(label));
         expect(

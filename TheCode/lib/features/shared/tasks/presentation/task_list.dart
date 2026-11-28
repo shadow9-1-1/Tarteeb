@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_empty_state.dart';
@@ -7,6 +8,7 @@ import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../application/task_providers.dart';
 import '../domain/task_mode.dart';
+import 'task_navigation.dart';
 
 /// Shared task sliver, placed after the screen heading in a CustomScrollView.
 /// Headers and all async states can scroll together at large text sizes.
@@ -58,16 +60,21 @@ class TaskList extends ConsumerWidget {
             itemBuilder: (context, index) => Card(
               child: ListTile(
                 key: ValueKey(items[index].id),
+                onTap: () =>
+                    context.go(TaskNavigation.detail(mode, items[index].id)),
+                trailing: const Icon(Icons.chevron_right),
                 leading: Icon(
                   items[index].isCompleted
                       ? Icons.check_circle
                       : Icons.circle_outlined,
-                  semanticLabel: items[index].isCompleted
-                      ? 'Completed'
-                      : 'To do',
+                  semanticLabel: items[index].status.label,
                 ),
-                subtitle: Text(
-                  items[index].isCompleted ? 'Completed' : 'To do',
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(items[index].status.label),
+                    Text('${items[index].priority.label} priority'),
+                  ],
                 ),
                 title: Text(
                   items[index].title,

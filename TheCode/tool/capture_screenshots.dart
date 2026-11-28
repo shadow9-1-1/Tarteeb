@@ -23,9 +23,11 @@ import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
+import '../test/support/task_repository.dart';
+
 import '../test/support/navigation.dart';
 
-class _PendingRepository implements TaskRepository {
+class _PendingRepository extends ReadOnlyTaskRepository {
   final result = Completer<List<Task>>();
 
   @override
@@ -99,6 +101,60 @@ void main() {
           image.dispose();
         }
       });
+    }
+
+    if (const bool.fromEnvironment('TASK_SCREENSHOTS')) {
+      for (final (name, size, path, theme) in [
+        ('list', const Size(390, 1200), '/personal/tasks', ThemeMode.light),
+        (
+          'detail',
+          const Size(390, 1000),
+          '/personal/tasks/personal-3',
+          ThemeMode.light,
+        ),
+        (
+          'create',
+          const Size(390, 1200),
+          '/personal/tasks/new',
+          ThemeMode.light,
+        ),
+        (
+          'edit-wide',
+          const Size(1280, 1100),
+          '/personal/tasks/personal-3/edit',
+          ThemeMode.light,
+        ),
+        (
+          'edit-dark',
+          const Size(390, 1200),
+          '/personal/tasks/personal-3/edit',
+          ThemeMode.dark,
+        ),
+      ]) {
+        tester.view.physicalSize = size;
+        final navigation = await readyNavigation();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: ProviderScope(
+              key: ObjectKey(navigation),
+              overrides: [
+                taskRepositoryProvider.overrideWithValue(
+                  InMemoryTaskRepository(demoTasks),
+                ),
+              ],
+              child: TarteebApp(
+                navigation: navigation,
+                initialLocation: path,
+                themeMode: theme,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('task-$name');
+      }
+      return;
     }
 
     if (const bool.fromEnvironment('PERSONAL_SCREENSHOTS')) {

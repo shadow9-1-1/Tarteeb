@@ -12,9 +12,11 @@ import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
+import '../support/task_repository.dart';
+
 import '../support/navigation.dart';
 
-class _RetryRepository implements TaskRepository {
+class _RetryRepository extends ReadOnlyTaskRepository {
   final first = Completer<List<Task>>();
   var requests = 0;
 
