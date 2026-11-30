@@ -12,6 +12,10 @@ import '../features/personal/application/personal_providers.dart';
 import '../features/personal/domain/personal_data.dart';
 import '../features/shared/tasks/application/task_providers.dart';
 import '../features/shared/tasks/data/in_memory_task_repository.dart';
+import '../features/shared/settings/application/settings_providers.dart';
+import '../features/shared/settings/data/preferences_settings_repository.dart';
+import '../features/shared/settings/domain/app_settings.dart';
+import '../features/shared/settings/domain/settings_repository.dart';
 import 'config/app_config.dart';
 import 'config/firebase_config.dart';
 import 'demo_tasks.dart';
@@ -48,8 +52,14 @@ Widget createApp(
   AppConfig config, {
   NavigationController? navigation,
   FirebaseClients? firebase,
+  SettingsRepository? settings,
 }) => ProviderScope(
   overrides: [
+    settingsRepositoryProvider.overrideWith(
+      (ref) =>
+          settings ??
+          PreferencesSettingsRepository(namespace: config.environment.name),
+    ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
     personalSourceProvider.overrideWithValue(
       () async => config.useDemoData ? samplePersonal : const PersonalData(),
@@ -61,12 +71,27 @@ Widget createApp(
       (ref) => InMemoryTaskRepository(config.useDemoData ? demoTasks : []),
     ),
   ],
-  child: TarteebApp(
+  child: _ConfiguredApp(config: config, navigation: navigation),
+);
+
+class _ConfiguredApp extends ConsumerWidget {
+  const _ConfiguredApp({required this.config, this.navigation});
+  final AppConfig config;
+  final NavigationController? navigation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TarteebApp(
     workspaceLabel: config.workspaceLabel,
     demoAccessEnabled: config.useDemoData,
     navigation: navigation,
-  ),
-);
+    settingsRepository: ref.watch(settingsRepositoryProvider),
+    themeMode: switch (ref.watch(themePreferenceProvider).asData?.value) {
+      ThemePreference.light => ThemeMode.light,
+      ThemePreference.dark => ThemeMode.dark,
+      _ => ThemeMode.system,
+    },
+  );
+}
 
 class ConfigurationErrorApp extends StatelessWidget {
   const ConfigurationErrorApp({super.key});

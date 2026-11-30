@@ -8,6 +8,7 @@ import 'package:tarteeb/app/config/app_config.dart';
 import '../support/navigation.dart';
 
 void main() {
+  setUp(mockNavigationPreferences);
   test('no configuration starts a credential-free development build', () {
     expect(AppConfig.parse().useDemoData, isTrue);
   });

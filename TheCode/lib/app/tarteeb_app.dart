@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/shared/settings/domain/settings_repository.dart';
 import 'routing/app_router.dart';
 import 'routing/auth_session.dart';
 import 'routing/navigation_controller.dart';
@@ -15,6 +16,7 @@ class TarteebApp extends StatefulWidget {
     this.themeMode = ThemeMode.system,
     this.demoAccessEnabled = false,
     this.navigation,
+    this.settingsRepository,
     this.initialLocation,
     super.key,
   });
@@ -24,6 +26,7 @@ class TarteebApp extends StatefulWidget {
 
   /// Injected controllers are owned and disposed by the caller.
   final NavigationController? navigation;
+  final SettingsRepository? settingsRepository;
   final String? initialLocation;
 
   @override
@@ -45,6 +48,7 @@ class _TarteebAppState extends State<TarteebApp> {
               : SignedOutAuthSession(),
           store: PreferencesNavigationStore(
             namespace: widget.demoAccessEnabled ? 'development' : 'production',
+            settings: widget.settingsRepository,
           ),
         );
     _router = createAppRouter(

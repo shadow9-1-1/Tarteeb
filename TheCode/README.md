@@ -120,6 +120,7 @@ See [Firestore access policy, prerequisites and emulator verification](docs/fire
 
 ## Architecture
 
+- [Local theme, mode and focus preferences](docs/settings.md)
 - [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
 - [Firestore security rules, emulator tests and CI](docs/firestore-security.md)
 - [Phase 1 onboarding demo, screen previews and verification](docs/phase-1-onboarding.md)

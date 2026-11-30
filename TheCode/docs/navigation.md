@@ -95,10 +95,12 @@ released. No extra product tabs are invented for features that are not built yet
 
 ## Relaunch and process restoration
 
-`PreferencesNavigationStore` uses `SharedPreferencesAsync` to store one versioned
+`PreferencesNavigationStore` uses `SharedPreferencesAsync` to store a versioned
 JSON snapshot: onboarding completion and the last successfully navigated route.
-Development and production have separate keys. Unknown/corrupt saved routes fall
-back to Campus; malformed JSON falls back to a fresh onboarding snapshot. Writes
+It shares the [settings repository](settings.md) to persist the selected mode as
+a stable enum string. Development and production have separate keys. Unknown or
+corrupt routes fall back to the selected mode's root (Campus by default);
+malformed JSON falls back to a fresh onboarding snapshot in that mode. Writes
 are serialized so rapid switching cannot let an older write win. Preference
 storage is best effort: a mode-write failure shows a warning and navigation keeps
 working; the previous saved mode may be restored next launch.
