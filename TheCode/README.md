@@ -120,6 +120,7 @@ See [Firestore access policy, prerequisites and emulator verification](docs/fire
 
 ## Architecture
 
+- [Shared Platform epic: requirement links, milestone risks, integration paths and demo readiness](docs/shared-platform.md)
 - [Repository contracts, loading, offline feedback and acknowledged writes](docs/repository-conventions.md)
 - [Local theme, mode and focus preferences](docs/settings.md)
 - [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
