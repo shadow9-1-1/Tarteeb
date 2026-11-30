@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../features/shared/planning/application/planning_providers.dart';
+import 'planning_composition.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_tokens.dart';
 import '../features/campus/application/campus_providers.dart';
@@ -61,6 +63,8 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null)
+      planningRepositoriesProvider.overrideWith(composePlanningRepositories),
     personalSourceProvider.overrideWithValue(
       () async => config.useDemoData ? samplePersonal : const PersonalData(),
     ),

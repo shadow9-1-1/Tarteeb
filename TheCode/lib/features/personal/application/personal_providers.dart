@@ -1,3 +1,5 @@
+import '../../../core/state/repository_async.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/tasks/application/task_providers.dart';
@@ -10,8 +12,8 @@ final personalSourceProvider = Provider<Future<PersonalData> Function()>(
       () async => samplePersonal,
 );
 final personalDataProvider = FutureProvider.autoDispose<PersonalData>(
-  (ref) => ref.watch(personalSourceProvider)(),
-  retry: (count, error) => null,
+  (ref) => loadRepository(() => ref.watch(personalSourceProvider)()),
+  retry: manualRepositoryRetry,
 );
 
 /// Progress and the task screen always read the same Personal task collection.

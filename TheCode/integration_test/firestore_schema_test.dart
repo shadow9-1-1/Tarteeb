@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -6,6 +8,8 @@ import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
 import 'package:tarteeb/core/firebase/firebase_clients.dart';
+import 'package:tarteeb/core/domain/repository_failure.dart';
+import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
 import 'package:tarteeb/features/shared/planning/data/document_codec.dart';
 import 'package:tarteeb/features/shared/planning/data/owner_document_store.dart';
 import 'package:tarteeb/features/shared/planning/data/planning_document.dart';
@@ -16,6 +20,7 @@ import '../test/support/planning_documents.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   late FirebaseClients clients;
+  late String emulatorHost;
   late OwnerDocumentStore store;
   late String alice, bob, emailA, emailB;
   late List<PlanningDocument> records;
@@ -65,6 +70,7 @@ void main() {
         'This test requires config/emulator.json; live projects are forbidden.',
       );
     }
+    emulatorHost = config.host;
     clients = (await initializeFirebase(config))!;
     initialized = true;
     final suffix = DateTime.now().microsecondsSinceEpoch;
@@ -133,6 +139,93 @@ void main() {
     await clients.firestore.terminate();
     await clients.app.delete();
   });
+
+  testWidgets(
+    'repositories reject unavailable reads/writes and acknowledge server commits',
+    (tester) async {
+      final repository = firestorePlanningRepositories(store).tasks;
+      final draft = TaskDocument(
+        metadata: repository.newMetadata(),
+        mode: TaskMode.campus,
+        title: 'Acknowledgement fixture',
+      );
+      // A populated native cache must not hide an unavailable server read.
+      expect(await repository.list(TaskMode.campus), isNotEmpty);
+      await clients.firestore.disableNetwork();
+      try {
+        await expectLater(
+          repository.list(TaskMode.campus),
+          throwsA(isA<RepositoryFailure>()),
+        );
+      } finally {
+        await clients.firestore.enableNetwork();
+      }
+
+      // This SDK's disableNetwork() does not stop transaction RPCs. Use an
+      // unreachable local endpoint to test a genuinely unavailable write server.
+      // Auth still uses the demo emulator; no live credentials or services.
+      final unreachableApp = await Firebase.initializeApp(
+        name: 'unreachable-repository',
+        options: clients.app.options,
+      );
+      final unreachableAuth = FirebaseAuth.instanceFor(app: unreachableApp);
+      final unreachableFirestore = FirebaseFirestore.instanceFor(
+        app: unreachableApp,
+      );
+      try {
+        await unreachableAuth.useAuthEmulator(emulatorHost, 9099);
+        await unreachableAuth.signInWithEmailAndPassword(
+          email: emailA,
+          password: password,
+        );
+        unreachableFirestore.settings = const Settings(
+          persistenceEnabled: false,
+        );
+        unreachableFirestore.useFirestoreEmulator(emulatorHost, 65530);
+        final unavailable = firestorePlanningRepositories(
+          OwnerDocumentStore(
+            auth: unreachableAuth,
+            firestore: unreachableFirestore,
+          ),
+        ).tasks;
+        await expectLater(
+          unavailable.create(draft),
+          throwsA(isA<RepositoryFailure>()),
+        );
+      } finally {
+        await unreachableFirestore.terminate();
+        await unreachableAuth.signOut();
+        await unreachableApp.delete();
+      }
+      expect(
+        await repository.fetch(draft.metadata.id, TaskMode.campus),
+        isNull,
+      );
+      final receipt = await repository.create(draft);
+      expect(receipt.documentId, draft.metadata.id);
+      final saved = (await repository.fetch(
+        receipt.documentId,
+        TaskMode.campus,
+      ))!;
+      expect(saved.metadata.hasPendingTimestamps, isFalse);
+      await expectLater(
+        repository.create(draft),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.conflict,
+          ),
+        ),
+      );
+      await repository.update(
+        PlanningDocument.fromFields(saved.metadata, saved.kind, {
+          ...saved.fields,
+          'archived': true,
+        }) as TaskDocument,
+      );
+    },
+  );
 
   testWidgets('timezone allowlist stays within the rule evaluation budget', (
     tester,

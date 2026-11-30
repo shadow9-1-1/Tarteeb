@@ -6,6 +6,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_error_banner.dart';
+import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../application/task_actions.dart';
 import '../application/task_providers.dart';
@@ -41,10 +42,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ..showSnackBar(
           SnackBar(content: Text('Task marked ${status.label.toLowerCase()}.')),
         );
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(
-          () => _error = 'Status could not be updated. Please try again.',
+          () => _error = repositoryWriteMessage(
+            error,
+            'Status could not be updated. Please try again.',
+          ),
         );
       }
     } finally {
@@ -70,10 +74,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             .when(
               skipLoadingOnRefresh: false,
               loading: () => const AppLoader(label: 'Loading task'),
-              error: (_, _) => AppErrorBanner(
-                message: 'Task could not be loaded. Please try again.',
-                actionLabel: 'Retry',
-                onAction: () => ref.invalidate(tasksProvider(widget.mode)),
+              error: (error, _) => RepositoryError(
+                error: error,
+                fallback: 'Task could not be loaded. Please try again.',
+                retryLabel: 'Retry',
+                onRetry: () => ref.invalidate(tasksProvider(widget.mode)),
               ),
               data: (task) => task == null
                   ? const AppEmptyState(

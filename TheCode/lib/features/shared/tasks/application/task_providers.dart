@@ -1,3 +1,5 @@
+import '../../../../core/state/repository_async.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/task.dart';
@@ -20,7 +22,8 @@ final taskRepositoryProvider = Provider<TaskRepository>(
 );
 
 final tasksProvider = FutureProvider.autoDispose.family<List<Task>, TaskMode>(
-  (ref, mode) => ref.watch(taskRepositoryProvider).fetchTasks(mode),
+  (ref, mode) =>
+      loadRepository(() => ref.watch(taskRepositoryProvider).fetchTasks(mode)),
   // Show a stable error with explicit retry instead of hidden background retries.
-  retry: (retryCount, error) => null,
+  retry: manualRepositoryRetry,
 );

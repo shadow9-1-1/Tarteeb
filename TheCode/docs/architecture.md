@@ -77,7 +77,7 @@ flowchart TD
 | `core` | Dart, Flutter, technical libraries | `features`, `app`, product-specific models |
 | `presentation` | Application providers, domain values, core UI | Repository implementations, Firebase SDK |
 | `application` | Riverpod, domain contracts/rules, non-UI core | Widgets, presentation, data implementations |
-| `domain` | Dart and domain types | Flutter, Riverpod, Firebase, serialization DTOs |
+| `domain` | Dart, domain types and deterministic IANA timezone validation | Flutter, Riverpod, Firebase, SDK serialization types |
 | `data` | Domain contracts, SDKs, technical core | Widgets, application providers |
 
 Campus and Personal may depend on shared features but never on each other.
@@ -85,6 +85,12 @@ Shared features never import either mode. Features never import `app`.
 `test/architecture/dependency_rules_test.dart` guards the current source imports.
 Review new conditional imports and code generation explicitly if introduced;
 the lightweight guard is not a full Dart dependency analyzer.
+
+Planning schema models and typed repository contracts now live under
+`features/shared/planning/domain/`. Converters and owner-bound Firestore adapters
+remain in `data/`; application providers depend on the contracts. See
+[repository conventions](repository-conventions.md) for server freshness,
+acknowledged mutation state, account changes and shared retry feedback.
 
 ## State and shared task ownership
 

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../application/personal_providers.dart';
 import 'personal_widgets.dart';
@@ -43,11 +43,12 @@ class PersonalPlannerScreen extends ConsumerWidget {
                   .when(
                     skipLoadingOnRefresh: false,
                     loading: () => const AppLoader(label: 'Loading your plan'),
-                    error: (_, _) => AppErrorBanner(
-                      message:
+                    error: (error, _) => RepositoryError(
+                      error: error,
+                      fallback:
                           'Your plan could not be loaded. Please try again.',
-                      actionLabel: 'Retry',
-                      onAction: () => ref.invalidate(personalDataProvider),
+                      retryLabel: 'Retry',
+                      onRetry: () => ref.invalidate(personalDataProvider),
                     ),
                     data: (day) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
@@ -71,11 +71,12 @@ class PersonalScreen extends ConsumerWidget {
                           skipLoadingOnRefresh: false,
                           loading: () =>
                               const AppLoader(label: 'Loading tasks'),
-                          error: (_, _) => AppErrorBanner(
-                            message:
+                          error: (error, _) => RepositoryError(
+                            error: error,
+                            fallback:
                                 'Tasks could not be loaded. Please try again.',
-                            actionLabel: 'Retry tasks',
-                            onAction: () => ref.invalidate(
+                            retryLabel: 'Retry tasks',
+                            onRetry: () => ref.invalidate(
                               tasksProvider(TaskMode.personal),
                             ),
                           ),
@@ -101,10 +102,11 @@ class PersonalScreen extends ConsumerWidget {
                       skipLoadingOnRefresh: false,
                       loading: () =>
                           const AppLoader(label: 'Loading your personal day'),
-                      error: (_, _) => AppErrorBanner(
-                        message: 'Your personal day could not be loaded. Please try again.',
-                        actionLabel: 'Retry',
-                        onAction: () => ref.invalidate(personalDataProvider),
+                      error: (error, _) => RepositoryError(
+                        error: error,
+                        fallback: 'Your personal day could not be loaded. Please try again.',
+                        retryLabel: 'Retry',
+                        onRetry: () => ref.invalidate(personalDataProvider),
                       ),
                       data: (day) => Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

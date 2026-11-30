@@ -29,8 +29,15 @@ void main() {
 
         if (path.contains('/domain/')) {
           reject(
-            external ||
-                (!import.startsWith('dart:') && !target.contains('/domain/')),
+            (external &&
+                    !{
+                      // Deterministic IANA validation is domain logic, not an SDK/IO dependency.
+                      'package:timezone/data/latest_all.dart',
+                      'package:timezone/timezone.dart',
+                    }.contains(import)) ||
+                (!external &&
+                    !import.startsWith('dart:') &&
+                    !target.contains('/domain/')),
           );
         }
         if (path.contains('/core/')) {

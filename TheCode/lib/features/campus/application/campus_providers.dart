@@ -1,3 +1,5 @@
+import '../../../core/state/repository_async.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/campus_data.dart';
@@ -9,6 +11,6 @@ final campusSourceProvider = Provider<Future<CampusData> Function()>(
       () async => sampleCampus,
 );
 final campusDataProvider = FutureProvider.autoDispose<CampusData>(
-  (ref) => ref.watch(campusSourceProvider)(),
-  retry: (count, error) => null,
+  (ref) => loadRepository(() => ref.watch(campusSourceProvider)()),
+  retry: manualRepositoryRetry,
 );

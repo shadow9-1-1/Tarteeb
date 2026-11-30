@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_error_banner.dart';
+import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../application/task_actions.dart';
@@ -32,10 +33,11 @@ class TaskEditorScreen extends ConsumerWidget {
           .when(
             skipLoadingOnRefresh: false,
             loading: () => const AppLoader(label: 'Loading task'),
-            error: (_, _) => AppErrorBanner(
-              message: 'Task could not be loaded. Please try again.',
-              actionLabel: 'Retry',
-              onAction: () => ref.invalidate(tasksProvider(mode)),
+            error: (error, _) => RepositoryError(
+              error: error,
+              fallback: 'Task could not be loaded. Please try again.',
+              retryLabel: 'Retry',
+              onRetry: () => ref.invalidate(tasksProvider(mode)),
             ),
             data: (task) => task == null
                 ? AppEmptyState(
@@ -165,11 +167,14 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             ),
           ),
         );
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Task could not be saved. Your changes are still here. Please try again.';
+          _error = repositoryWriteMessage(
+            error,
+            'Task could not be saved. Your changes are still here. Please try again.',
+          );
         });
       }
     }

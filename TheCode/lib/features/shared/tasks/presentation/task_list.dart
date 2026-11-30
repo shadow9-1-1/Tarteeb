@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../core/widgets/app_error_banner.dart';
+import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../application/task_providers.dart';
 import '../domain/task_mode.dart';
@@ -32,10 +32,11 @@ class TaskList extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.page),
           child: Center(
-            child: AppErrorBanner(
-              message: 'Tasks could not be loaded. Please try again.',
-              actionLabel: 'Retry',
-              onAction: () => ref.invalidate(tasksProvider(mode)),
+            child: RepositoryError(
+              error: error,
+              fallback: 'Tasks could not be loaded. Please try again.',
+              retryLabel: 'Retry',
+              onRetry: () => ref.invalidate(tasksProvider(mode)),
             ),
           ),
         ),

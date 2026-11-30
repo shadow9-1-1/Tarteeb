@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../application/campus_providers.dart';
 import '../domain/campus_data.dart';
@@ -43,10 +43,11 @@ class CampusScreen extends ConsumerWidget {
                         AppLoader(label: 'Loading your campus day'),
                       ],
                     ),
-                    error: (_, _) => AppErrorBanner(
-                      message: 'Campus could not be loaded. Please try again.',
-                      actionLabel: 'Retry',
-                      onAction: () => ref.invalidate(campusDataProvider),
+                    error: (error, _) => RepositoryError(
+                      error: error,
+                      fallback: 'Campus could not be loaded. Please try again.',
+                      retryLabel: 'Retry',
+                      onRetry: () => ref.invalidate(campusDataProvider),
                     ),
                     data: (data) => _content(context, data),
                   ),

@@ -1,0 +1,97 @@
+import '../../../../core/firebase/repository_error_mapping.dart';
+import '../../tasks/domain/task_mode.dart';
+import '../domain/planning_document.dart';
+import '../domain/planning_repository.dart';
+import 'document_codec.dart';
+import 'planning_document_store.dart';
+
+Future<R> _read<R>(Future<R> Function() operation) async {
+  try {
+    return await operation().timeout(const Duration(seconds: 20));
+  } catch (error) {
+    throw error is StoreRejection ? error.failure : mapRepositoryError(error);
+  }
+}
+
+Future<WriteAcknowledgement> _write(
+  String id,
+  Future<void> Function() operation,
+) async {
+  try {
+    // A Future.timeout does not cancel a write, so never use one here.
+    await operation();
+    return WriteAcknowledgement(id);
+  } catch (error) {
+    throw error is StoreRejection
+        ? error.failure
+        : mapRepositoryError(error, writing: true);
+  }
+}
+
+class FirestoreModeRepository<T extends PlanningDocument>
+    implements ModeRepository<T> {
+  FirestoreModeRepository(this._store, this._codec);
+  final PlanningDocumentStore _store;
+  final DocumentCodec<T> _codec;
+  @override
+  String get ownerId => _store.ownerId;
+  @override
+  DocumentMetadata newMetadata() => _metadata(() => _store.newMetadata());
+  @override
+  Future<T?> fetch(String id, TaskMode mode) => _read(() async {
+    final document = await _store.read(_codec, id);
+    return document?.mode == mode ? document : null;
+  });
+  @override
+  Future<List<T>> list(TaskMode mode) =>
+      _read(() async => List.unmodifiable(await _store.list(_codec, mode)));
+  @override
+  Future<WriteAcknowledgement> create(T document) =>
+      _write(document.metadata.id, () => _store.create(_codec, document));
+  @override
+  Future<WriteAcknowledgement> update(T document) =>
+      _write(document.metadata.id, () => _store.update(_codec, document));
+}
+
+class FirestoreProfileRepository implements ProfileRepository {
+  FirestoreProfileRepository(this._store);
+  final PlanningDocumentStore _store;
+  @override
+  String get ownerId => _store.ownerId;
+  @override
+  DocumentMetadata newMetadata() =>
+      _metadata(() => _store.newMetadata(profile: true));
+  @override
+  Future<UserDocument?> fetch() =>
+      _read(() => _store.read(DocumentCodecs.users, ownerId));
+  @override
+  Future<WriteAcknowledgement> create(UserDocument document) => _write(
+    document.metadata.id,
+    () => _store.create(DocumentCodecs.users, document),
+  );
+  @override
+  Future<WriteAcknowledgement> update(UserDocument document) => _write(
+    document.metadata.id,
+    () => _store.update(DocumentCodecs.users, document),
+  );
+}
+
+PlanningRepositories firestorePlanningRepositories(
+  PlanningDocumentStore store,
+) => PlanningRepositories(
+  profile: FirestoreProfileRepository(store),
+  tasks: FirestoreModeRepository(store, DocumentCodecs.tasks),
+  courses: FirestoreModeRepository(store, DocumentCodecs.courses),
+  meetings: FirestoreModeRepository(store, DocumentCodecs.meetings),
+  habits: FirestoreModeRepository(store, DocumentCodecs.habits),
+  focus: FirestoreModeRepository(store, DocumentCodecs.focus),
+  calendar: FirestoreModeRepository(store, DocumentCodecs.calendar),
+);
+
+DocumentMetadata _metadata(DocumentMetadata Function() create) {
+  try {
+    return create();
+  } catch (error) {
+    throw error is StoreRejection ? error.failure : mapRepositoryError(error);
+  }
+}
