@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { after, before, beforeEach, test } from 'node:test';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import {
+  collection, collectionGroup, deleteDoc, deleteField, doc, documentId,
+  getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, Timestamp,
+  updateDoc, where, writeBatch,
+} from 'firebase/firestore';
+
+// A fixed demo project and loopback endpoint prevent accidental live testing.
+const projectId = 'demo-tarteeb-rules';
+const root = new URL('../../', import.meta.url);
+const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
+const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
+const kinds = ['users', 'tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+let environment;
+
+function exampleFor(kind) {
+  return examples.find(({ path }) => (path.split('/')[2] ?? 'users') === kind);
+}
+
+function dataFor(kind, uid, { create = false } = {}) {
+  const source = exampleFor(kind).data;
+  const result = Object.fromEntries(Object.entries(source).map(([key, value]) => [
+    key, value !== null && instantFields.has(key) ? Timestamp.fromDate(new Date(value)) : value,
+  ]));
+  result.ownerId = uid;
+  if (create) result.createdAt = result.updatedAt = serverTimestamp();
+  return result;
+}
+
+function pathFor(kind, uid, fresh = false) {
+  return kind === 'users' ? `users/${uid}`
+    : `users/${uid}/${kind}/${fresh ? 'new-record' : exampleFor(kind).path.split('/').at(-1)}`;
+}
+
+function db(uid) {
+  return uid === null ? environment.unauthenticatedContext().firestore()
+    : environment.authenticatedContext(uid).firestore();
+}
+
+async function freshTarget(kind, uid) {
+  // Profiles have no separate record ID; remove only the target profile in setup
+  // so a set() genuinely tests create, rather than failing update validation.
+  if (kind === 'users') {
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await deleteDoc(doc(context.firestore(), pathFor(kind, uid)));
+    });
+  }
+  return pathFor(kind, uid, true);
+}
+
+before(async () => {
+  environment = await initializeTestEnvironment({
+    projectId,
+    firestore: {
+      host: '127.0.0.1', port: 8085,
+      rules: await readFile(new URL('firestore.rules', root), 'utf8'),
+    },
+  });
+});
+
+beforeEach(async () => {
+  await environment.clearFirestore();
+  // Only fixture setup bypasses rules. Every assertion uses an ordinary client.
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const batch = writeBatch(context.firestore());
+    for (const uid of ['alice', 'bob']) {
+      for (const example of examples) {
+        const parts = example.path.split('/');
+        const kind = parts[2] ?? 'users';
+        const data = Object.fromEntries(Object.entries(example.data).map(([key, value]) => [
+          key, value !== null && instantFields.has(key) ? Timestamp.fromDate(new Date(value)) : value,
+        ]));
+        batch.set(doc(context.firestore(), parts.length === 2 ? `users/${uid}`
+          : `users/${uid}/${kind}/${parts[3]}`), { ...data, ownerId: uid });
+      }
+    }
+    batch.set(doc(context.firestore(), 'users/bob/courses/bob-only'), dataFor('courses', 'bob'));
+    await batch.commit();
+  });
+});
+
+after(async () => { await environment?.cleanup(); });
+
+for (const kind of kinds) {
+  test(`${kind}: owner can get, create, update and archive; hard deletion stays denied`, async () => {
+    const client = db('alice');
+    const existing = doc(client, pathFor(kind, 'alice'));
+    assert.equal((await assertSucceeds(getDoc(existing))).data().ownerId, 'alice');
+    if (kind !== 'users') {
+      const result = await assertSucceeds(getDocs(query(collection(client, `users/alice/${kind}`),
+        where('mode', '==', dataFor(kind, 'alice').mode))));
+      assert.ok(result.size > 0);
+      assert.ok(result.docs.every((snapshot) => snapshot.data().ownerId === 'alice'));
+      await assertSucceeds(updateDoc(existing, { archived: true, updatedAt: serverTimestamp() }));
+    } else {
+      await assertSucceeds(updateDoc(existing, { displayName: 'Owner edit', updatedAt: serverTimestamp() }));
+    }
+    await assertFails(deleteDoc(existing));
+    const fresh = doc(client, await freshTarget(kind, 'alice'));
+    await assertSucceeds(setDoc(fresh, dataFor(kind, 'alice', { create: true })));
+    assert.equal((await getDoc(fresh)).data().ownerId, 'alice');
+  });
+
+  for (const [actor, target] of [['alice', 'bob'], ['bob', 'alice']]) {
+    test(`${kind}: ${actor} cannot access ${target}'s records or create under their path`, async () => {
+      const client = db(actor);
+      const existing = doc(client, pathFor(kind, target));
+      await assertFails(getDoc(existing));
+      if (kind !== 'users') {
+        await assertFails(getDocs(collection(client, `users/${target}/${kind}`)));
+        // Rules cannot be bypassed by adding a filter that would return no rows.
+        await assertFails(getDocs(query(collection(client, `users/${target}/${kind}`), where('ownerId', '==', actor))));
+      }
+      await assertFails(updateDoc(existing, { updatedAt: serverTimestamp() }));
+      await assertFails(setDoc(existing, { ...dataFor(kind, target), updatedAt: serverTimestamp() }));
+      await assertFails(deleteDoc(existing));
+      const path = await freshTarget(kind, target);
+      await assertFails(setDoc(doc(client, path), dataFor(kind, target, { create: true })));
+      assert.equal((await getDoc(doc(db(target), path))).exists(), false);
+    });
+  }
+
+  test(`${kind}: unauthenticated get, list, create, update, overwrite and delete are denied`, async () => {
+    const client = db(null);
+    const existing = doc(client, pathFor(kind, 'alice'));
+    await assertFails(getDoc(existing));
+    await assertFails(getDocs(collection(client, kind === 'users' ? 'users' : `users/alice/${kind}`)));
+    await assertFails(updateDoc(existing, { updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(existing, { ...dataFor(kind, 'alice'), updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(existing));
+    const path = await freshTarget(kind, 'alice');
+    await assertFails(setDoc(doc(client, path), dataFor(kind, 'alice', { create: true })));
+  });
+
+  test(`${kind}: path owner cannot be spoofed, transferred or removed`, async () => {
+    const client = db('alice');
+    const existing = doc(client, pathFor(kind, 'alice'));
+    for (const ownerId of ['bob', deleteField()]) {
+      await assertFails(updateDoc(existing, { ownerId, updatedAt: serverTimestamp() }));
+    }
+    const path = await freshTarget(kind, 'alice');
+    await assertFails(setDoc(doc(client, path), dataFor(kind, 'bob', { create: true })));
+  });
+}
+
+test('profiles cannot be listed, even with an own-UID filter', async () => {
+  for (const uid of ['alice', 'bob', null]) {
+    await assertFails(getDocs(collection(db(uid), 'users')));
+    await assertFails(getDocs(query(collection(db(uid), 'users'), where(documentId(), '==', 'alice'))));
+  }
+  await assertSucceeds(getDoc(doc(db('alice'), 'users/alice')));
+});
+
+test('collection-group queries cannot enumerate owners, even with an ownerId filter', async () => {
+  for (const kind of kinds.filter((kind) => kind !== 'users')) {
+    await assertFails(getDocs(collectionGroup(db('alice'), kind)));
+    await assertFails(getDocs(query(collectionGroup(db('alice'), kind), where('ownerId', '==', 'alice'))));
+  }
+});
+
+test('unknown, root-level and nested collections default to deny', async () => {
+  for (const path of ['tasks/root', 'users/alice/unknown/x', 'users/alice/habitEntries/x',
+    'users/alice/tasks/task-1/comments/x', 'users/alice/calendarEvents/event-1/tokens/x']) {
+    await assertFails(getDoc(doc(db('alice'), path)));
+    await assertFails(setDoc(doc(db('alice'), path), dataFor('tasks', 'alice', { create: true })));
+  }
+});
+
+test('custom admin claims do not bypass private owner paths', async () => {
+  const client = environment.authenticatedContext('alice', { admin: true, role: 'admin' }).firestore();
+  await assertFails(getDoc(doc(client, 'users/bob/tasks/task-1')));
+  await assertFails(setDoc(doc(client, 'users/bob/tasks/admin-write'), dataFor('tasks', 'bob', { create: true })));
+});
+
+test('a mixed-owner batch is rejected atomically', async () => {
+  const client = db('alice');
+  const own = doc(client, 'users/alice/tasks/task-1');
+  const before = (await getDoc(own)).data().title;
+  const batch = writeBatch(client);
+  batch.update(own, { title: 'Must not commit', updatedAt: serverTimestamp() });
+  batch.set(doc(client, 'users/bob/tasks/batch-foreign'), dataFor('tasks', 'bob', { create: true }));
+  await assertFails(batch.commit());
+  assert.equal((await getDoc(own)).data().title, before);
+  assert.equal((await getDoc(doc(db('bob'), 'users/bob/tasks/batch-foreign'))).exists(), false);
+});
+
+test('transactions allow own writes but deny a foreign read without committing', async () => {
+  const client = db('alice');
+  const own = doc(client, 'users/alice/tasks/task-1');
+  await assertSucceeds(runTransaction(client, async (transaction) => {
+    await transaction.get(own);
+    transaction.update(own, { title: 'Own transaction', updatedAt: serverTimestamp() });
+  }));
+  await assertFails(runTransaction(client, async (transaction) => {
+    await transaction.get(doc(client, 'users/bob/tasks/task-1'));
+    transaction.update(own, { title: 'Must not commit', updatedAt: serverTimestamp() });
+  }));
+  assert.equal((await getDoc(own)).data().title, 'Own transaction');
+});
+
+test('links remain same-owner and same-mode; atomic own parent creation works', async () => {
+  const client = db('alice');
+  const task = doc(client, 'users/alice/tasks/task-1');
+  for (const courseId of ['bob-only', 'missing', 'users/bob/courses/course-1']) {
+    await assertFails(updateDoc(task, { courseId, updatedAt: serverTimestamp() }));
+  }
+  await assertFails(updateDoc(doc(client, 'users/alice/focusSessions/focus-1'), {
+    taskId: 'personal-task', updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(task, { mode: 'personal', courseId: null, updatedAt: serverTimestamp() }));
+  const batch = writeBatch(client);
+  batch.set(doc(client, 'users/alice/courses/new-parent'), dataFor('courses', 'alice', { create: true }));
+  batch.set(doc(client, 'users/alice/tasks/new-child'), {
+    ...dataFor('tasks', 'alice', { create: true }), courseId: 'new-parent',
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test('audit fields and unknown privileged fields cannot be forged', async () => {
+  for (const kind of kinds) {
+    const existing = doc(db('alice'), pathFor(kind, 'alice'));
+    for (const changes of [{ schemaVersion: 2 }, { isAdmin: true },
+      { createdAt: Timestamp.fromMillis(0) }, { updatedAt: Timestamp.fromMillis(0) }]) {
+      await assertFails(updateDoc(existing, { updatedAt: serverTimestamp(), ...changes }));
+    }
+  }
+});

@@ -38,3 +38,8 @@ lib/firebase_options_*.dart
 *.p8
 # Widget Preview related
 .widget_preview/
+
+# Standalone Firestore security test tooling
+node_modules/
+rules-coverage.html
+rules-coverage.json

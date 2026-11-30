@@ -17,6 +17,11 @@ Every record in `examples.json` is decoded and round-tripped by the tests.
 
 ## Authenticated write and security tests
 
+The subsequent [dedicated security suite](../firestore-security.md) adds 43
+device-free emulator tests and CI coverage, including symmetric cross-owner and
+complete signed-out operation checks. The Android results below record the
+schema task's native SDK verification.
+
 Command, with Firebase Auth/Firestore emulators running for `demo-tarteeb`:
 
 ```sh

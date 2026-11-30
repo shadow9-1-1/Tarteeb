@@ -1,0 +1,43 @@
+name: Firestore security rules
+
+on:
+  pull_request:
+    paths:
+      - 'TheCode/firestore.rules'
+      - 'TheCode/firebase.json'
+      - 'TheCode/docs/schema/examples.json'
+      - 'TheCode/test/firestore_rules/**'
+      - '.github/workflows/firestore-security.yml'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'TheCode/firestore.rules'
+      - 'TheCode/firebase.json'
+      - 'TheCode/docs/schema/examples.json'
+      - 'TheCode/test/firestore_rules/**'
+      - '.github/workflows/firestore-security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: TheCode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.11.0'
+          cache: npm
+          cache-dependency-path: TheCode/test/firestore_rules/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix test/firestore_rules --no-audit --no-fund
+      - run: npm test --prefix test/firestore_rules

@@ -241,6 +241,11 @@ accounts bypass client rules and are outside this mobile write boundary.
 
 ## Queries, conversion and write usage
 
+Profiles are fetched directly at `/users/{uid}`. Profile collection queries are
+denied even when filtered to the caller's UID. Child collection queries must
+target the authenticated owner's path; collection-group queries are denied.
+See the [security policy and standalone emulator suite](../firestore-security.md).
+
 ```dart
 final store = OwnerDocumentStore(auth: clients.auth, firestore: clients.firestore);
 final draft = TaskDocument(

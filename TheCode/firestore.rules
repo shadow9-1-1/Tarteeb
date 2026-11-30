@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function userCollection(collection) {
+      return collection in ['tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+    }
     function id(v) {
       return v is string && v.size() > 0 && v.size() <= 128 && v.trim() == v
         && v != '.' && v != '..' && !v.matches('.*[/\\x00-\\x1f].*') && !v.matches('__.*__');
@@ -760,7 +763,10 @@ service cloud.firestore {
         || (collection == 'focusSessions' && focus(d, uid)) || (collection == 'calendarEvents' && calendar(d, uid)));
     }
     match /users/{uid} {
-      allow read: if owner(uid);
+      // Profiles are addressed by UID, never exposed through directory queries.
+      // A missing own document can still be read for create transactions.
+      allow get: if owner(uid);
+      allow list: if false;
       allow create: if owner(uid) && id(uid) && common(request.resource.data, uid)
         && auditCreate(request.resource.data) && profile(request.resource.data);
       allow update: if owner(uid) && common(request.resource.data, uid)
@@ -768,10 +774,10 @@ service cloud.firestore {
       // Hard deletion needs a separately designed trusted cascade/account purge.
       allow delete: if false;
       match /{collection}/{documentId} {
-        allow read: if owner(uid) && collection in ['tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
-        allow create: if owner(uid) && id(documentId) && common(request.resource.data, uid)
+        allow get, list: if owner(uid) && userCollection(collection);
+        allow create: if owner(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)
           && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid);
-        allow update: if owner(uid) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
+        allow update: if owner(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
           && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid);
         allow delete: if false;
       }

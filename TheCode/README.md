@@ -109,9 +109,19 @@ and dependency directions, plus configuration validation and production fixture
 isolation. See [environment verification](docs/environment-verification.md) and
 [earlier architecture verification](docs/verification.md).
 
+Run the dedicated Firestore security suite without an Android device:
+
+```sh
+npm ci --prefix test/firestore_rules --no-audit --no-fund
+npm test --prefix test/firestore_rules
+```
+
+See [Firestore access policy, prerequisites and emulator verification](docs/firestore-security.md).
+
 ## Architecture
 
 - [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
+- [Firestore security rules, emulator tests and CI](docs/firestore-security.md)
 - [Phase 1 onboarding demo, screen previews and verification](docs/phase-1-onboarding.md)
 - [Phase 1 Campus dashboard, mock data and screen previews](docs/phase-1-campus.md)
 - [Phase 1 Personal dashboard, mock data and screen previews](docs/phase-1-personal.md)
