@@ -81,9 +81,13 @@ successful run.
 
 The [GitHub Actions workflow](../../.github/workflows/firestore-security.yml)
 runs the same command on relevant pull requests, pushes to `main`/`develop`, and
-manual dispatch, using Node 24.11.0 and Java 21. Hosted CI execution has not yet
-been observed; the local emulator command passed. The workflow needs no secrets
-and performs no deployment.
+manual dispatch, using Node 24.11.0 and Java 21. A
+[hosted push run](https://github.com/shadow9-1-1/Tarteeb/actions/runs/46411245151)
+succeeded on 2026-11-30 for commit
+`5858dc5bd061082b7335a4fe3aaceb6071e170d4`, including the `npm test` step.
+This result was checked during the Quality, Security and Release epic review;
+it is not a run against every later commit. The local emulator command also
+passed. The workflow needs no secrets and performs no deployment.
 
 ## Deployment status
 

@@ -124,6 +124,7 @@ See [Firestore access policy, prerequisites and emulator verification](docs/fire
 - [Campus Experience epic: requirement links, milestone risks, integration paths and demo readiness](docs/campus-experience.md)
 - [Personal Experience epic: requirement links, milestone risks, integration paths and demo readiness](docs/personal-experience.md)
 - [Smart Planning and Integrations epic: requirement links, milestone risks, integration paths and demo readiness](docs/smart-planning-integrations.md)
+- [Quality, Security and Release epic: verification issues, CI evidence, milestone risks and release gates](docs/quality-security-release.md)
 - [Repository contracts, loading, offline feedback and acknowledged writes](docs/repository-conventions.md)
 - [Local theme, mode and focus preferences](docs/settings.md)
 - [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
