@@ -1,0 +1,270 @@
+part of 'planning_document.dart';
+
+final class UserDocument extends PlanningDocument {
+  UserDocument({
+    required DocumentMetadata metadata,
+    required String displayName,
+    required String timeZone,
+    TaskMode defaultMode = TaskMode.campus,
+    ProfileTheme theme = ProfileTheme.system,
+    bool notificationsEnabled = false,
+  }) : super(metadata, DocumentKind.user, {
+         'displayName': displayName,
+         'timeZone': timeZone,
+         'defaultMode': defaultMode.name,
+         'theme': theme.name,
+         'notificationsEnabled': notificationsEnabled,
+       });
+  UserDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
+    : super(metadata, DocumentKind.user, fields);
+
+  String get displayName => _fields['displayName'] as String;
+  String get timeZone => _fields['timeZone'] as String;
+  TaskMode get defaultMode =>
+      TaskMode.values.byName(_fields['defaultMode']! as String);
+  ProfileTheme get theme =>
+      ProfileTheme.values.byName(_fields['theme']! as String);
+  bool get notificationsEnabled => _fields['notificationsEnabled'] as bool;
+}
+
+final class TaskDocument extends PlanningDocument {
+  TaskDocument({
+    required DocumentMetadata metadata,
+    required TaskMode mode,
+    bool archived = false,
+    required String title,
+    String notes = '',
+    TaskStatus status = TaskStatus.toDo,
+    TaskPriority priority = TaskPriority.normal,
+    DateTime? dueAt,
+    String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
+    int? estimatedMinutes,
+    String? category,
+    List<String> tags = const [],
+    String? courseId,
+  }) : super(metadata, DocumentKind.task, {
+         'mode': mode.name,
+         'archived': archived,
+         'title': title,
+         'notes': notes,
+         'status': status.name,
+         'priority': priority.name,
+         'dueAt': dueAt,
+         'dueDate': dueDate,
+         'startsAt': startsAt,
+         'endsAt': endsAt,
+         'estimatedMinutes': estimatedMinutes,
+         'category': category,
+         'tags': tags,
+         'courseId': courseId,
+       });
+  TaskDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
+    : super(metadata, DocumentKind.task, fields);
+
+  String get title => _fields['title'] as String;
+  String get notes => _fields['notes'] as String;
+  TaskStatus get status =>
+      TaskStatus.values.byName(_fields['status']! as String);
+  TaskPriority get priority =>
+      TaskPriority.values.byName(_fields['priority']! as String);
+  DateTime? get dueAt => _fields['dueAt'] as DateTime?;
+  String? get dueDate => _fields['dueDate'] as String?;
+  DateTime? get startsAt => _fields['startsAt'] as DateTime?;
+  DateTime? get endsAt => _fields['endsAt'] as DateTime?;
+  int? get estimatedMinutes => _fields['estimatedMinutes'] as int?;
+  String? get category => _fields['category'] as String?;
+  List<String> get tags => _fields['tags'] as List<String>;
+  String? get courseId => _fields['courseId'] as String?;
+
+  Task toDomain() => Task(
+    id: metadata.id,
+    title: title,
+    mode: mode!,
+    notes: notes,
+    priority: priority,
+    status: status,
+  );
+}
+
+final class CourseDocument extends PlanningDocument {
+  CourseDocument({
+    required DocumentMetadata metadata,
+    bool archived = false,
+    required String code,
+    required String title,
+    required String term,
+    String instructor = '',
+    String room = '',
+    String color = '#6750A4',
+    double? credits,
+  }) : super(metadata, DocumentKind.course, {
+         'mode': 'campus',
+         'archived': archived,
+         'code': code,
+         'title': title,
+         'term': term,
+         'instructor': instructor,
+         'room': room,
+         'color': color,
+         'credits': credits,
+       });
+  CourseDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.course, fields);
+
+  String get code => _fields['code'] as String;
+  String get title => _fields['title'] as String;
+  String get term => _fields['term'] as String;
+  String get instructor => _fields['instructor'] as String;
+  String get room => _fields['room'] as String;
+  String get color => _fields['color'] as String;
+  double? get credits => _fields['credits'] as double?;
+}
+
+final class MeetingDocument extends PlanningDocument {
+  MeetingDocument({
+    required DocumentMetadata metadata,
+    bool archived = false,
+    required String courseId,
+    required String title,
+    required MeetingKind meetingKind,
+    required int weekday,
+    required int startMinute,
+    required int endMinute,
+    required String timeZone,
+    required String validFrom,
+    required String validUntil,
+    String room = '',
+  }) : super(metadata, DocumentKind.meeting, {
+         'mode': 'campus',
+         'archived': archived,
+         'courseId': courseId,
+         'title': title,
+         'kind': meetingKind.name,
+         'weekday': weekday,
+         'startMinute': startMinute,
+         'endMinute': endMinute,
+         'timeZone': timeZone,
+         'validFrom': validFrom,
+         'validUntil': validUntil,
+         'room': room,
+       });
+  MeetingDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.meeting, fields);
+
+  String get courseId => _fields['courseId'] as String;
+  String get title => _fields['title'] as String;
+  MeetingKind get meetingKind =>
+      MeetingKind.values.byName(_fields['kind']! as String);
+  int get weekday => _fields['weekday'] as int;
+  int get startMinute => _fields['startMinute'] as int;
+  int get endMinute => _fields['endMinute'] as int;
+  String get timeZone => _fields['timeZone'] as String;
+  String get validFrom => _fields['validFrom'] as String;
+  String get validUntil => _fields['validUntil'] as String;
+  String get room => _fields['room'] as String;
+}
+
+final class HabitDocument extends PlanningDocument {
+  HabitDocument({
+    required DocumentMetadata metadata,
+    bool archived = false,
+    required String title,
+    String notes = '',
+    required List<int> weekdays,
+    int? reminderMinute,
+    required String timeZone,
+    required String startDate,
+  }) : super(metadata, DocumentKind.habit, {
+         'mode': 'personal',
+         'archived': archived,
+         'title': title,
+         'notes': notes,
+         'weekdays': weekdays,
+         'reminderMinute': reminderMinute,
+         'timeZone': timeZone,
+         'startDate': startDate,
+       });
+  HabitDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
+    : super(metadata, DocumentKind.habit, fields);
+
+  String get title => _fields['title'] as String;
+  String get notes => _fields['notes'] as String;
+  List<int> get weekdays => _fields['weekdays'] as List<int>;
+  int? get reminderMinute => _fields['reminderMinute'] as int?;
+  String get timeZone => _fields['timeZone'] as String;
+  String get startDate => _fields['startDate'] as String;
+}
+
+final class FocusDocument extends PlanningDocument {
+  FocusDocument({
+    required DocumentMetadata metadata,
+    required TaskMode mode,
+    bool archived = false,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int durationSeconds,
+    String? taskId,
+    String? courseId,
+  }) : super(metadata, DocumentKind.focus, {
+         'mode': mode.name,
+         'archived': archived,
+         'startedAt': startedAt,
+         'endedAt': endedAt,
+         'durationSeconds': durationSeconds,
+         'taskId': taskId,
+         'courseId': courseId,
+       });
+  FocusDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
+    : super(metadata, DocumentKind.focus, fields);
+
+  DateTime get startedAt => _fields['startedAt'] as DateTime;
+  DateTime get endedAt => _fields['endedAt'] as DateTime;
+  int get durationSeconds => _fields['durationSeconds'] as int;
+  String? get taskId => _fields['taskId'] as String?;
+  String? get courseId => _fields['courseId'] as String?;
+}
+
+final class CalendarDocument extends PlanningDocument {
+  CalendarDocument({
+    required DocumentMetadata metadata,
+    required TaskMode mode,
+    bool archived = false,
+    required String title,
+    String notes = '',
+    required DateTime startsAt,
+    required DateTime endsAt,
+    required String timeZone,
+    CalendarSource? sourceType,
+    String? sourceId,
+  }) : super(metadata, DocumentKind.calendar, {
+         'mode': mode.name,
+         'archived': archived,
+         'title': title,
+         'notes': notes,
+         'startsAt': startsAt,
+         'endsAt': endsAt,
+         'timeZone': timeZone,
+         'sourceType': sourceType?.name,
+         'sourceId': sourceId,
+       });
+  CalendarDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.calendar, fields);
+
+  String get title => _fields['title'] as String;
+  String get notes => _fields['notes'] as String;
+  DateTime get startsAt => _fields['startsAt'] as DateTime;
+  DateTime get endsAt => _fields['endsAt'] as DateTime;
+  String get timeZone => _fields['timeZone'] as String;
+  CalendarSource? get sourceType => _fields['sourceType'] == null
+      ? null
+      : CalendarSource.values.byName(_fields['sourceType']! as String);
+  String? get sourceId => _fields['sourceId'] as String?;
+}

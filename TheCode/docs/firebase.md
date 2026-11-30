@@ -16,7 +16,9 @@ uses fictional in-memory tasks; production stays signed out.
 and [production console](https://console.firebase.google.com/project/tarteeb-402-prod/overview).
 Each project has its own `(default)` Firestore Standard database in `europe-west1`
 (Belgium). No billing account is linked by this setup. `firestore.rules` denies
-all client reads/writes until ownership rules and a repository adapter are built.
+all unrecognized paths; the locally developed [schema rules](schema/firestore-schema.md)
+now allow validated owner-scoped documents. The **live deployed rules still deny
+all client reads/writes** until the separate rules rollout.
 Do not switch to test-mode rules to make an app test pass.
 
 Auth clients are initialized; sign-in providers are not enabled by this task.
@@ -150,6 +152,10 @@ not prove sign-in, authorization policies or task synchronization.
 
 ## Rules deployment
 
+These commands now deploy the local schema/ownership policy and replace the
+live deny-all baseline. Use them only as part of the separate reviewed rules
+rollout, starting with development.
+
 Always specify the project; no default `.firebaserc` alias is set:
 
 ```sh
@@ -157,8 +163,10 @@ firebase deploy --only firestore --project tarteeb-402-dev
 firebase deploy --only firestore --project tarteeb-402-prod
 ```
 
-The initial rules deny every read/write, including authenticated users. Future
-ownership rules require their own emulator tests and review before deployment.
+The initial deployed rules deny every read/write, including authenticated users.
+The local rules file now contains the schema/ownership policy described in the
+[schema guide](schema/firestore-schema.md). Running these deploy commands would
+replace the live baseline; review that policy and its verification before rollout.
 
 References: [Flutter setup](https://firebase.google.com/docs/flutter/setup),
 [Auth setup](https://firebase.google.com/docs/auth/flutter/start),

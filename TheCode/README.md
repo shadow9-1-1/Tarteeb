@@ -111,6 +111,7 @@ isolation. See [environment verification](docs/environment-verification.md) and
 
 ## Architecture
 
+- [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
 - [Phase 1 onboarding demo, screen previews and verification](docs/phase-1-onboarding.md)
 - [Phase 1 Campus dashboard, mock data and screen previews](docs/phase-1-campus.md)
 - [Phase 1 Personal dashboard, mock data and screen previews](docs/phase-1-personal.md)
@@ -134,6 +135,11 @@ the offline demo remains available. Follow [Firebase setup](docs/firebase.md)
 for public config generation, Android debug/release builds and local emulators.
 Account UI and Firestore task persistence remain follow-up work. Keep SDK types
 in infrastructure/data adapters.
+
+The [schema contract](docs/schema/firestore-schema.md) now defines typed document
+models, strict converters and an authenticated owner-bound store. The accompanying
+owner/schema rules are tested locally; live projects retain the earlier deny-all
+baseline until the separate rules rollout. The UI still uses in-memory repositories.
 
 Local environment files, generated Firebase config, service-account filenames and
 signing keys are ignored. Ignore patterns are a safeguard, not secret detection:

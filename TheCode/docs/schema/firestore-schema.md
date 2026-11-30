@@ -1,0 +1,297 @@
+# Firestore schema v1
+
+This schema defines private user, task, course, meeting, habit, focus-session and
+calendar-event documents. Models and codecs live in
+`lib/features/shared/planning/data/`. They form a shared persistence contract;
+the existing Campus/Personal dashboard fixtures remain presentation/demo data.
+`TaskDocument.toDomain()` maps the existing task UI fields without introducing
+Firebase types into domain or application layers. Feature repository adapters
+and sign-in UI are subsequent work; this task does not enable persistent UI flows.
+
+## Ownership and paths
+
+| Entity / Dart type | Document path | Mode |
+| --- | --- | --- |
+| User / `UserDocument` | `users/{uid}` | Profile has `defaultMode` only |
+| Task / `TaskDocument` | `users/{uid}/tasks/{id}` | `campus` or `personal` |
+| Course / `CourseDocument` | `users/{uid}/courses/{id}` | `campus` |
+| Meeting / `MeetingDocument` | `users/{uid}/meetings/{id}` | `campus` |
+| Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
+| Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
+| Calendar / `CalendarDocument` | `users/{uid}/calendarEvents/{id}` | `campus` or `personal` |
+
+`uid` is the Firebase Authentication user UID, never an email or caller-selected
+destination. Each document repeats `ownerId` so decoding can verify it against
+the parent path. A profile's document ID equals its owner. Other IDs are stable,
+opaque Firestore auto IDs or caller-generated idempotency IDs. IDs are 1–128
+characters, have no slash/control characters or surrounding whitespace, and
+cannot be `.`, `..` or reserved `__…__` names. IDs are not stored in the payload.
+
+All writes go through `OwnerDocumentStore`, constructed with authenticated
+`FirebaseAuth` and `FirebaseFirestore` clients from the same Firebase app. It
+captures the current UID, derives paths internally and checks the current UID
+before/after asynchronous work and before each transaction write. It rejects
+foreign-owner models and stale sessions. Callers cannot pass a destination UID
+or path. Recreate the store and clear user-scoped application state on account
+change. Server rules also enforce ownership, including when a caller bypasses
+the Dart store. Client validation alone is not a security boundary.
+
+Profiles need not exist before their child documents. This avoids making profile
+creation ordering a prerequisite for every authenticated operation. No data is
+shared between users in v1. Cross-owner read/write, root-level writes, unknown
+collections, nested unrecognized subcollections and broad collection-group
+queries are denied by the supplied rules. An owner may read either of their own
+modes; mode is organization, not another user's authorization boundary.
+
+## Common fields and versioning
+
+Every field below, and every entity field in the following tables, must be
+present. “Nullable” means an explicit `null`, not an omitted key. Missing,
+unknown and incorrectly typed fields are rejected. No numeric/string coercion
+or enum fallback is performed (course credits accept finite numeric values).
+
+| Field | Firestore type | Convention |
+| --- | --- | --- |
+| `schemaVersion` | integer | Exactly `1`; unknown versions fail closed |
+| `ownerId` | string | Must equal authenticated UID and path owner; immutable |
+| `createdAt` | timestamp | Server timestamp on create; immutable |
+| `updatedAt` | timestamp | Server timestamp on every write; not before creation |
+| `mode` | string | Required on every entity except profile; immutable |
+| `archived` | boolean | Required on every entity except profile; soft removal |
+
+Models accept null audit timestamps for new drafts. The write boundary replaces
+both audit fields on create with `FieldValue.serverTimestamp()`. Updates preserve
+the stored `createdAt` and replace `updatedAt` with the server sentinel. Rules
+require the corresponding values to equal `request.time`; device clocks cannot
+forge audit history. Updates use transactions and must carry the original
+creation time and mode. Duplicate creates and updates to missing documents fail.
+
+On pending local Firestore snapshots, only audit timestamps may be null, and only
+when `snapshot.metadata.hasPendingWrites` is true. The model exposes
+`hasPendingTimestamps`; no decoder invents a current time. Event/schedule instants
+must always be concrete. Portable JSON describes resolved documents, not pending
+local snapshots. Future incompatible fields require a new schema version and an
+explicit trusted migration; v1 decoders must not guess their meaning.
+
+## Time, date and recurrence conventions
+
+- Instants (`dueAt`, event/focus bounds, audit times) are native Firestore
+  `Timestamp` values. Dart exposes UTC `DateTime`; constructors normalize offsets.
+  Microseconds are preserved. Unsupported submicrosecond values are rejected
+  instead of silently truncated. Supported UTC years are 1–9999.
+- [Example JSON](examples.json) uses canonical UTC ISO strings emitted by
+  `DateTime.toIso8601String()`, including `Z` and millisecond/microsecond fractions.
+  JSON strings are converted by `fromJson`; Firestore maps must use `Timestamp`,
+  never date strings or integer milliseconds.
+- Date-only values use validated Gregorian `YYYY-MM-DD` strings. They do not
+  become midnight UTC instants, so changing a profile timezone cannot move a
+  date-only deadline to the preceding day. Leap days and month lengths are checked.
+- Recurring meetings/habits use an IANA `timeZone`, weekday numbers 1 (Monday)
+  through 7 (Sunday), and local minutes from midnight. The pinned `timezone`
+  package's full database validates actual zone names, including aliases. Rules
+  use a generated allowlist from the same database. After updating that package,
+  run `dart run tool/sync_firestore_timezones.dart` and review the rules diff.
+- Meeting term dates are inclusive. Meetings do not span midnight in v1; split
+  such a schedule into two meetings. `endMinute = 1440` means the next midnight.
+  Timed calendar/focus intervals use inclusive start, exclusive end, and must
+  have `end > start`.
+- Recurrence expansion and DST ambiguity policies are scheduler work. This schema
+  preserves local wall-clock intent rather than prematurely converting recurring
+  meetings into a fixed UTC offset. Changing a profile zone does not rewrite an
+  existing entity's saved timezone.
+
+## Entity fields
+
+### User
+
+| Field | Type / validation |
+| --- | --- |
+| `displayName` | Nonblank string, max 80 |
+| `timeZone` | Known IANA name |
+| `defaultMode` | `campus` or `personal` |
+| `theme` | `system`, `light`, `dark` |
+| `notificationsEnabled` | Boolean preference, not an OS permission grant |
+
+Firebase Auth remains authoritative for email, credentials and account state.
+Profiles never store passwords, provider tokens, privileged roles or service keys.
+
+### Task
+
+| Field | Type / validation |
+| --- | --- |
+| `title` | Nonblank string, max 160 |
+| `notes` | String, max 10,000; empty allowed |
+| `status` | `toDo`, `inProgress`, `completed` |
+| `priority` | `low`, `normal`, `high` |
+| `dueAt` | Nullable instant |
+| `dueDate` | Nullable local date; mutually exclusive with `dueAt` |
+| `startsAt`, `endsAt` | Both null or a valid timed interval |
+| `estimatedMinutes` | Nullable integer, 1–1440 |
+| `category` | Nullable nonblank string, max 80 |
+| `tags` | Up to 10 distinct nonblank strings, max 32 each |
+| `courseId` | Nullable same-owner course ID; Campus only |
+
+No deadline is represented by both due fields being null. Completion is the
+single `status` field, not a second potentially contradictory boolean. Scheduled
+bounds do not imply completion. Existing UI mapping intentionally exposes only
+the fields that its current domain model supports.
+
+### Course
+
+| Field | Type / validation |
+| --- | --- |
+| `code` | Nonblank string, max 24 |
+| `title` | Nonblank string, max 160 |
+| `term` | Nonblank string, max 80 |
+| `instructor` | String, max 120; empty allowed |
+| `room` | String, max 80; empty allowed |
+| `color` | `#RRGGBB` hex string |
+| `credits` | Nullable finite number, 0–30; Dart normalizes to double |
+
+Course codes are display values, not unique keys. IDs are the stable identity
+across course edits and repeated terms.
+
+### Meeting
+
+| Field | Type / validation |
+| --- | --- |
+| `courseId` | Required same-owner Campus course ID |
+| `title` | Nonblank string, max 160 |
+| `kind` | `lecture`, `lab`, `tutorial` (`meetingKind` Dart getter) |
+| `weekday` | Integer 1–7 |
+| `startMinute` | Integer 0–1439 |
+| `endMinute` | Integer 1–1440, greater than start |
+| `timeZone` | Known IANA name |
+| `validFrom`, `validUntil` | Local dates; until not before from |
+| `room` | String, max 80; empty allowed |
+
+### Habit
+
+| Field | Type / validation |
+| --- | --- |
+| `title` | Nonblank string, max 160 |
+| `notes` | String, max 10,000; empty allowed |
+| `weekdays` | 1–7 unique integers from 1–7; Dart canonicalizes ascending |
+| `reminderMinute` | Nullable integer 0–1439 |
+| `timeZone` | Known IANA name |
+| `startDate` | Valid local date |
+
+Daily means all seven weekdays; selected-weekday repetition uses a subset.
+Completion history and streaks are not embedded in growing arrays or writable
+cached counters. A later habit-logging task should add a separately validated
+date-keyed completion collection. That collection is intentionally not allowed
+by v1 rules, and no completion/streak persistence is claimed here.
+
+### Focus session
+
+| Field | Type / validation |
+| --- | --- |
+| `startedAt`, `endedAt` | Required instants, end after start |
+| `durationSeconds` | Integer 1–86,400; actual active time no greater than elapsed time |
+| `taskId` | Nullable same-owner, same-mode task ID |
+| `courseId` | Nullable same-owner Campus course ID |
+
+At most one link is set. Pauses may make active duration shorter than elapsed
+time. Only completed sessions belong here; a running/paused timer stays in local
+timer state until its later restore workflow is implemented. Reuse a stable
+session ID for retries so duplicate creates cannot double-count focus time.
+
+### Calendar event
+
+| Field | Type / validation |
+| --- | --- |
+| `title` | Nonblank string, max 160 |
+| `notes` | String, max 10,000; empty allowed |
+| `startsAt`, `endsAt` | Required timed interval |
+| `timeZone` | Known IANA name for editing/display intent |
+| `sourceType` | Nullable `task`, `course`, `meeting`, `habit` |
+| `sourceId` | Nullable stable ID; set if and only if sourceType is set |
+
+This is an explicit timed event/time block. Both source fields null means a
+standalone event. A link supplies context, not a second authoritative copy of the
+source's schedule. Calendar views should derive task deadlines and recurring
+meeting occurrences from their source records; do not duplicate every projection
+into this collection. All-day and external-provider synchronization schemas are
+future versioned work; OAuth tokens do not belong in these documents.
+
+## Referential integrity and mode isolation
+
+Only relative IDs are stored; full paths and Firestore `DocumentReference`
+objects are rejected. The owner comes from the authenticated session, never the
+link payload. Course/meeting targets require Campus mode; habits require Personal.
+Task targets must match the caller document's mode. The write store reads each
+target inside the write transaction. Rules use `getAfter()` to enforce the same
+relationship, including parents created in the same atomic batch. A referenced
+target must exist with the same `ownerId` and `mode`.
+
+There is no reparenting, owner transfer or in-place mode change. To move a record,
+a future explicit workflow must create a new record in the destination mode and
+review/rebuild its links. Mode queries always include explicit `mode` and
+`archived == false` filters. `OwnerDocumentStore.list()` applies both and exposes
+immutable results; a direct read also returns archived records for historical
+links/details. Feature adapters must check the returned mode before displaying
+an ID in a mode-specific route.
+
+Hard deletes are blocked for all seven entities so they cannot leave dangling
+links. Archive a record by updating `archived`; archived targets remain valid
+historical links. Archiving does not automatically archive dependents. A future
+account deletion/cascade service must inventory descendants, remove dependent
+links and delete data through a reviewed trusted workflow. Admin SDK/service
+accounts bypass client rules and are outside this mobile write boundary.
+
+## Queries, conversion and write usage
+
+```dart
+final store = OwnerDocumentStore(auth: clients.auth, firestore: clients.firestore);
+final draft = TaskDocument(
+  metadata: store.newMetadata(),
+  mode: TaskMode.personal,
+  title: 'Read chapter 2',
+  dueDate: '2026-12-01',
+);
+await store.create(DocumentCodecs.tasks, draft);
+final saved = await store.read(DocumentCodecs.tasks, draft.metadata.id);
+final personalTasks = await store.list(DocumentCodecs.tasks, TaskMode.personal);
+```
+
+`DocumentCodec.fromSnapshot` is the typed Firestore `withConverter` reader;
+`fromFirestore` accepts a native SDK map and path identity, and `fromJson` accepts
+the portable JSON representation. Encoders return detached maps/lists. The model
+maps/lists are immutable. Pure encoders do not authorize writes and must not be
+used as a replacement for the owner-bound store. Transactions intentionally
+require connectivity: there is no queued offline mutation workflow in this phase.
+
+The current store's equality filters use Firestore index merging. Composite
+indexes in `firestore.indexes.json` document planned sorted/range queries for
+due dates, event/focus times, courses, habits and meetings. Date-only and timed
+deadlines need separate queries before merging for calendar display. Calendar
+overlap requires `startsAt < windowEnd` plus an `endsAt > windowStart` check;
+an ordered start-time query alone is not a complete overlap algorithm.
+
+## Validation and deployment status
+
+See [verification](verification.md) for observed checks. Run from `TheCode/`:
+
+```sh
+flutter analyze
+flutter test
+firebase emulators:start --only auth,firestore --project demo-tarteeb
+# In another terminal, with an Android emulator running:
+flutter test integration_test/firestore_schema_test.dart -d <android-device-id> --flavor development --dart-define-from-file=config/emulator.json
+```
+
+The integration test refuses live mode, creates synthetic users in the Auth
+emulator, exercises owner store and raw SDK writes, and deletes its Auth users.
+Firestore fixtures disappear when the non-exporting emulator suite stops.
+
+**The schema rules/indexes are local and emulator-tested; they have not been
+deployed to either live project by this task.** The previously deployed deny-all
+baseline remains active. The separate security-rules rollout should review the
+policy and deploy to development before production. No app UI repository has
+been switched from in-memory data to Firestore by this work.
+
+References: [field validation](https://firebase.google.com/docs/firestore/security/rules-fields),
+[ownership and getAfter](https://firebase.google.com/docs/firestore/security/rules-conditions),
+[query authorization](https://firebase.google.com/docs/firestore/security/rules-query),
+[emulator rule testing](https://firebase.google.com/docs/firestore/security/test-rules-emulator),
+[timezone database](https://pub.dev/packages/timezone).

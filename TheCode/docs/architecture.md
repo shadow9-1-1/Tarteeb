@@ -131,7 +131,10 @@ Mode filtering is not an authorization boundary.
 
 Firebase project/client setup is documented in [Firebase setup](firebase.md).
 Auth UI, schema/index design, ownership rules and repository emulator tests
-remain separate backlog tasks. This starter does
+are tracked independently. The [schema/model contract](schema/firestore-schema.md)
+now includes strict persistence models, converters, owner-bound transactional writes,
+local owner/schema rules and emulator tests. Live rule rollout and UI repository
+integration remain follow-up work. This starter does
 not claim persistent storage or live synchronization. When those arrive, contract
 tests must run against both adapters; SDK behavior needs emulator tests.
 

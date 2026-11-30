@@ -1,9 +1,781 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Phase 2 setup only. Ownership rules arrive with the data adapter.
-    match /{document=**} {
-      allow read, write: if false;
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function id(v) {
+      return v is string && v.size() > 0 && v.size() <= 128 && v.trim() == v
+        && v != '.' && v != '..' && !v.matches('.*[/\\x00-\\x1f].*') && !v.matches('__.*__');
     }
+    function text(v, max) { return v is string && v.trim().size() > 0 && v.size() <= max; }
+    function optionalText(v, max) { return v == null || text(v, max); }
+    function notes(v, max) { return v is string && v.size() <= max; }
+    function integer(v, min, max) { return v is int && v >= min && v <= max; }
+    function mode(v) { return v in ['campus', 'personal']; }
+    function keys(d, fields) {
+      let all = ['schemaVersion', 'ownerId', 'createdAt', 'updatedAt'].concat(fields);
+      return d.keys().hasAll(all) && d.keys().hasOnly(all);
+    }
+    function common(d, uid) {
+      return d.schemaVersion is int && d.schemaVersion == 1 && d.ownerId == uid
+        && d.createdAt is timestamp && d.updatedAt is timestamp
+        && d.updatedAt == request.time && d.createdAt <= d.updatedAt;
+    }
+    function auditCreate(d) { return d.createdAt == request.time; }
+    function auditUpdate(d, uid) {
+      return resource.data.ownerId == uid && d.createdAt == resource.data.createdAt
+        && d.schemaVersion == resource.data.schemaVersion;
+    }
+    function localDate(v) {
+      return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && dateParts(v);
+    }
+    function dateParts(v) {
+      let y = int(v[0:4]);
+      let m = int(v[5:7]);
+      let d = int(v[8:10]);
+      let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+      let days = m == 2 ? (leap ? 29 : 28) : (m in [4, 6, 9, 11] ? 30 : 31);
+      return y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= days;
+    }
+    function zone(v) {
+      // BEGIN GENERATED TIME ZONES (tool/sync_firestore_timezones.dart)
+      return v is string && (
+        (v.matches('Africa/.*') && v in [
+          'Africa/Abidjan',
+          'Africa/Accra',
+          'Africa/Addis_Ababa',
+          'Africa/Algiers',
+          'Africa/Asmara',
+          'Africa/Asmera',
+          'Africa/Bamako',
+          'Africa/Bangui',
+          'Africa/Banjul',
+          'Africa/Bissau',
+          'Africa/Blantyre',
+          'Africa/Brazzaville',
+          'Africa/Bujumbura',
+          'Africa/Cairo',
+          'Africa/Casablanca',
+          'Africa/Ceuta',
+          'Africa/Conakry',
+          'Africa/Dakar',
+          'Africa/Dar_es_Salaam',
+          'Africa/Djibouti',
+          'Africa/Douala',
+          'Africa/El_Aaiun',
+          'Africa/Freetown',
+          'Africa/Gaborone',
+          'Africa/Harare',
+          'Africa/Johannesburg',
+          'Africa/Juba',
+          'Africa/Kampala',
+          'Africa/Khartoum',
+          'Africa/Kigali',
+          'Africa/Kinshasa',
+          'Africa/Lagos',
+          'Africa/Libreville',
+          'Africa/Lome',
+          'Africa/Luanda',
+          'Africa/Lubumbashi',
+          'Africa/Lusaka',
+          'Africa/Malabo',
+          'Africa/Maputo',
+          'Africa/Maseru',
+          'Africa/Mbabane',
+          'Africa/Mogadishu',
+          'Africa/Monrovia',
+          'Africa/Nairobi',
+          'Africa/Ndjamena',
+          'Africa/Niamey',
+          'Africa/Nouakchott',
+          'Africa/Ouagadougou',
+          'Africa/Porto-Novo',
+          'Africa/Sao_Tome',
+          'Africa/Timbuktu',
+          'Africa/Tripoli',
+          'Africa/Tunis',
+          'Africa/Windhoek'
+        ]) ||
+        (v.matches('America/.*') && v in [
+          'America/Adak',
+          'America/Anchorage',
+          'America/Anguilla',
+          'America/Antigua',
+          'America/Araguaina',
+          'America/Argentina/Buenos_Aires',
+          'America/Argentina/Catamarca',
+          'America/Argentina/ComodRivadavia',
+          'America/Argentina/Cordoba',
+          'America/Argentina/Jujuy',
+          'America/Argentina/La_Rioja',
+          'America/Argentina/Mendoza',
+          'America/Argentina/Rio_Gallegos',
+          'America/Argentina/Salta',
+          'America/Argentina/San_Juan',
+          'America/Argentina/San_Luis',
+          'America/Argentina/Tucuman',
+          'America/Argentina/Ushuaia',
+          'America/Aruba',
+          'America/Asuncion',
+          'America/Atikokan',
+          'America/Atka',
+          'America/Bahia',
+          'America/Bahia_Banderas',
+          'America/Barbados',
+          'America/Belem',
+          'America/Belize',
+          'America/Blanc-Sablon',
+          'America/Boa_Vista',
+          'America/Bogota',
+          'America/Boise',
+          'America/Buenos_Aires',
+          'America/Cambridge_Bay',
+          'America/Campo_Grande',
+          'America/Cancun',
+          'America/Caracas',
+          'America/Catamarca',
+          'America/Cayenne',
+          'America/Cayman',
+          'America/Chicago',
+          'America/Chihuahua',
+          'America/Ciudad_Juarez',
+          'America/Coral_Harbour',
+          'America/Cordoba',
+          'America/Costa_Rica',
+          'America/Coyhaique',
+          'America/Creston',
+          'America/Cuiaba',
+          'America/Curacao',
+          'America/Danmarkshavn',
+          'America/Dawson',
+          'America/Dawson_Creek',
+          'America/Denver',
+          'America/Detroit',
+          'America/Dominica',
+          'America/Edmonton',
+          'America/Eirunepe',
+          'America/El_Salvador',
+          'America/Ensenada',
+          'America/Fort_Nelson',
+          'America/Fort_Wayne',
+          'America/Fortaleza',
+          'America/Glace_Bay',
+          'America/Godthab',
+          'America/Goose_Bay',
+          'America/Grand_Turk',
+          'America/Grenada',
+          'America/Guadeloupe',
+          'America/Guatemala',
+          'America/Guayaquil',
+          'America/Guyana',
+          'America/Halifax',
+          'America/Havana',
+          'America/Hermosillo',
+          'America/Indiana/Indianapolis',
+          'America/Indiana/Knox',
+          'America/Indiana/Marengo',
+          'America/Indiana/Petersburg',
+          'America/Indiana/Tell_City',
+          'America/Indiana/Vevay',
+          'America/Indiana/Vincennes',
+          'America/Indiana/Winamac',
+          'America/Indianapolis',
+          'America/Inuvik',
+          'America/Iqaluit',
+          'America/Jamaica',
+          'America/Jujuy',
+          'America/Juneau',
+          'America/Kentucky/Louisville',
+          'America/Kentucky/Monticello',
+          'America/Knox_IN',
+          'America/Kralendijk',
+          'America/La_Paz',
+          'America/Lima',
+          'America/Los_Angeles',
+          'America/Louisville',
+          'America/Lower_Princes',
+          'America/Maceio',
+          'America/Managua',
+          'America/Manaus',
+          'America/Marigot',
+          'America/Martinique',
+          'America/Matamoros',
+          'America/Mazatlan',
+          'America/Mendoza',
+          'America/Menominee',
+          'America/Merida',
+          'America/Metlakatla',
+          'America/Mexico_City',
+          'America/Miquelon',
+          'America/Moncton',
+          'America/Monterrey',
+          'America/Montevideo',
+          'America/Montreal',
+          'America/Montserrat',
+          'America/Nassau',
+          'America/New_York',
+          'America/Nipigon',
+          'America/Nome',
+          'America/Noronha',
+          'America/North_Dakota/Beulah',
+          'America/North_Dakota/Center',
+          'America/North_Dakota/New_Salem',
+          'America/Nuuk',
+          'America/Ojinaga',
+          'America/Panama',
+          'America/Pangnirtung',
+          'America/Paramaribo',
+          'America/Phoenix',
+          'America/Port-au-Prince',
+          'America/Port_of_Spain',
+          'America/Porto_Acre',
+          'America/Porto_Velho',
+          'America/Puerto_Rico',
+          'America/Punta_Arenas',
+          'America/Rainy_River',
+          'America/Rankin_Inlet',
+          'America/Recife',
+          'America/Regina',
+          'America/Resolute',
+          'America/Rio_Branco',
+          'America/Rosario',
+          'America/Santa_Isabel',
+          'America/Santarem',
+          'America/Santiago',
+          'America/Santo_Domingo',
+          'America/Sao_Paulo',
+          'America/Scoresbysund',
+          'America/Shiprock',
+          'America/Sitka',
+          'America/St_Barthelemy',
+          'America/St_Johns',
+          'America/St_Kitts',
+          'America/St_Lucia',
+          'America/St_Thomas',
+          'America/St_Vincent',
+          'America/Swift_Current',
+          'America/Tegucigalpa',
+          'America/Thule',
+          'America/Thunder_Bay',
+          'America/Tijuana',
+          'America/Toronto',
+          'America/Tortola',
+          'America/Vancouver',
+          'America/Virgin',
+          'America/Whitehorse',
+          'America/Winnipeg',
+          'America/Yakutat',
+          'America/Yellowknife'
+        ]) ||
+        (v.matches('Antarctica/.*') && v in [
+          'Antarctica/Casey',
+          'Antarctica/Davis',
+          'Antarctica/DumontDUrville',
+          'Antarctica/Macquarie',
+          'Antarctica/Mawson',
+          'Antarctica/McMurdo',
+          'Antarctica/Palmer',
+          'Antarctica/Rothera',
+          'Antarctica/South_Pole',
+          'Antarctica/Syowa',
+          'Antarctica/Troll',
+          'Antarctica/Vostok'
+        ]) ||
+        (v.matches('Arctic/.*') && v in [
+          'Arctic/Longyearbyen'
+        ]) ||
+        (v.matches('Asia/.*') && v in [
+          'Asia/Aden',
+          'Asia/Almaty',
+          'Asia/Amman',
+          'Asia/Anadyr',
+          'Asia/Aqtau',
+          'Asia/Aqtobe',
+          'Asia/Ashgabat',
+          'Asia/Ashkhabad',
+          'Asia/Atyrau',
+          'Asia/Baghdad',
+          'Asia/Bahrain',
+          'Asia/Baku',
+          'Asia/Bangkok',
+          'Asia/Barnaul',
+          'Asia/Beirut',
+          'Asia/Bishkek',
+          'Asia/Brunei',
+          'Asia/Calcutta',
+          'Asia/Chita',
+          'Asia/Choibalsan',
+          'Asia/Chongqing',
+          'Asia/Chungking',
+          'Asia/Colombo',
+          'Asia/Dacca',
+          'Asia/Damascus',
+          'Asia/Dhaka',
+          'Asia/Dili',
+          'Asia/Dubai',
+          'Asia/Dushanbe',
+          'Asia/Famagusta',
+          'Asia/Gaza',
+          'Asia/Harbin',
+          'Asia/Hebron',
+          'Asia/Ho_Chi_Minh',
+          'Asia/Hong_Kong',
+          'Asia/Hovd',
+          'Asia/Irkutsk',
+          'Asia/Istanbul',
+          'Asia/Jakarta',
+          'Asia/Jayapura',
+          'Asia/Jerusalem',
+          'Asia/Kabul',
+          'Asia/Kamchatka',
+          'Asia/Karachi',
+          'Asia/Kashgar',
+          'Asia/Kathmandu',
+          'Asia/Katmandu',
+          'Asia/Khandyga',
+          'Asia/Kolkata',
+          'Asia/Krasnoyarsk',
+          'Asia/Kuala_Lumpur',
+          'Asia/Kuching',
+          'Asia/Kuwait',
+          'Asia/Macao',
+          'Asia/Macau',
+          'Asia/Magadan',
+          'Asia/Makassar',
+          'Asia/Manila',
+          'Asia/Muscat',
+          'Asia/Nicosia',
+          'Asia/Novokuznetsk',
+          'Asia/Novosibirsk',
+          'Asia/Omsk',
+          'Asia/Oral',
+          'Asia/Phnom_Penh',
+          'Asia/Pontianak',
+          'Asia/Pyongyang',
+          'Asia/Qatar',
+          'Asia/Qostanay',
+          'Asia/Qyzylorda',
+          'Asia/Rangoon',
+          'Asia/Riyadh',
+          'Asia/Saigon',
+          'Asia/Sakhalin',
+          'Asia/Samarkand',
+          'Asia/Seoul',
+          'Asia/Shanghai',
+          'Asia/Singapore',
+          'Asia/Srednekolymsk',
+          'Asia/Taipei',
+          'Asia/Tashkent',
+          'Asia/Tbilisi',
+          'Asia/Tehran',
+          'Asia/Tel_Aviv',
+          'Asia/Thimbu',
+          'Asia/Thimphu',
+          'Asia/Tokyo',
+          'Asia/Tomsk',
+          'Asia/Ujung_Pandang',
+          'Asia/Ulaanbaatar',
+          'Asia/Ulan_Bator',
+          'Asia/Urumqi',
+          'Asia/Ust-Nera',
+          'Asia/Vientiane',
+          'Asia/Vladivostok',
+          'Asia/Yakutsk',
+          'Asia/Yangon',
+          'Asia/Yekaterinburg',
+          'Asia/Yerevan'
+        ]) ||
+        (v.matches('Atlantic/.*') && v in [
+          'Atlantic/Azores',
+          'Atlantic/Bermuda',
+          'Atlantic/Canary',
+          'Atlantic/Cape_Verde',
+          'Atlantic/Faeroe',
+          'Atlantic/Faroe',
+          'Atlantic/Jan_Mayen',
+          'Atlantic/Madeira',
+          'Atlantic/Reykjavik',
+          'Atlantic/South_Georgia',
+          'Atlantic/St_Helena',
+          'Atlantic/Stanley'
+        ]) ||
+        (v.matches('Australia/.*') && v in [
+          'Australia/ACT',
+          'Australia/Adelaide',
+          'Australia/Brisbane',
+          'Australia/Broken_Hill',
+          'Australia/Canberra',
+          'Australia/Currie',
+          'Australia/Darwin',
+          'Australia/Eucla',
+          'Australia/Hobart',
+          'Australia/LHI',
+          'Australia/Lindeman',
+          'Australia/Lord_Howe',
+          'Australia/Melbourne',
+          'Australia/NSW',
+          'Australia/North',
+          'Australia/Perth',
+          'Australia/Queensland',
+          'Australia/South',
+          'Australia/Sydney',
+          'Australia/Tasmania',
+          'Australia/Victoria',
+          'Australia/West',
+          'Australia/Yancowinna'
+        ]) ||
+        (v.matches('Brazil/.*') && v in [
+          'Brazil/Acre',
+          'Brazil/DeNoronha',
+          'Brazil/East',
+          'Brazil/West'
+        ]) ||
+        (!v.matches('.*/.*') && v in [
+          'CET',
+          'CST6CDT',
+          'Cuba',
+          'EET',
+          'EST',
+          'EST5EDT',
+          'Egypt',
+          'Eire',
+          'Factory',
+          'GB',
+          'GB-Eire',
+          'GMT',
+          'GMT+0',
+          'GMT-0',
+          'GMT0',
+          'Greenwich',
+          'HST',
+          'Hongkong',
+          'Iceland',
+          'Iran',
+          'Israel',
+          'Jamaica',
+          'Japan',
+          'Kwajalein',
+          'Libya',
+          'MET',
+          'MST',
+          'MST7MDT',
+          'NZ',
+          'NZ-CHAT',
+          'Navajo',
+          'PRC',
+          'PST8PDT',
+          'Poland',
+          'Portugal',
+          'ROC',
+          'ROK',
+          'Singapore',
+          'Turkey',
+          'UCT',
+          'UTC',
+          'Universal',
+          'W-SU',
+          'WET',
+          'Zulu'
+        ]) ||
+        (v.matches('Canada/.*') && v in [
+          'Canada/Atlantic',
+          'Canada/Central',
+          'Canada/Eastern',
+          'Canada/Mountain',
+          'Canada/Newfoundland',
+          'Canada/Pacific',
+          'Canada/Saskatchewan',
+          'Canada/Yukon'
+        ]) ||
+        (v.matches('Chile/.*') && v in [
+          'Chile/Continental',
+          'Chile/EasterIsland'
+        ]) ||
+        (v.matches('Etc/.*') && v in [
+          'Etc/GMT',
+          'Etc/GMT+0',
+          'Etc/GMT+1',
+          'Etc/GMT+10',
+          'Etc/GMT+11',
+          'Etc/GMT+12',
+          'Etc/GMT+2',
+          'Etc/GMT+3',
+          'Etc/GMT+4',
+          'Etc/GMT+5',
+          'Etc/GMT+6',
+          'Etc/GMT+7',
+          'Etc/GMT+8',
+          'Etc/GMT+9',
+          'Etc/GMT-0',
+          'Etc/GMT-1',
+          'Etc/GMT-10',
+          'Etc/GMT-11',
+          'Etc/GMT-12',
+          'Etc/GMT-13',
+          'Etc/GMT-14',
+          'Etc/GMT-2',
+          'Etc/GMT-3',
+          'Etc/GMT-4',
+          'Etc/GMT-5',
+          'Etc/GMT-6',
+          'Etc/GMT-7',
+          'Etc/GMT-8',
+          'Etc/GMT-9',
+          'Etc/GMT0',
+          'Etc/Greenwich',
+          'Etc/UCT',
+          'Etc/UTC',
+          'Etc/Universal',
+          'Etc/Zulu'
+        ]) ||
+        (v.matches('Europe/.*') && v in [
+          'Europe/Amsterdam',
+          'Europe/Andorra',
+          'Europe/Astrakhan',
+          'Europe/Athens',
+          'Europe/Belfast',
+          'Europe/Belgrade',
+          'Europe/Berlin',
+          'Europe/Bratislava',
+          'Europe/Brussels',
+          'Europe/Bucharest',
+          'Europe/Budapest',
+          'Europe/Busingen',
+          'Europe/Chisinau',
+          'Europe/Copenhagen',
+          'Europe/Dublin',
+          'Europe/Gibraltar',
+          'Europe/Guernsey',
+          'Europe/Helsinki',
+          'Europe/Isle_of_Man',
+          'Europe/Istanbul',
+          'Europe/Jersey',
+          'Europe/Kaliningrad',
+          'Europe/Kiev',
+          'Europe/Kirov',
+          'Europe/Kyiv',
+          'Europe/Lisbon',
+          'Europe/Ljubljana',
+          'Europe/London',
+          'Europe/Luxembourg',
+          'Europe/Madrid',
+          'Europe/Malta',
+          'Europe/Mariehamn',
+          'Europe/Minsk',
+          'Europe/Monaco',
+          'Europe/Moscow',
+          'Europe/Nicosia',
+          'Europe/Oslo',
+          'Europe/Paris',
+          'Europe/Podgorica',
+          'Europe/Prague',
+          'Europe/Riga',
+          'Europe/Rome',
+          'Europe/Samara',
+          'Europe/San_Marino',
+          'Europe/Sarajevo',
+          'Europe/Saratov',
+          'Europe/Simferopol',
+          'Europe/Skopje',
+          'Europe/Sofia',
+          'Europe/Stockholm',
+          'Europe/Tallinn',
+          'Europe/Tirane',
+          'Europe/Tiraspol',
+          'Europe/Ulyanovsk',
+          'Europe/Uzhgorod',
+          'Europe/Vaduz',
+          'Europe/Vatican',
+          'Europe/Vienna',
+          'Europe/Vilnius',
+          'Europe/Volgograd',
+          'Europe/Warsaw',
+          'Europe/Zagreb',
+          'Europe/Zaporozhye',
+          'Europe/Zurich'
+        ]) ||
+        (v.matches('Indian/.*') && v in [
+          'Indian/Antananarivo',
+          'Indian/Chagos',
+          'Indian/Christmas',
+          'Indian/Cocos',
+          'Indian/Comoro',
+          'Indian/Kerguelen',
+          'Indian/Mahe',
+          'Indian/Maldives',
+          'Indian/Mauritius',
+          'Indian/Mayotte',
+          'Indian/Reunion'
+        ]) ||
+        (v.matches('Mexico/.*') && v in [
+          'Mexico/BajaNorte',
+          'Mexico/BajaSur',
+          'Mexico/General'
+        ]) ||
+        (v.matches('Pacific/.*') && v in [
+          'Pacific/Apia',
+          'Pacific/Auckland',
+          'Pacific/Bougainville',
+          'Pacific/Chatham',
+          'Pacific/Chuuk',
+          'Pacific/Easter',
+          'Pacific/Efate',
+          'Pacific/Enderbury',
+          'Pacific/Fakaofo',
+          'Pacific/Fiji',
+          'Pacific/Funafuti',
+          'Pacific/Galapagos',
+          'Pacific/Gambier',
+          'Pacific/Guadalcanal',
+          'Pacific/Guam',
+          'Pacific/Honolulu',
+          'Pacific/Johnston',
+          'Pacific/Kanton',
+          'Pacific/Kiritimati',
+          'Pacific/Kosrae',
+          'Pacific/Kwajalein',
+          'Pacific/Majuro',
+          'Pacific/Marquesas',
+          'Pacific/Midway',
+          'Pacific/Nauru',
+          'Pacific/Niue',
+          'Pacific/Norfolk',
+          'Pacific/Noumea',
+          'Pacific/Pago_Pago',
+          'Pacific/Palau',
+          'Pacific/Pitcairn',
+          'Pacific/Pohnpei',
+          'Pacific/Ponape',
+          'Pacific/Port_Moresby',
+          'Pacific/Rarotonga',
+          'Pacific/Saipan',
+          'Pacific/Samoa',
+          'Pacific/Tahiti',
+          'Pacific/Tarawa',
+          'Pacific/Tongatapu',
+          'Pacific/Truk',
+          'Pacific/Wake',
+          'Pacific/Wallis',
+          'Pacific/Yap'
+        ]) ||
+        (v.matches('US/.*') && v in [
+          'US/Alaska',
+          'US/Aleutian',
+          'US/Arizona',
+          'US/Central',
+          'US/East-Indiana',
+          'US/Eastern',
+          'US/Hawaii',
+          'US/Indiana-Starke',
+          'US/Michigan',
+          'US/Mountain',
+          'US/Pacific',
+          'US/Samoa'
+        ])
+      );
+      // END GENERATED TIME ZONES
+    }
+    function optionalInstant(v) { return v == null || v is timestamp; }
+    function interval(a, b) { return a is timestamp && b is timestamp && b > a; }
+    function optionalInterval(a, b) { return (a == null && b == null) || interval(a, b); }
+    function linked(uid, collection, targetId, targetMode) {
+      let target = getAfter(/databases/$(database)/documents/users/$(uid)/$(collection)/$(targetId));
+      return id(targetId) && target.data.ownerId == uid && target.data.mode == targetMode;
+    }
+    function optionalLink(uid, collection, targetId, targetMode) {
+      return targetId == null || linked(uid, collection, targetId, targetMode);
+    }
+    function tagAt(tags, i) { return tags.size() <= i || text(tags[i], 32); }
+    function tags(v) {
+      return v is list && v.size() <= 10 && v.toSet().size() == v.size()
+        && tagAt(v, 0) && tagAt(v, 1) && tagAt(v, 2) && tagAt(v, 3) && tagAt(v, 4)
+        && tagAt(v, 5) && tagAt(v, 6) && tagAt(v, 7) && tagAt(v, 8) && tagAt(v, 9);
+    }
+    function weekdayAt(v, i) { return v.size() <= i || integer(v[i], 1, 7); }
+    function weekdays(v) {
+      return v is list && v.size() >= 1 && v.size() <= 7
+        && v.toSet().size() == v.size() && v.hasOnly([1, 2, 3, 4, 5, 6, 7])
+        && weekdayAt(v, 0) && weekdayAt(v, 1) && weekdayAt(v, 2) && weekdayAt(v, 3)
+        && weekdayAt(v, 4) && weekdayAt(v, 5) && weekdayAt(v, 6);
+    }
+    function profile(d) {
+      return keys(d, ['displayName', 'timeZone', 'defaultMode', 'theme', 'notificationsEnabled'])
+        && text(d.displayName, 80) && zone(d.timeZone) && mode(d.defaultMode)
+        && d.theme in ['system', 'light', 'dark'] && d.notificationsEnabled is bool;
+    }
+    function task(d, uid) {
+      return keys(d, ['mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId'])
+        && text(d.title, 160) && notes(d.notes, 10000)
+        && d.status in ['toDo', 'inProgress', 'completed'] && d.priority in ['low', 'normal', 'high']
+        && optionalInstant(d.dueAt) && (d.dueDate == null || localDate(d.dueDate))
+        && (d.dueAt == null || d.dueDate == null) && optionalInterval(d.startsAt, d.endsAt)
+        && (d.estimatedMinutes == null || integer(d.estimatedMinutes, 1, 1440))
+        && optionalText(d.category, 80) && tags(d.tags)
+        && (d.courseId == null || d.mode == 'campus') && optionalLink(uid, 'courses', d.courseId, d.mode);
+    }
+    function course(d) {
+      return keys(d, ['mode', 'archived', 'code', 'title', 'term', 'instructor', 'room', 'color', 'credits'])
+        && d.mode == 'campus' && text(d.code, 24) && text(d.title, 160) && text(d.term, 80)
+        && notes(d.instructor, 120) && notes(d.room, 80)
+        && d.color is string && d.color.matches('#[0-9A-Fa-f]{6}')
+        && (d.credits == null || (d.credits is number && d.credits >= 0 && d.credits <= 30));
+    }
+    function meeting(d, uid) {
+      return keys(d, ['mode', 'archived', 'courseId', 'title', 'kind', 'weekday', 'startMinute', 'endMinute',
+          'timeZone', 'validFrom', 'validUntil', 'room'])
+        && d.mode == 'campus' && text(d.title, 160) && d.kind in ['lecture', 'lab', 'tutorial']
+        && integer(d.weekday, 1, 7) && integer(d.startMinute, 0, 1439) && integer(d.endMinute, 1, 1440)
+        && d.endMinute > d.startMinute && zone(d.timeZone) && localDate(d.validFrom) && localDate(d.validUntil)
+        && d.validUntil >= d.validFrom && notes(d.room, 80) && linked(uid, 'courses', d.courseId, d.mode);
+    }
+    function habit(d) {
+      return keys(d, ['mode', 'archived', 'title', 'notes', 'weekdays', 'reminderMinute', 'timeZone', 'startDate'])
+        && d.mode == 'personal' && text(d.title, 160) && notes(d.notes, 10000) && weekdays(d.weekdays)
+        && (d.reminderMinute == null || integer(d.reminderMinute, 0, 1439))
+        && zone(d.timeZone) && localDate(d.startDate);
+    }
+    function focus(d, uid) {
+      return keys(d, ['mode', 'archived', 'startedAt', 'endedAt', 'durationSeconds', 'taskId', 'courseId'])
+        && interval(d.startedAt, d.endedAt) && integer(d.durationSeconds, 1, 86400)
+        && duration.value(d.durationSeconds, 's') <= d.endedAt - d.startedAt
+        && (d.taskId == null || d.courseId == null) && (d.courseId == null || d.mode == 'campus')
+        && optionalLink(uid, 'tasks', d.taskId, d.mode) && optionalLink(uid, 'courses', d.courseId, d.mode);
+    }
+    function calendarLink(d, uid) {
+      return (d.sourceType == null && d.sourceId == null)
+        || (d.sourceType == 'task' && linked(uid, 'tasks', d.sourceId, d.mode))
+        || (d.sourceType == 'course' && d.mode == 'campus' && linked(uid, 'courses', d.sourceId, d.mode))
+        || (d.sourceType == 'meeting' && d.mode == 'campus' && linked(uid, 'meetings', d.sourceId, d.mode))
+        || (d.sourceType == 'habit' && d.mode == 'personal' && linked(uid, 'habits', d.sourceId, d.mode));
+    }
+    function calendar(d, uid) {
+      return keys(d, ['mode', 'archived', 'title', 'notes', 'startsAt', 'endsAt', 'timeZone', 'sourceType', 'sourceId'])
+        && text(d.title, 160) && notes(d.notes, 10000) && interval(d.startsAt, d.endsAt)
+        && zone(d.timeZone) && calendarLink(d, uid);
+    }
+    function entity(collection, d, uid) {
+      return mode(d.mode) && d.archived is bool && (
+        (collection == 'tasks' && task(d, uid)) || (collection == 'courses' && course(d))
+        || (collection == 'meetings' && meeting(d, uid)) || (collection == 'habits' && habit(d))
+        || (collection == 'focusSessions' && focus(d, uid)) || (collection == 'calendarEvents' && calendar(d, uid)));
+    }
+    match /users/{uid} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && id(uid) && common(request.resource.data, uid)
+        && auditCreate(request.resource.data) && profile(request.resource.data);
+      allow update: if owner(uid) && common(request.resource.data, uid)
+        && auditUpdate(request.resource.data, uid) && profile(request.resource.data);
+      // Hard deletion needs a separately designed trusted cascade/account purge.
+      allow delete: if false;
+      match /{collection}/{documentId} {
+        allow read: if owner(uid) && collection in ['tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+        allow create: if owner(uid) && id(documentId) && common(request.resource.data, uid)
+          && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid);
+        allow update: if owner(uid) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
+          && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid);
+        allow delete: if false;
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
   }
 }
