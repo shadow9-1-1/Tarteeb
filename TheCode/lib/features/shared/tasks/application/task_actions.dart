@@ -4,10 +4,13 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
 import 'task_providers.dart';
+import '../../planning/application/planning_revision.dart';
 
 final taskActionsProvider = Provider<TaskActions>(
   (ref) => TaskActions(ref.watch(taskRepositoryProvider), (mode) {
-    if (ref.mounted) ref.invalidate(tasksProvider(mode));
+    if (ref.mounted) {
+      ref.read(planningRevisionProvider(mode).notifier).changed();
+    }
   }),
 );
 

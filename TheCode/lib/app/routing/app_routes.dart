@@ -65,13 +65,14 @@ abstract final class AppRoutes {
     final uri = value == null ? null : Uri.tryParse(value);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
     if (!uri.path.endsWith('/new/edit') &&
-        RegExp(r'^/(campus|personal)/tasks/[a-z0-9-]+(/edit)?$')
+        RegExp(r'^/(campus|personal)/tasks/[A-Za-z0-9_-]{1,128}(/edit)?$')
             .hasMatch(uri.path)) {
       return uri.path;
     }
-    if (RegExp(r'^/campus/(classes|deadlines|courses|resources|tasks)$')
-            .hasMatch(uri.path) ||
-        RegExp(r'^/campus/courses/[a-z0-9-]+$').hasMatch(uri.path)) {
+    if (RegExp(
+          r'^/campus/(classes|deadlines|courses|resources|tasks|upcoming)$',
+        ).hasMatch(uri.path) ||
+        RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}$').hasMatch(uri.path)) {
       return uri.path;
     }
     return switch (uri.path) {
@@ -80,6 +81,7 @@ abstract final class AppRoutes {
       personalPath => personalPath,
       personalTasksPath => personalTasksPath,
       personalPlannerPath => personalPlannerPath,
+      '/personal/upcoming' => '/personal/upcoming',
       _ => null,
     };
   }

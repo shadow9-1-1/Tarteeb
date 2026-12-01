@@ -6,6 +6,26 @@ import '../features/shared/planning/data/firestore_planning_repository.dart';
 import '../features/shared/planning/data/owner_document_store.dart';
 import '../features/shared/planning/domain/planning_repository.dart';
 import '../features/shared/registration/application/registration_view_model.dart';
+import '../features/shared/dashboard/data/planning_dashboard_repository.dart';
+import '../features/shared/dashboard/domain/dashboard_repository.dart';
+import '../features/shared/planning/application/planning_providers.dart';
+import '../features/shared/tasks/data/firebase_task_repository.dart';
+import '../features/shared/tasks/domain/task_repository.dart';
+
+DashboardRepository composeDashboardRepository(Ref ref) =>
+    PlanningDashboardRepository(ref.watch(planningRepositoriesProvider));
+
+TaskRepository composePersistentTaskRepository(Ref ref) {
+  ref.watch(
+    planningRepositoriesProvider,
+  ); // invalidates on every session boundary
+  final clients = ref.watch(firebaseClientsProvider);
+  return FirebaseTaskRepository(
+    auth: clients.auth,
+    firestore: clients.firestore,
+    accounts: ref.watch(registrationRepositoryProvider)!,
+  );
+}
 
 PlanningRepositories composePlanningRepositories(Ref ref) {
   final clients = ref.watch(firebaseClientsProvider);

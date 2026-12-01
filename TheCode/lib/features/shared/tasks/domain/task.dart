@@ -20,7 +20,15 @@ enum TaskStatus {
 
 /// Shared by the form and repository so whitespace-only titles cannot be saved.
 String? validateTaskTitle(String? title) =>
-    title == null || title.trim().isEmpty ? 'Enter a task title.' : null;
+    title == null || title.trim().isEmpty
+    ? 'Enter a task title.'
+    : title.trim().length > 160
+    ? 'Use no more than 160 characters.'
+    : null;
+
+String? validateTaskNotes(String? notes) => (notes ?? '').trim().length > 10000
+    ? 'Use no more than 10000 characters.'
+    : null;
 
 /// Immutable domain data with no Flutter, Riverpod, or Firebase dependencies.
 class Task {

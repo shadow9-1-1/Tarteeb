@@ -1,3 +1,7 @@
+import '../../shared/dashboard/application/dashboard_view_model.dart';
+import '../../shared/dashboard/presentation/mode_dashboard_screen.dart';
+import '../../shared/tasks/domain/task_mode.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,48 +19,56 @@ class CampusScreen extends ConsumerWidget {
   final String? section, courseId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SliverToBoxAdapter(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (section != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: () => context.go('/campus'),
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('Campus dashboard'),
-                  ),
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(liveDashboardEnabledProvider) && section != 'resources'
+      ? ModeDashboardScreen(
+          mode: TaskMode.campus,
+          section: section,
+          courseId: courseId,
+        )
+      : SliverToBoxAdapter(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.page),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (section != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => context.go('/campus'),
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text('Campus dashboard'),
+                        ),
+                      ),
+                    ref
+                        .watch(campusDataProvider)
+                        .when(
+                          skipLoadingOnRefresh: false,
+                          loading: () => const Column(
+                            children: [
+                              CampusIllustration(icon: Icons.school_outlined),
+                              AppLoader(label: 'Loading your campus day'),
+                            ],
+                          ),
+                          error: (error, _) => RepositoryError(
+                            error: error,
+                            fallback:
+                                'Campus could not be loaded. Please try again.',
+                            retryLabel: 'Retry',
+                            onRetry: () => ref.invalidate(campusDataProvider),
+                          ),
+                          data: (data) => _content(context, data),
+                        ),
+                  ],
                 ),
-              ref
-                  .watch(campusDataProvider)
-                  .when(
-                    skipLoadingOnRefresh: false,
-                    loading: () => const Column(
-                      children: [
-                        CampusIllustration(icon: Icons.school_outlined),
-                        AppLoader(label: 'Loading your campus day'),
-                      ],
-                    ),
-                    error: (error, _) => RepositoryError(
-                      error: error,
-                      fallback: 'Campus could not be loaded. Please try again.',
-                      retryLabel: 'Retry',
-                      onRetry: () => ref.invalidate(campusDataProvider),
-                    ),
-                    data: (data) => _content(context, data),
-                  ),
-            ],
+              ),
+            ),
           ),
-        ),
-      ),
-    ),
-  );
+        );
 
   Widget _content(BuildContext context, CampusData data) {
     if (section == 'resources') {

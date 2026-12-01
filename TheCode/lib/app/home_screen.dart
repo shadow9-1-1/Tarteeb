@@ -1,3 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/shared/dashboard/application/dashboard_view_model.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,13 +12,13 @@ import 'routing/app_routes.dart';
 import '../features/shared/tasks/domain/task_mode.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({required this.shell, required this.navigation, super.key});
   final StatefulNavigationShell shell;
   final NavigationController navigation;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
     listenable: navigation,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
@@ -63,6 +67,13 @@ class HomeScreen extends StatelessWidget {
                   index == 0 ? TaskMode.campus : TaskMode.personal,
                 );
                 if (context.mounted && saved) {
+                  if (ref.read(liveDashboardEnabledProvider)) {
+                    ref.invalidate(
+                      dashboardRecordsProvider(
+                        index == 0 ? TaskMode.campus : TaskMode.personal,
+                      ),
+                    );
+                  }
                   shell.goBranch(
                     index,
                     initialLocation: index == shell.currentIndex,

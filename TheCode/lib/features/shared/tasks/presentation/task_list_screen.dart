@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../domain/task_mode.dart';
+import '../application/task_providers.dart';
 import 'task_list.dart';
 import 'task_navigation.dart';
 
-class TaskListScreen extends StatelessWidget {
+class TaskListScreen extends ConsumerWidget {
   const TaskListScreen({required this.mode, super.key});
   final TaskMode mode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final label = TaskNavigation.label(mode);
     return SliverMainAxisGroup(
       slivers: [
@@ -35,8 +37,10 @@ class TaskListScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                const Text(
-                  'Mock workspace · Changes last until the app restarts.',
+                Text(
+                  ref.watch(persistentTasksEnabledProvider)
+                      ? 'Your private tasks'
+                      : 'Mock workspace · Changes last until the app restarts.',
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(

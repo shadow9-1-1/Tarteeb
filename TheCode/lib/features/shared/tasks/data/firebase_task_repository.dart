@@ -1,0 +1,127 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../../../core/domain/repository_failure.dart';
+import '../../../../core/firebase/repository_error_mapping.dart';
+import '../../planning/data/document_codec.dart';
+import '../../planning/data/owner_document_store.dart';
+import '../../planning/data/planning_document_store.dart';
+import '../../planning/domain/planning_document.dart';
+import '../../registration/domain/registration_repository.dart';
+import '../domain/task.dart';
+import '../domain/task_mode.dart';
+import '../domain/task_repository.dart';
+
+/// UI task edits patch only editable fields; scheduling/link metadata is retained.
+class FirebaseTaskRepository implements TaskRepository {
+  FirebaseTaskRepository({
+    required this.auth,
+    required this.firestore,
+    required this.accounts,
+  }) : store = OwnerDocumentStore(auth: auth, firestore: firestore);
+  final FirebaseAuth auth;
+  final FirebaseFirestore firestore;
+  final RegistrationRepository accounts;
+  final OwnerDocumentStore store;
+  bool get _current =>
+      accounts.readyOwnerId == store.ownerId &&
+      auth.currentUser?.uid == store.ownerId;
+  void _check() {
+    if (!_current) throw const RepositoryFailure(FailureKind.unauthenticated);
+  }
+
+  Future<T> _run<T>(Future<T> Function() action, {bool writing = false}) async {
+    try {
+      _check();
+      final result = await action();
+      _check();
+      return result;
+    } catch (error) {
+      throw error is RepositoryFailure
+          ? error
+          : error is StoreRejection
+          ? error.failure
+          : mapRepositoryError(error, writing: writing);
+    }
+  }
+
+  @override
+  Future<List<Task>> fetchTasks(TaskMode mode) => _run(() async {
+    final documents = await store
+        .list(DocumentCodecs.tasks, mode)
+        .timeout(const Duration(seconds: 20));
+    final tasks = documents.map((d) => d.toDomain()).toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    return List.unmodifiable(tasks);
+  });
+  @override
+  Future<Task> createTask({
+    required TaskMode mode,
+    required String title,
+    String notes = '',
+    TaskPriority priority = TaskPriority.normal,
+    TaskStatus status = TaskStatus.toDo,
+  }) => _run(() async {
+    final document = TaskDocument(
+      metadata: store.newMetadata(),
+      mode: mode,
+      title: title.trim(),
+      notes: notes.trim(),
+      priority: priority,
+      status: status,
+    );
+    await store.create(DocumentCodecs.tasks, document);
+    return document.toDomain();
+  }, writing: true);
+  @override
+  Future<Task> updateTask(Task task) => _run(() async {
+    validateDocumentId(task.id);
+    final reference = firestore.doc('users/${store.ownerId}/tasks/${task.id}');
+    final result = await firestore.runTransaction<Object>(
+      (transaction) async {
+        if (!_current) {
+          return const RepositoryFailure(FailureKind.unauthenticated);
+        }
+        final snapshot = await transaction.get(reference);
+        if (!_current) {
+          return const RepositoryFailure(FailureKind.unauthenticated);
+        }
+        if (!snapshot.exists) {
+          return const RepositoryFailure(FailureKind.notFound);
+        }
+        final TaskDocument updated;
+        try {
+          final current = DocumentCodecs.tasks.fromSnapshot(snapshot, null);
+          if (current.mode != task.mode || current.archived) {
+            return const RepositoryFailure(FailureKind.notFound);
+          }
+          updated = PlanningDocument.fromFields(
+            current.metadata,
+            DocumentKind.task,
+            {
+              ...current.fields,
+              'title': task.title.trim(),
+              'notes': task.notes.trim(),
+              'priority': task.priority.name,
+              'status': task.status.name,
+            },
+          ) as TaskDocument;
+        } on FormatException {
+          return const RepositoryFailure(FailureKind.invalidData);
+        }
+        transaction.update(reference, {
+          'title': updated.title,
+          'notes': updated.notes,
+          'priority': updated.priority.name,
+          'status': updated.status.name,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        return updated.toDomain();
+      },
+      timeout: const Duration(seconds: 20),
+      maxAttempts: 3,
+    );
+    if (result is RepositoryFailure) throw result;
+    return result as Task;
+  }, writing: true);
+}

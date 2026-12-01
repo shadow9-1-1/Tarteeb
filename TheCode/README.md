@@ -13,8 +13,11 @@ Accounts explicitly choose a profile-backed Campus or Personal default during
 onboarding; see [FR-S04 default mode and verification](docs/default-mode.md).
 The latest selected mode and account preferences restore after relaunch; see
 [FR-S05 preference restoration and verification](docs/preference-restoration.md).
-Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
-no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
+Firebase builds show owner-scoped mode dashboards with upcoming activity and
+summary counts, and persist task creation and edits; see
+[FR-S07 dashboards and verification](docs/dashboards.md).
+Firebase-disabled production remains a signed-out preview. The offline demo keeps
+tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 
 ## Run from a fresh clone
 
@@ -157,7 +160,7 @@ Firebase Core, Auth and Firestore clients are initialized at bootstrap when
 explicitly enabled. Development and production have dedicated Firebase projects;
 the offline demo remains available. Follow [Firebase setup](docs/firebase.md)
 for public config generation, Android debug/release builds and local emulators.
-Firestore task persistence remains follow-up work. Keep SDK types
+Firebase task screens and dashboards use owner-scoped Firestore persistence. Keep SDK types
 in infrastructure/data adapters.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document

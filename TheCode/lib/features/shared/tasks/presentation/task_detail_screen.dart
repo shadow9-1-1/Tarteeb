@@ -147,7 +147,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             : () => context.go(TaskNavigation.edit(task.mode, task.id)),
       ),
       const SizedBox(height: AppSpacing.lg),
-      const Text('Mock task · Changes last until the app restarts.'),
+      Text(
+        ref.watch(persistentTasksEnabledProvider)
+            ? 'Saved to your private account.'
+            : 'Mock task · Changes last until the app restarts.',
+      ),
     ],
   );
 }

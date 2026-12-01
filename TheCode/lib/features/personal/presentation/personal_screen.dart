@@ -1,3 +1,6 @@
+import '../../shared/dashboard/application/dashboard_view_model.dart';
+import '../../shared/dashboard/presentation/mode_dashboard_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +21,9 @@ class PersonalScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(liveDashboardEnabledProvider)) {
+      return const ModeDashboardScreen(mode: TaskMode.personal);
+    }
     final tasks = ref.watch(tasksProvider(TaskMode.personal));
     final progress = ref.watch(personalTaskProgressProvider);
     final data = ref.watch(personalDataProvider);

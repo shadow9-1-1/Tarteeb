@@ -2,8 +2,8 @@ import 'task.dart';
 import 'task_mode.dart';
 
 /// Reads and writes are scoped to a mode. Failures never become empty successes.
-/// Resolve a mutation only after its adapter accepts it. The current in-memory
-/// adapter is session-only; a future server adapter must await acknowledgment.
+/// Resolve a mutation only after its adapter accepts it. The demo adapter is
+/// session-only; the Firebase adapter awaits server acknowledgment.
 abstract interface class TaskRepository {
   Future<List<Task>> fetchTasks(TaskMode mode);
 

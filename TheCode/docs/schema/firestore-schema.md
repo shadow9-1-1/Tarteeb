@@ -5,8 +5,9 @@ calendar-event documents. Models and codecs live in
 `lib/features/shared/planning/data/`. They form a shared persistence contract;
 the existing Campus/Personal dashboard fixtures remain presentation/demo data.
 `TaskDocument.toDomain()` maps the existing task UI fields without introducing
-Firebase types into domain or application layers. Feature repository adapters
-and sign-in UI are subsequent work; this task does not enable persistent UI flows.
+Firebase types into domain or application layers. Firebase-enabled task screens
+and mode dashboards now use these repositories; see
+[FR-S07 behavior and verification](../dashboards.md).
 
 ## Ownership and paths
 

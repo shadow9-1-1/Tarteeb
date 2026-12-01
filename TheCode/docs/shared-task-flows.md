@@ -1,5 +1,10 @@
 # Shared task mock flows
 
+This page describes the offline demo. Firebase-enabled builds now use private,
+durable task records and mode dashboard summaries; see
+[FR-S07 behavior and verification](dashboards.md). Form/navigation behavior is
+shared, while the in-memory lifecycle below applies only to the demo.
+
 Both Campus and Personal use the same task list, detail screen and editor.
 Open either mode's task list, select **New task**, enter a title, choose a priority
 and status, then save. The new task appears at the top of that mode's list.

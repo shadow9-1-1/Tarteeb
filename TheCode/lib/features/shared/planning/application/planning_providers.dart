@@ -5,6 +5,7 @@ import '../../../../core/state/repository_async.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../domain/planning_document.dart';
 import '../domain/planning_repository.dart';
+import 'planning_revision.dart';
 
 final planningRepositoriesProvider = Provider<PlanningRepositories>(
   (ref) => throw const RepositoryFailure(FailureKind.unauthenticated),
@@ -100,6 +101,7 @@ class ModeMutations<T extends PlanningDocument> extends AcknowledgedMutation {
       return create ? repository.create(document) : repository.update(document);
     },
     (ack) {
+      ref.read(planningRevisionProvider(mode).notifier).changed();
       ref.invalidate(providers.list(mode));
       ref.invalidate(providers.item((mode, ack.documentId)));
     },
@@ -118,10 +120,18 @@ class ProfileMutations extends AcknowledgedMutation {
   Future<WriteAcknowledgement?> update(UserDocument document) =>
       _save(document, false);
   Future<WriteAcknowledgement?> _save(UserDocument document, bool create) =>
-      execute(() {
-        final repository = ref.read(planningRepositoriesProvider).profile;
-        return create
-            ? repository.create(document)
-            : repository.update(document);
-      }, (_) => ref.invalidate(profileProvider));
+      execute(
+        () {
+          final repository = ref.read(planningRepositoriesProvider).profile;
+          return create
+              ? repository.create(document)
+              : repository.update(document);
+        },
+        (_) {
+          ref.invalidate(profileProvider);
+          for (final mode in TaskMode.values) {
+            ref.read(planningRevisionProvider(mode).notifier).changed();
+          }
+        },
+      );
 }

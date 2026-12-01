@@ -352,6 +352,7 @@ GoRouter createAppRouter({
               routes: [
                 for (final section in [
                   'classes',
+                  'upcoming',
                   'deadlines',
                   'courses',
                   'resources',
@@ -411,6 +412,14 @@ GoRouter createAppRouter({
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
                     child: const PersonalTasksScreen(),
+                  ),
+                ),
+                GoRoute(
+                  path: 'upcoming',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-upcoming',
+                    child: const PersonalPlannerScreen(section: 'upcoming'),
                   ),
                 ),
                 GoRoute(

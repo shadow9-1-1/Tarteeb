@@ -212,7 +212,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              '${TaskNavigation.label(widget.mode)} · Saved in memory until restart',
+              ref.watch(persistentTasksEnabledProvider)
+                  ? '${TaskNavigation.label(widget.mode)} · Saved to your private account'
+                  : '${TaskNavigation.label(widget.mode)} · Saved in memory until restart',
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
@@ -232,6 +234,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               label: 'Notes (optional)',
               helperText: 'Add a little context or a next step.',
               controller: _notes,
+              validator: validateTaskNotes,
               maxLines: 4,
               enabled: !_saving,
               keyboardType: TextInputType.multiline,
