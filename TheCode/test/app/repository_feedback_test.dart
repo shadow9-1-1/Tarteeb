@@ -35,6 +35,8 @@ class NetworkTasks extends InMemoryTaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   }) async {
     creates++;
     await writeGate?.future;
@@ -46,6 +48,8 @@ class NetworkTasks extends InMemoryTaskRepository {
       priority: priority,
       status: status,
       dueDate: dueDate,
+      startsAt: startsAt,
+      endsAt: endsAt,
     );
   }
 
@@ -120,6 +124,11 @@ void main() {
       final repository = NetworkTasks()..writeGate = Completer<void>();
       await mount(tester, repository, '/campus/tasks/new');
       await tester.enterText(find.byType(TextFormField).first, 'Keep my draft');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create task'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Create task'));
       await tester.pump();
       expect(find.text('Saving task'), findsOneWidget);

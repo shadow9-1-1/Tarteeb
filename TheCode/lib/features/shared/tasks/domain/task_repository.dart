@@ -14,6 +14,8 @@ abstract interface class TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   });
 
   /// Reject missing tasks and IDs belonging to another mode.

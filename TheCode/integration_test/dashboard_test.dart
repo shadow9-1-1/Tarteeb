@@ -21,7 +21,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S07/S08 persisted dashboards, task CRUD, reload and owner isolation',
+    'FR-S07/S08/S10 persisted tasks, inline validation, reload and owner isolation',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -91,6 +91,7 @@ void main() {
       }
 
       Future<void> tap(Finder finder) async {
+        await tester.pumpAndSettle();
         await tester.ensureVisible(finder);
         await tester.pumpAndSettle();
         await tester.tap(finder);
@@ -305,11 +306,23 @@ void main() {
       expect(find.text('Personal calendar event'), findsOneWidget);
       expect(find.text('Afternoon lab'), findsNothing);
       await go('/personal/tasks/new');
+      await tap(find.widgetWithText(FilledButton, 'Create task'));
+      expect(find.text('Enter a task title.'), findsOneWidget);
+      expect(await oldTasks.fetchTasks(TaskMode.personal), hasLength(1));
       await tester.enterText(
         find.byType(TextFormField).first,
         'Durable personal task',
       );
       await tester.enterText(find.byType(TextFormField).at(1), '2026-12-02');
+      await tester.enterText(find.byType(TextFormField).at(2), '2026-12-01');
+      await tester.enterText(find.byType(TextFormField).at(3), '10:00');
+      await tester.enterText(find.byType(TextFormField).at(4), '2026-12-01');
+      await tester.enterText(find.byType(TextFormField).at(5), '09:00');
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      await tap(find.widgetWithText(FilledButton, 'Create task'));
+      expect(find.text('End must be later than start.'), findsOneWidget);
+      expect(await oldTasks.fetchTasks(TaskMode.personal), hasLength(1));
+      await tester.enterText(find.byType(TextFormField).at(5), '11:00');
       await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
       await tap(find.widgetWithText(FilledButton, 'Create task'));
       await go('/personal');
@@ -322,6 +335,23 @@ void main() {
       expect(find.text('Due 2026-12-02'), findsOneWidget);
       final durable = (await oldTasks.fetchTasks(TaskMode.personal))
           .firstWhere((task) => task.title == 'Durable personal task');
+      expect(durable.startsAt, DateTime(2026, 12, 1, 10).toUtc());
+      expect(durable.endsAt, DateTime(2026, 12, 1, 11).toUtc());
+      for (final invalid in [
+        durable.copyWith(title: '   '),
+        durable.copyWith(endsAt: durable.startsAt),
+      ]) {
+        await expectLater(
+          oldTasks.updateTask(invalid),
+          throwsA(
+            isA<RepositoryFailure>().having(
+              (e) => e.kind,
+              'kind',
+              FailureKind.invalidData,
+            ),
+          ),
+        );
+      }
       await tap(find.text('Durable personal task'));
       await tap(find.widgetWithText(FilledButton, 'Edit task'));
       await tester.enterText(
@@ -344,6 +374,11 @@ void main() {
       expect(edited['priority'], 'high');
       expect(edited['status'], 'inProgress');
       expect(edited['dueDate'], '2024-02-29');
+      expect(
+        (edited['startsAt'] as Timestamp).toDate().toUtc(),
+        durable.startsAt,
+      );
+      expect((edited['endsAt'] as Timestamp).toDate().toUtc(), durable.endsAt);
       await tap(find.widgetWithText(TextButton, 'Delete task'));
       await tap(find.widgetWithText(FilledButton, 'Delete task'));
       expect(find.text('Edited durable task'), findsNothing);

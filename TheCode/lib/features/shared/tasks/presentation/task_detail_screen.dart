@@ -166,6 +166,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(taskDueLabel(task)),
+      if (task.startsAt != null && task.endsAt != null) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Text('Starts ${task.startsAt!.toLocal().toString().substring(0, 16)}'),
+        Text('Ends ${task.endsAt!.toLocal().toString().substring(0, 16)}'),
+      ],
       const SizedBox(height: AppSpacing.lg),
       Text('Notes', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),

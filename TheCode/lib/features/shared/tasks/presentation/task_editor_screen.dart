@@ -10,6 +10,9 @@ import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_interval_fields.dart';
+import '../../../../core/domain/field_validation.dart';
+import '../application/task_editor_view_model.dart';
 import '../application/task_actions.dart';
 import '../application/task_providers.dart';
 import '../domain/task.dart';
@@ -72,6 +75,17 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   final _dueDateKey = GlobalKey();
   final _notesKey = GlobalKey();
   final _titleFocus = FocusNode();
+  final _dueDateFocus = FocusNode();
+  final _notesFocus = FocusNode();
+  final _intervalKeys = {
+    for (final field in IntervalField.values) field: GlobalKey(),
+  };
+  final _intervalFocus = {
+    for (final field in IntervalField.values) field: FocusNode(),
+  };
+  late final Map<IntervalField, TextEditingController> _interval;
+  late final Map<IntervalField, String> _initialInterval;
+  bool _submitted = false;
   late final TextEditingController _title;
   late final TextEditingController _notes;
   late final TextEditingController _dueDate;
@@ -92,6 +106,14 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     );
     _priority = widget.original?.priority ?? TaskPriority.normal;
     _status = widget.original?.status ?? TaskStatus.toDo;
+    _initialInterval = intervalInputFor(
+      widget.original?.startsAt,
+      widget.original?.endsAt,
+    );
+    _interval = {
+      for (final entry in _initialInterval.entries)
+        entry.key: TextEditingController(text: entry.value),
+    };
   }
 
   @override
@@ -100,15 +122,42 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     _notes.dispose();
     _dueDate.dispose();
     _titleFocus.dispose();
+    _dueDateFocus.dispose();
+    _notesFocus.dispose();
+    for (final controller in _interval.values) {
+      controller.dispose();
+    }
+    for (final focus in _intervalFocus.values) {
+      focus.dispose();
+    }
     super.dispose();
   }
 
   bool get _dirty =>
+      _interval.entries.any(
+        (entry) => entry.value.text != _initialInterval[entry.key],
+      ) ||
       _title.text != (widget.original?.title ?? '') ||
       _notes.text != (widget.original?.notes ?? '') ||
       _dueDate.text != (widget.original?.editableDueDate ?? '') ||
       _priority != (widget.original?.priority ?? TaskPriority.normal) ||
       _status != (widget.original?.status ?? TaskStatus.toDo);
+
+  TaskValidationState get _validation => const TaskEditorViewModel().validate(
+    original: widget.original,
+    title: _title.text,
+    notes: _notes.text,
+    dueDate: _dueDate.text,
+    schedule: {
+      for (final entry in _interval.entries) entry.key: entry.value.text,
+    },
+  );
+
+  void _changed() {
+    setState(() => _error = null);
+    // Revalidate dependent fields after submission, including end after start.
+    if (_submitted) _form.currentState!.validate();
+  }
 
   String get _returnPath => widget.original == null
       ? TaskNavigation.list(widget.mode)
@@ -136,16 +185,27 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
 
   Future<void> _save() async {
     if (_saving) return;
+    _submitted = true;
+    final validation = _validation;
     if (!_form.currentState!.validate()) {
       final GlobalKey invalidKey;
-      if (validateTaskTitle(_title.text) != null) {
+      final field = validation.firstInvalid!;
+      if (field == TaskEditorField.title) {
         _titleFocus.requestFocus();
         invalidKey = _titleKey;
-      } else if (validateTaskDueDate(_dueDate.text.trim()) != null) {
+      } else if (field == TaskEditorField.dueDate) {
+        _dueDateFocus.requestFocus();
         invalidKey = _dueDateKey;
-      } else {
+      } else if (field == TaskEditorField.notes) {
+        _notesFocus.requestFocus();
         invalidKey = _notesKey;
+      } else {
+        final intervalField = IntervalField.values.byName(field.name);
+        _intervalFocus[intervalField]!.requestFocus();
+        invalidKey = _intervalKeys[intervalField]!;
       }
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       await Scrollable.ensureVisible(invalidKey.currentContext!);
       return;
     }
@@ -163,6 +223,11 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             notes: _notes.text,
             priority: _priority,
             status: _status,
+            startsAt: validation.interval.start,
+            endsAt: validation.interval.end,
+            intervalChanged: _interval.entries.any(
+              (entry) => entry.value.text.trim() != _initialInterval[entry.key],
+            ),
             dueDate: _dueDate.text.trim().isEmpty ? null : _dueDate.text.trim(),
             dueDateChanged:
                 _dueDate.text.trim() !=
@@ -244,18 +309,28 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               hintText: 'What would you like to do?',
               controller: _title,
               focusNode: _titleFocus,
-              validator: validateTaskTitle,
+              validator: (_) => _validation.errors[TaskEditorField.title],
               textInputAction: TextInputAction.next,
               maxLines: null,
               enabled: !_saving,
-              onChanged: (_) => setState(() => _error = null),
+              onChanged: (_) => _changed(),
             ),
             const SizedBox(height: AppSpacing.lg),
             TaskDueDateField(
               key: _dueDateKey,
               controller: _dueDate,
+              focusNode: _dueDateFocus,
               enabled: !_saving,
-              onChanged: () => setState(() => _error = null),
+              onChanged: _changed,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppIntervalFields(
+              controllers: _interval,
+              focusNodes: _intervalFocus,
+              fieldKeys: _intervalKeys,
+              validate: (field) => _validation.interval.errors[field],
+              onChanged: _changed,
+              enabled: !_saving,
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
@@ -263,11 +338,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               label: 'Notes (optional)',
               helperText: 'Add a little context or a next step.',
               controller: _notes,
-              validator: validateTaskNotes,
+              focusNode: _notesFocus,
+              validator: (_) => _validation.errors[TaskEditorField.notes],
               maxLines: 4,
               enabled: !_saving,
               keyboardType: TextInputType.multiline,
-              onChanged: (_) => setState(() => _error = null),
+              onChanged: (_) => _changed(),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('Priority', style: theme.textTheme.titleMedium),

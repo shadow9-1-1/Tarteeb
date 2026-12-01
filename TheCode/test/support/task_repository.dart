@@ -12,6 +12,8 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   }) async => throw UnsupportedError('This test double only supports reads.');
 
   @override

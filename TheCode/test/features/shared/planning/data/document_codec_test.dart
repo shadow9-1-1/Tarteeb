@@ -196,6 +196,8 @@ void main() {
         title: 'Task',
         tags: tags,
         dueDate: '2026-12-01',
+        startsAt: DateTime.utc(2026, 12, 1, 10),
+        endsAt: DateTime.utc(2026, 12, 1, 11),
       );
       tags.add('changed');
       expect(task.tags, ['project']);
@@ -206,6 +208,8 @@ void main() {
       expect(task.toDomain().mode, TaskMode.personal);
       expect(task.toDomain().title, 'Task');
       expect(task.toDomain().dueDate, '2026-12-01');
+      expect(task.toDomain().startsAt, DateTime.utc(2026, 12, 1, 10));
+      expect(task.toDomain().endsAt, DateTime.utc(2026, 12, 1, 11));
     },
   );
 

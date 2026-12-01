@@ -69,6 +69,8 @@ class FailingWrites extends InMemoryTaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   }) async {
     creates++;
     await pending?.future;
@@ -80,6 +82,8 @@ class FailingWrites extends InMemoryTaskRepository {
       priority: priority,
       status: status,
       dueDate: dueDate,
+      startsAt: startsAt,
+      endsAt: endsAt,
     );
   }
 
@@ -332,6 +336,8 @@ void main() {
       expect(find.text('Keep this draft'), findsOneWidget);
       repository.fail = false;
       repository.pending = Completer<void>();
+      await tester.ensureVisible(action('Create task'));
+      await tester.pumpAndSettle();
       await tester.tap(action('Create task'));
       await tester.pump();
       expect(find.text('Saving task'), findsOneWidget);

@@ -9,12 +9,14 @@ class TaskDueDateField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.enabled = true,
+    this.focusNode,
     super.key,
   });
 
   final TextEditingController controller;
   final VoidCallback onChanged;
   final bool enabled;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -23,6 +25,7 @@ class TaskDueDateField extends StatelessWidget {
       AppTextField(
         label: 'Due date (optional)',
         controller: controller,
+        focusNode: focusNode,
         enabled: enabled,
         helperText: 'Use YYYY-MM-DD, or leave blank. Past dates are allowed.',
         validator: (value) => validateTaskDueDate(value?.trim()),

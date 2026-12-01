@@ -80,6 +80,8 @@ void mockNavigationPreferences() {
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  // Input validation can change layout before scrolling to the next action.
+  await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);

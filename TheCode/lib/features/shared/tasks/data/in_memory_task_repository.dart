@@ -1,6 +1,7 @@
 import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
+import '../../../../core/domain/field_validation.dart';
 
 /// Session-only storage. Inputs and returned snapshots cannot mutate the store.
 class InMemoryTaskRepository implements TaskRepository {
@@ -21,8 +22,10 @@ class InMemoryTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   }) async {
-    _validate(title, notes, dueDate);
+    _validate(title, notes, dueDate, startsAt, endsAt);
     String id;
     do {
       id = 'mock-${_nextId++}';
@@ -35,6 +38,8 @@ class InMemoryTaskRepository implements TaskRepository {
       priority: priority,
       status: status,
       dueDate: dueDate,
+      startsAt: startsAt?.toUtc(),
+      endsAt: endsAt?.toUtc(),
     );
     _tasks.insert(0, task);
     return task;
@@ -42,7 +47,7 @@ class InMemoryTaskRepository implements TaskRepository {
 
   @override
   Future<Task> updateTask(Task task) async {
-    _validate(task.title, task.notes, task.dueDate);
+    _validate(task.title, task.notes, task.dueDate, task.startsAt, task.endsAt);
     final index = _tasks.indexWhere(
       (stored) => stored.id == task.id && stored.mode == task.mode,
     );
@@ -50,6 +55,8 @@ class InMemoryTaskRepository implements TaskRepository {
     final saved = task.copyWith(
       title: task.title.trim(),
       notes: task.notes.trim(),
+      startsAt: task.startsAt?.toUtc(),
+      endsAt: task.endsAt?.toUtc(),
     );
     _tasks[index] = saved;
     return saved;
@@ -64,11 +71,18 @@ class InMemoryTaskRepository implements TaskRepository {
     _tasks.removeAt(index);
   }
 
-  void _validate(String title, String notes, String? dueDate) {
+  void _validate(
+    String title,
+    String notes,
+    String? dueDate,
+    DateTime? start,
+    DateTime? end,
+  ) {
     final error =
         validateTaskTitle(title) ??
         validateTaskNotes(notes) ??
-        validateTaskDueDate(dueDate);
+        validateTaskDueDate(dueDate) ??
+        validateTimeInterval(start, end);
     if (error != null) throw ArgumentError(error);
   }
 }

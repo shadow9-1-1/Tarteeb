@@ -25,13 +25,7 @@ DateTime _instant(Object? value, String field) {
 }
 
 String _date(Object? value) {
-  if (value is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
-    _invalid('local date');
-  }
-  final parsed = DateTime.tryParse('${value}T00:00:00.000Z');
-  if (parsed == null ||
-      parsed.year < 1 ||
-      parsed.toIso8601String().substring(0, 10) != value) {
+  if (value is! String || validateDate(value, required: true) != null) {
     _invalid('local date');
   }
   return value;
@@ -213,7 +207,9 @@ Map<String, Object?> _validateFields(
     final a = values[start] as DateTime?;
     final b = values[end] as DateTime?;
     if (optional && a == null && b == null) return;
-    if (a == null || b == null || !b.isAfter(a)) _invalid('time interval');
+    if (a == null || b == null || validateTimeInterval(a, b) != null) {
+      _invalid('time interval');
+    }
   }
 
   switch (kind) {

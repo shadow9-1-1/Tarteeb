@@ -72,6 +72,8 @@ class AppTextField extends StatelessWidget {
           // A widget rather than a single-line error string preserves long messages.
           errorBuilder: (context, message) => Semantics(
             liveRegion: true,
+            label: '$label: $message',
+            excludeSemantics: true,
             child: Text(
               message,
               style: Theme.of(context).textTheme.bodySmall!

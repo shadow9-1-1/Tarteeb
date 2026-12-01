@@ -12,7 +12,7 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
 
-/// UI task edits patch only editable fields; scheduling/link metadata is retained.
+/// UI task edits patch editable fields; other planning/link metadata is retained.
 class FirebaseTaskRepository implements TaskRepository {
   FirebaseTaskRepository({
     required this.auth,
@@ -62,6 +62,8 @@ class FirebaseTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    DateTime? startsAt,
+    DateTime? endsAt,
   }) => _run(() async {
     final document = TaskDocument(
       metadata: store.newMetadata(),
@@ -71,6 +73,8 @@ class FirebaseTaskRepository implements TaskRepository {
       priority: priority,
       status: status,
       dueDate: dueDate,
+      startsAt: startsAt,
+      endsAt: endsAt,
     );
     await store.create(DocumentCodecs.tasks, document);
     return document.toDomain();
@@ -122,6 +126,8 @@ class FirebaseTaskRepository implements TaskRepository {
               'status': task.status.name,
               'dueDate': task.dueDate,
               'dueAt': task.dueAt,
+              'startsAt': task.startsAt,
+              'endsAt': task.endsAt,
             },
           ) as TaskDocument;
         } on FormatException {
@@ -137,6 +143,12 @@ class FirebaseTaskRepository implements TaskRepository {
               ? null
               : Timestamp.fromDate(updated.dueAt!),
           'updatedAt': FieldValue.serverTimestamp(),
+          'startsAt': updated.startsAt == null
+              ? null
+              : Timestamp.fromDate(updated.startsAt!),
+          'endsAt': updated.endsAt == null
+              ? null
+              : Timestamp.fromDate(updated.endsAt!),
         });
         return updated.toDomain();
       },
