@@ -84,6 +84,21 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+test('default mode selection is owner-scoped, single-valued and cannot become incomplete again', async () => {
+  const own = doc(db('alice'), 'users/alice');
+  for (const invalid of ['both', null, ['campus', 'personal']]) {
+    await assertFails(updateDoc(own, { defaultMode: invalid, defaultModeSelected: true, updatedAt: serverTimestamp() }));
+  }
+  await assertFails(updateDoc(own, { defaultModeSelected: 'true', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('bob'), 'users/alice'), { defaultMode: 'personal', defaultModeSelected: true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db(null), 'users/alice'), { defaultMode: 'personal', defaultModeSelected: true, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(own, { defaultMode: 'personal', defaultModeSelected: true, updatedAt: serverTimestamp() }));
+  assert.equal((await getDoc(own)).data().defaultMode, 'personal');
+  assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().defaultMode, dataFor('users', 'bob').defaultMode);
+  await assertFails(updateDoc(own, { defaultModeSelected: false, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(own, { defaultModeSelected: deleteField(), updatedAt: serverTimestamp() }));
+});
+
 for (const kind of kinds) {
   test(`${kind}: owner can get, create, update and archive; hard deletion stays denied`, async () => {
     const client = db('alice');

@@ -9,6 +9,8 @@ Firebase-enabled Android builds support email/password registration, returning-u
 sign-in, secure logout, provider password reset and private profiles; see
 [registration](docs/registration.md), [authentication](docs/authentication.md),
 and [FR-S03 password reset and verification](docs/password-reset.md).
+Accounts explicitly choose a profile-backed Campus or Personal default during
+onboarding; see [FR-S04 default mode and verification](docs/default-mode.md).
 Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
 no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 

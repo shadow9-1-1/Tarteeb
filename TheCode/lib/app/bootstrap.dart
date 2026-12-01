@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../features/onboarding/application/default_mode_view_model.dart';
+import '../features/onboarding/data/firebase_default_mode_repository.dart';
 import '../features/shared/password_reset/application/password_reset_view_model.dart';
 import '../features/shared/password_reset/data/firebase_password_reset_repository.dart';
 import '../features/shared/registration/application/registration_view_model.dart';
@@ -69,6 +71,14 @@ Widget createApp(
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
     if (firebase != null)
+      defaultModeRepositoryProvider.overrideWith(
+        (ref) => FirebaseDefaultModeRepository(
+          auth: firebase.auth,
+          firestore: firebase.firestore,
+          accounts: ref.watch(registrationRepositoryProvider)!,
+        ),
+      ),
+    if (firebase != null)
       passwordResetRepositoryProvider.overrideWith(
         (ref) => FirebasePasswordResetRepository(firebase.auth),
       ),
@@ -118,6 +128,7 @@ class _ConfiguredApp extends ConsumerWidget {
     demoAccessEnabled:
         config.useDemoData && ref.watch(registrationRepositoryProvider) == null,
     registrationRepository: ref.watch(registrationRepositoryProvider),
+    defaultModeRepository: ref.watch(defaultModeRepositoryProvider),
     navigation: navigation,
     preferenceNamespace: config.environment.name,
     settingsRepository: ref.watch(settingsRepositoryProvider),

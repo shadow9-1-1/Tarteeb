@@ -63,6 +63,7 @@ void main() {
       final alice = seed.readyOwnerId!;
       await clients.firestore.doc('users/$alice').update({
         'displayName': 'Private Alice profile',
+        'defaultModeSelected': true,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       final aliceBefore =
@@ -74,6 +75,10 @@ void main() {
       await seed.register(email: bobEmail, password: password);
       emails.add(bobEmail);
       final bob = seed.readyOwnerId!;
+      await clients.firestore.doc('users/$bob').update({
+        'defaultModeSelected': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       await seed.signOut();
 
       await tester.pumpWidget(createApp(appConfig, firebase: clients));

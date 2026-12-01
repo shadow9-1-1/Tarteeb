@@ -27,14 +27,17 @@ opaque Firestore auto IDs or caller-generated idempotency IDs. IDs are 1–128
 characters, have no slash/control characters or surrounding whitespace, and
 cannot be `.`, `..` or reserved `__…__` names. IDs are not stored in the payload.
 
-All writes go through `OwnerDocumentStore`, constructed with authenticated
+General document writes go through `OwnerDocumentStore`, constructed with authenticated
 `FirebaseAuth` and `FirebaseFirestore` clients from the same Firebase app. It
 captures the current UID, derives paths internally and checks the current UID
 before/after asynchronous work and before each transaction write. It rejects
 foreign-owner models and stale sessions. Callers cannot pass a destination UID
 or path. Recreate the store and clear user-scoped application state on account
 change. Server rules also enforce ownership, including when a caller bypasses
-the Dart store. Client validation alone is not a security boundary.
+the Dart store. Client validation alone is not a security boundary. FR-S04's
+`FirebaseDefaultModeRepository` uses a dedicated owner-checked transaction to
+update only the initial mode, completion marker and audit timestamp, preserving
+concurrent changes to other profile fields.
 
 Profiles need not exist before their child documents. This avoids making profile
 creation ordering a prerequisite for every authenticated operation. No data is
@@ -46,7 +49,8 @@ modes; mode is organization, not another user's authorization boundary.
 ## Common fields and versioning
 
 Every field below, and every entity field in the following tables, must be
-present. “Nullable” means an explicit `null`, not an omitted key. Missing,
+present, except the additive optional profile field `defaultModeSelected`.
+“Nullable” means an explicit `null`, not an omitted key. Missing,
 unknown and incorrectly typed fields are rejected. No numeric/string coercion
 or enum fallback is performed (course credits accept finite numeric values).
 
@@ -109,6 +113,7 @@ explicit trusted migration; v1 decoders must not guess their meaning.
 | `displayName` | Nonblank string, max 80 |
 | `timeZone` | Known IANA name |
 | `defaultMode` | `campus` or `personal` |
+| `defaultModeSelected` | Optional boolean; missing/false requires explicit onboarding selection; true marks a confirmed initial choice |
 | `theme` | `system`, `light`, `dark` |
 | `notificationsEnabled` | Boolean preference, not an OS permission grant |
 

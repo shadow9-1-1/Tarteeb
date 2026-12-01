@@ -127,6 +127,7 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
           metadata: store.newMetadata(profile: true),
           displayName: 'Tarteeb user',
           timeZone: 'UTC',
+          defaultModeSelected: false,
         ),
       );
     }

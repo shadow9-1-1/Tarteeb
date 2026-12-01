@@ -64,6 +64,11 @@ void main() {
       cleanupPasswords[email] = oldPassword;
       final owner = accounts.readyOwnerId!;
       final profileRef = clients.firestore.doc('users/$owner');
+      // This returning-user fixture has already completed mode onboarding.
+      await profileRef.update({
+        'defaultModeSelected': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       final profileBefore = (await profileRef.get(
         const GetOptions(source: Source.server),
       )).data();

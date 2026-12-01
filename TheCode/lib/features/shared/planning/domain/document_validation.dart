@@ -182,7 +182,12 @@ Map<String, Object?> _validateFields(
   DocumentKind kind,
   Map<String, Object?> fields,
 ) {
-  final schema = _schemas[kind]!;
+  final schema = {
+    ..._schemas[kind]!,
+    // Additive v1 field: legacy profiles must explicitly choose on next login.
+    if (kind == DocumentKind.user && fields.containsKey('defaultModeSelected'))
+      'defaultModeSelected': _boolean,
+  };
   if (fields.length != schema.length ||
       !fields.keys.every(schema.containsKey)) {
     throw const FormatException('Missing or unknown schema fields.');

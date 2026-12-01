@@ -6,12 +6,14 @@ final class UserDocument extends PlanningDocument {
     required String displayName,
     required String timeZone,
     TaskMode defaultMode = TaskMode.campus,
+    bool? defaultModeSelected,
     ProfileTheme theme = ProfileTheme.system,
     bool notificationsEnabled = false,
   }) : super(metadata, DocumentKind.user, {
          'displayName': displayName,
          'timeZone': timeZone,
          'defaultMode': defaultMode.name,
+         'defaultModeSelected': ?defaultModeSelected,
          'theme': theme.name,
          'notificationsEnabled': notificationsEnabled,
        });
@@ -22,6 +24,8 @@ final class UserDocument extends PlanningDocument {
   String get timeZone => _fields['timeZone'] as String;
   TaskMode get defaultMode =>
       TaskMode.values.byName(_fields['defaultMode']! as String);
+  bool get defaultModeSelected =>
+      _fields['defaultModeSelected'] as bool? ?? false;
   ProfileTheme get theme =>
       ProfileTheme.values.byName(_fields['theme']! as String);
   bool get notificationsEnabled => _fields['notificationsEnabled'] as bool;

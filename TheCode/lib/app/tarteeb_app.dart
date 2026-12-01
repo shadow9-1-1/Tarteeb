@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/onboarding/domain/default_mode_repository.dart';
+import '../features/onboarding/application/default_mode_view_model.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
 import 'routing/app_router.dart';
 import 'routing/auth_session.dart';
@@ -19,6 +21,7 @@ class TarteebApp extends StatefulWidget {
     this.demoAccessEnabled = false,
     this.navigation,
     this.registrationRepository,
+    this.defaultModeRepository,
     this.settingsRepository,
     this.preferenceNamespace,
     this.initialLocation,
@@ -31,6 +34,7 @@ class TarteebApp extends StatefulWidget {
   /// Injected controllers are owned and disposed by the caller.
   final NavigationController? navigation;
   final RegistrationRepository? registrationRepository;
+  final DefaultModeRepository? defaultModeRepository;
   final SettingsRepository? settingsRepository;
   final String? preferenceNamespace;
   final String? initialLocation;
@@ -49,6 +53,9 @@ class _TarteebAppState extends State<TarteebApp> {
     _navigation =
         widget.navigation ??
         NavigationController(
+          defaultMode: widget.defaultModeRepository == null
+              ? null
+              : DefaultModeViewModel(widget.defaultModeRepository!),
           auth: widget.registrationRepository != null
               ? RegisteredAuthSession(widget.registrationRepository!)
               : widget.demoAccessEnabled

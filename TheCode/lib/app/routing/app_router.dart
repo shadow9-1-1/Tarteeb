@@ -10,6 +10,8 @@ import '../../features/personal/presentation/personal_planner_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/onboarding/presentation/privacy_screen.dart';
 import '../../features/onboarding/presentation/mode_selection_screen.dart';
+import '../../features/onboarding/presentation/default_mode_screen.dart';
+import '../../features/onboarding/application/default_mode_view_model.dart';
 import '../../features/onboarding/presentation/dashboard_preview_screen.dart';
 import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
@@ -40,6 +42,18 @@ String? navigationRedirect(NavigationController navigation, Uri uri) {
   if (uri.path == AppRoutes.launchPath) {
     final next = AppRoutes.publicLocation(uri.queryParameters['next']);
     if (next != null) return next;
+  }
+  if (navigation.auth.isAuthenticated &&
+      navigation.defaultMode != null &&
+      !navigation.defaultMode!.state.ready) {
+    final selecting = [
+      DefaultModeStatus.choosing,
+      DefaultModeStatus.saving,
+    ].contains(navigation.defaultMode!.state.status);
+    final target = selecting
+        ? AppRoutes.chooseModePath
+        : gate(AppRoutes.chooseModePath);
+    return uri.toString() == target ? null : target;
   }
   if (!navigation.onboarded) {
     return AppRoutes.publicPaths.contains(uri.path)
@@ -125,26 +139,32 @@ GoRouter createAppRouter({
     GoRoute(
       name: AppRoutes.chooseMode,
       path: AppRoutes.chooseModePath,
-      builder: (context, state) => ModeSelectionScreen(
-        suggestedMode: switch (AppRoutes.destination(
-          state.uri.queryParameters['from'],
-        )) {
-          AppRoutes.campusPath => TaskMode.campus,
-          AppRoutes.personalPath => TaskMode.personal,
-          _ => null,
-        },
-        onBack: () => context.go(
-          AppRoutes.entry(
-            AppRoutes.privacyPath,
-            from: state.uri.queryParameters['from'],
-          ),
-        ),
-        onSelect: (mode) => context.go(
-          mode == TaskMode.campus
-              ? AppRoutes.campusPreviewPath
-              : AppRoutes.personalPreviewPath,
-        ),
-      ),
+      builder: (context, state) =>
+          navigation.auth.isAuthenticated && navigation.defaultMode != null
+          ? DefaultModeScreen(
+              model: navigation.defaultMode!,
+              onSignOut: navigation.signOut,
+            )
+          : ModeSelectionScreen(
+              suggestedMode: switch (AppRoutes.destination(
+                state.uri.queryParameters['from'],
+              )) {
+                AppRoutes.campusPath => TaskMode.campus,
+                AppRoutes.personalPath => TaskMode.personal,
+                _ => null,
+              },
+              onBack: () => context.go(
+                AppRoutes.entry(
+                  AppRoutes.privacyPath,
+                  from: state.uri.queryParameters['from'],
+                ),
+              ),
+              onSelect: (mode) => context.go(
+                mode == TaskMode.campus
+                    ? AppRoutes.campusPreviewPath
+                    : AppRoutes.personalPreviewPath,
+              ),
+            ),
     ),
     for (final (name, path, mode, destination) in [
       (
@@ -216,6 +236,22 @@ GoRouter createAppRouter({
             ),
             onSignOut: navigation.signOut,
             onSignedIn: () async {
+              if (navigation.defaultMode != null) {
+                if (context.mounted) {
+                  context.go(
+                    navigation.onboarded
+                        ? (AppRoutes.destination(
+                                state.uri.queryParameters['from'],
+                              ) ??
+                              navigation.lastLocation)
+                        : AppRoutes.entry(
+                            AppRoutes.chooseModePath,
+                            from: state.uri.queryParameters['from'],
+                          ),
+                  );
+                }
+                return;
+              }
               // Returning users can enter directly on a new device as well.
               if (!navigation.onboarded) await navigation.completeOnboarding();
               if (context.mounted &&
@@ -228,7 +264,9 @@ GoRouter createAppRouter({
               }
             },
             onRegistered: () => context.go(
-              navigation.onboarded
+              navigation.defaultMode != null
+                  ? AppRoutes.chooseModePath
+                  : navigation.onboarded
                   ? (AppRoutes.destination(state.uri.queryParameters['from']) ??
                         navigation.lastLocation)
                   : AppRoutes.entry(

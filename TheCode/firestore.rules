@@ -701,7 +701,9 @@ service cloud.firestore {
         && weekdayAt(v, 4) && weekdayAt(v, 5) && weekdayAt(v, 6);
     }
     function profile(d) {
-      return keys(d, ['displayName', 'timeZone', 'defaultMode', 'theme', 'notificationsEnabled'])
+      return keys(d, ['displayName', 'timeZone', 'defaultMode', 'theme', 'notificationsEnabled']
+          .concat('defaultModeSelected' in d ? ['defaultModeSelected'] : []))
+        && (!('defaultModeSelected' in d) || d.defaultModeSelected is bool)
         && text(d.displayName, 80) && zone(d.timeZone) && mode(d.defaultMode)
         && d.theme in ['system', 'light', 'dark'] && d.notificationsEnabled is bool;
     }
@@ -770,7 +772,9 @@ service cloud.firestore {
       allow create: if owner(uid) && id(uid) && common(request.resource.data, uid)
         && auditCreate(request.resource.data) && profile(request.resource.data);
       allow update: if owner(uid) && common(request.resource.data, uid)
-        && auditUpdate(request.resource.data, uid) && profile(request.resource.data);
+        && auditUpdate(request.resource.data, uid) && profile(request.resource.data)
+        && (resource.data.get('defaultModeSelected', false) != true
+          || request.resource.data.get('defaultModeSelected', false) == true);
       // Hard deletion needs a separately designed trusted cascade/account purge.
       allow delete: if false;
       match /{collection}/{documentId} {
