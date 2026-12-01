@@ -21,7 +21,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S07/S08/S10 persisted tasks, inline validation, reload and owner isolation',
+    'FR-S07/S08/S10/S11 persisted task lifecycle, counts and owner isolation',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -243,6 +243,46 @@ void main() {
       final oldTasks = container.read(taskRepositoryProvider);
       final oldTask = (await oldTasks.fetchTasks(TaskMode.campus))
           .firstWhere((t) => t.id == 'TaskABC');
+      // Complete a late task from the list, then reopen after app recreation.
+      await go('/campus/tasks');
+      expect(find.text('Overdue'), findsOneWidget);
+      await tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('overdue')),
+          matching: find.byType(Checkbox),
+        ),
+      );
+      await go('/campus');
+      expect(
+        (count('Open tasks'), count('Completed tasks'), count('Overdue tasks')),
+        (1, 2, 0),
+      );
+      await mount();
+      await go('/campus');
+      expect(
+        (count('Open tasks'), count('Completed tasks'), count('Overdue tasks')),
+        (1, 2, 0),
+      );
+      await go('/campus/tasks/overdue');
+      await tap(find.widgetWithText(OutlinedButton, 'Reopen task'));
+      expect(find.text('Overdue'), findsOneWidget);
+      final reopened =
+          (await clients.firestore
+                  .doc('users/$owner/tasks/overdue')
+                  .get(const GetOptions(source: Source.server)))
+              .data()!;
+      expect(reopened['status'], 'toDo');
+      expect(
+        (reopened['dueAt'] as Timestamp).toDate().toUtc(),
+        now.subtract(const Duration(hours: 1)),
+      );
+      expect(reopened.containsKey('overdue'), isFalse);
+      await mount();
+      await go('/campus');
+      expect(
+        (count('Open tasks'), count('Completed tasks'), count('Overdue tasks')),
+        (2, 1, 1),
+      );
       for (final invalid in [
         const Task(id: 'TaskABC', mode: TaskMode.personal, title: 'Wrong mode'),
         const Task(
@@ -251,6 +291,20 @@ void main() {
           title: 'Archived task',
         ),
       ]) {
+        await expectLater(
+          oldTasks.setTaskStatus(
+            id: invalid.id,
+            mode: invalid.mode,
+            status: TaskStatus.completed,
+          ),
+          throwsA(
+            isA<RepositoryFailure>().having(
+              (e) => e.kind,
+              'kind',
+              FailureKind.notFound,
+            ),
+          ),
+        );
         await expectLater(
           oldTasks.updateTask(invalid),
           throwsA(
@@ -277,13 +331,19 @@ void main() {
         router().routeInformationProvider.value.uri.path,
         '/campus/tasks/TaskABC',
       );
-      await tap(find.widgetWithText(ChoiceChip, 'Completed'));
+      // The loaded UI snapshot must not overwrite a newer edit on the server.
+      await clients.firestore.doc('users/$owner/tasks/TaskABC').update({
+        'notes': 'Edited on another device',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      await tap(find.widgetWithText(OutlinedButton, 'Mark complete'));
       final saved =
           (await clients.firestore
                   .doc('users/$owner/tasks/TaskABC')
                   .get(const GetOptions(source: Source.server)))
               .data()!;
       expect(saved['status'], 'completed');
+      expect(saved['notes'], 'Edited on another device');
       expect(saved['courseId'], 'CourseABC');
       expect(saved['tags'], ['project']);
       expect(saved['estimatedMinutes'], 45);
@@ -359,6 +419,8 @@ void main() {
         'Edited durable task',
       );
       await tester.enterText(find.byType(TextFormField).at(1), '2024-02-29');
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      await tester.pumpAndSettle();
       await tap(find.widgetWithText(ChoiceChip, 'High'));
       await tap(find.widgetWithText(ChoiceChip, 'In progress'));
       await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
@@ -379,6 +441,23 @@ void main() {
         durable.startsAt,
       );
       expect((edited['endsAt'] as Timestamp).toDate().toUtc(), durable.endsAt);
+      expect(find.text('Overdue'), findsOneWidget);
+      await tap(find.widgetWithText(OutlinedButton, 'Mark complete'));
+      expect(find.text('Overdue'), findsNothing);
+      await go('/personal');
+      expect(
+        (count('Open tasks'), count('Completed tasks'), count('Overdue tasks')),
+        (1, 1, 0),
+      );
+      await go('/personal/tasks/${durable.id}');
+      await tap(find.widgetWithText(OutlinedButton, 'Reopen task'));
+      expect(find.text('Overdue'), findsOneWidget);
+      await go('/personal');
+      expect(
+        (count('Open tasks'), count('Completed tasks'), count('Overdue tasks')),
+        (2, 0, 1),
+      );
+      await go('/personal/tasks/${durable.id}');
       await tap(find.widgetWithText(TextButton, 'Delete task'));
       await tap(find.widgetWithText(FilledButton, 'Delete task'));
       expect(find.text('Edited durable task'), findsNothing);
@@ -407,6 +486,33 @@ void main() {
       await mount();
       expect(count('Open tasks'), 0);
       expect(find.text('Afternoon lab'), findsNothing);
+      await expectLater(
+        oldTasks.setTaskStatus(
+          id: oldTask.id,
+          mode: oldTask.mode,
+          status: TaskStatus.toDo,
+        ),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.unauthenticated,
+          ),
+        ),
+      );
+      await expectLater(
+        clients.firestore.doc('users/$owner/tasks/TaskABC').update({
+          'status': 'toDo',
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+        throwsA(
+          isA<FirebaseException>().having(
+            (e) => e.code,
+            'code',
+            'permission-denied',
+          ),
+        ),
+      );
       await expectLater(
         oldTasks.updateTask(oldTask),
         throwsA(

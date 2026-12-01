@@ -24,6 +24,7 @@ class PendingDashboard implements DashboardRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('repository queries only the selected mode, using persisted profile and records', () async {
     final store = ControlledPlanningStore();
     final repository = PlanningDashboardRepository(

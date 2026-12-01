@@ -59,6 +59,17 @@ class NetworkTasks extends InMemoryTaskRepository {
     if (writeFailure != null) throw writeFailure!;
     return super.updateTask(task);
   }
+
+  @override
+  Future<Task> setTaskStatus({
+    required String id,
+    required TaskMode mode,
+    required TaskStatus status,
+  }) async {
+    await writeGate?.future;
+    if (writeFailure != null) throw writeFailure!;
+    return super.setTaskStatus(id: id, mode: mode, status: status);
+  }
 }
 
 void main() {

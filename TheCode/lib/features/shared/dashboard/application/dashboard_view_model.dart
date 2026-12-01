@@ -1,6 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/state/app_clock.dart';
 
 import '../../../../core/state/repository_async.dart';
 import '../../planning/application/planning_revision.dart';
@@ -13,22 +13,8 @@ final liveDashboardEnabledProvider = Provider<bool>((ref) => false);
 final dashboardRepositoryProvider = Provider<DashboardRepository>(
   (ref) => throw StateError('Configure dashboard repository.'),
 );
-final dashboardClockProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
-);
-final dashboardNowProvider = StreamProvider.autoDispose<DateTime>((ref) {
-  final clock = ref.watch(dashboardClockProvider);
-  final controller = StreamController<DateTime>()..add(clock());
-  final timer = Timer.periodic(
-    const Duration(minutes: 1),
-    (_) => controller.add(clock()),
-  );
-  ref.onDispose(() {
-    timer.cancel();
-    unawaited(controller.close());
-  });
-  return controller.stream;
-});
+final dashboardClockProvider = appClockProvider;
+final dashboardNowProvider = appNowProvider;
 final dashboardRecordsProvider = FutureProvider.autoDispose
     .family<DashboardRecords, TaskMode>((ref, mode) {
       ref.watch(planningRevisionProvider(mode));

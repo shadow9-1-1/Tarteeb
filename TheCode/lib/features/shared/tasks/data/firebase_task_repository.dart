@@ -80,16 +80,29 @@ class FirebaseTaskRepository implements TaskRepository {
     return document.toDomain();
   }, writing: true);
   @override
-  Future<Task> updateTask(Task task) => _mutate(task);
+  Future<Task> updateTask(Task task) => _mutate(task.id, task.mode, edit: task);
+
+  @override
+  Future<Task> setTaskStatus({
+    required String id,
+    required TaskMode mode,
+    required TaskStatus status,
+  }) => _mutate(id, mode, status: status);
 
   @override
   Future<void> deleteTask(Task task) async {
-    await _mutate(task, deleting: true);
+    await _mutate(task.id, task.mode, deleting: true);
   }
 
-  Future<Task> _mutate(Task task, {bool deleting = false}) => _run(() async {
-    validateDocumentId(task.id);
-    final reference = firestore.doc('users/${store.ownerId}/tasks/${task.id}');
+  Future<Task> _mutate(
+    String id,
+    TaskMode mode, {
+    Task? edit,
+    bool deleting = false,
+    TaskStatus? status,
+  }) => _run(() async {
+    validateDocumentId(id);
+    final reference = firestore.doc('users/${store.ownerId}/tasks/$id');
     final result = await firestore.runTransaction<Object>(
       (transaction) async {
         if (!_current) {
@@ -105,8 +118,17 @@ class FirebaseTaskRepository implements TaskRepository {
         final TaskDocument updated;
         try {
           final current = DocumentCodecs.tasks.fromSnapshot(snapshot, null);
-          if (current.mode != task.mode || current.archived) {
+          if (current.mode != mode || current.archived) {
             return const RepositoryFailure(FailureKind.notFound);
+          }
+          if (status != null) {
+            if (current.status != status) {
+              transaction.update(reference, {
+                'status': status.name,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            return current.toDomain().copyWith(status: status);
           }
           if (deleting) {
             transaction.update(reference, {
@@ -115,6 +137,7 @@ class FirebaseTaskRepository implements TaskRepository {
             });
             return current.toDomain();
           }
+          final task = edit!;
           updated = PlanningDocument.fromFields(
             current.metadata,
             DocumentKind.task,

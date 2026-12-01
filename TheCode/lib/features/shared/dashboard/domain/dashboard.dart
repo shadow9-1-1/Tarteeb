@@ -4,6 +4,7 @@ import '../../planning/domain/planning_document.dart';
 import '../../settings/domain/profile_preferences.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../tasks/domain/task.dart';
+import '../../tasks/domain/task_deadline.dart';
 
 class DashboardRecords {
   DashboardRecords({
@@ -107,8 +108,7 @@ class ModeDashboard {
 }
 
 abstract final class DashboardCalculator {
-  static String dateKey(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  static String dateKey(DateTime date) => TaskDeadline.dateKey(date);
   static tz.TZDateTime local(DateTime instant, String zone) {
     if (!ProfilePreferences.validTimeZone(zone)) {
       throw const FormatException('Invalid time zone.');
@@ -146,8 +146,10 @@ abstract final class DashboardCalculator {
         start.isBefore(end) &&
         (finish == null ? !start.isBefore(now) : finish.isAfter(now));
     for (final task in open) {
+      if (TaskDeadline.isOverdue(task.toDomain(), now: now, today: today)) {
+        overdue++;
+      }
       if (task.dueAt != null) {
-        if (task.dueAt!.isBefore(now)) overdue++;
         if (dateKey(local(task.dueAt!, zoneName)) == todayKey) dueToday++;
         if (inWindow(task.dueAt!, null)) {
           activities.add(
@@ -162,7 +164,6 @@ abstract final class DashboardCalculator {
           );
         }
       } else if (task.dueDate != null) {
-        if (task.dueDate!.compareTo(todayKey) < 0) overdue++;
         if (task.dueDate == todayKey) dueToday++;
         final date = DateTime.parse(task.dueDate!);
         final at = tz.TZDateTime(zone, date.year, date.month, date.day);

@@ -20,6 +20,8 @@ Task CRUD includes validated due dates and confirmed deletion; see
 [FR-S08 task lifecycle and verification](docs/task-crud.md).
 Required fields, dates and optional time intervals show accessible inline
 feedback; see [FR-S10 validation and verification](docs/validation.md).
+Complete/reopen controls persist status and refresh dashboard counts; overdue
+labels are derived. See [FR-S11 completion and verification](docs/task-completion.md).
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

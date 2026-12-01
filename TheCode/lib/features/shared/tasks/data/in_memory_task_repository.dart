@@ -71,6 +71,21 @@ class InMemoryTaskRepository implements TaskRepository {
     _tasks.removeAt(index);
   }
 
+  @override
+  Future<Task> setTaskStatus({
+    required String id,
+    required TaskMode mode,
+    required TaskStatus status,
+  }) async {
+    final index = _tasks.indexWhere(
+      (task) => task.id == id && task.mode == mode,
+    );
+    if (index < 0) throw StateError('Task not found in this mode.');
+    final updated = _tasks[index].copyWith(status: status);
+    _tasks[index] = updated;
+    return updated;
+  }
+
   void _validate(
     String title,
     String notes,

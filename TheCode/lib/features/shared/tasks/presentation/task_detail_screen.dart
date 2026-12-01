@@ -11,11 +11,14 @@ import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../application/task_actions.dart';
 import '../application/task_providers.dart';
+import '../application/task_status_view_model.dart';
 import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import 'task_navigation.dart';
 import 'task_page.dart';
 import 'task_due_date_field.dart';
+import 'task_completion_control.dart';
+import 'task_overdue_indicator.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
   const TaskDetailScreen({required this.mode, required this.taskId, super.key});
@@ -31,9 +34,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   bool _deleting = false;
   bool _confirming = false;
   String? _error;
+  bool get _busy =>
+      _saving ||
+      ref
+          .read(taskStatusViewModelProvider((widget.mode, widget.taskId)))
+          .isLoading;
 
   Future<void> _delete(Task task) async {
-    if (_saving || _confirming) return;
+    if (_busy || _confirming) return;
     _confirming = true;
     final confirmed = await showAppConfirmationSheet(
       context: context,
@@ -76,70 +84,45 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  Future<void> _setStatus(Task task, TaskStatus status) async {
-    if (_saving || task.status == status) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref.read(taskActionsProvider).setStatus(task, status);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Task marked ${status.label.toLowerCase()}.')),
-        );
-    } catch (error) {
-      if (mounted) {
-        setState(
-          () => _error = repositoryWriteMessage(
-            error,
-            'Status could not be updated. Please try again.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   @override
-  Widget build(BuildContext context) => TaskPage(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: _saving
-                ? null
-                : () => context.go(TaskNavigation.list(widget.mode)),
-            icon: const Icon(Icons.arrow_back),
-            label: Text('Back to ${TaskNavigation.label(widget.mode)} tasks'),
-          ),
-        ),
-        ref
-            .watch(taskProvider((widget.mode, widget.taskId)))
-            .when(
-              skipLoadingOnRefresh: false,
-              loading: () => const AppLoader(label: 'Loading task'),
-              error: (error, _) => RepositoryError(
-                error: error,
-                fallback: 'Task could not be loaded. Please try again.',
-                retryLabel: 'Retry',
-                onRetry: () => ref.invalidate(tasksProvider(widget.mode)),
-              ),
-              data: (task) => task == null
-                  ? const AppEmptyState(
-                      title: 'Task not found',
-                      message: 'It may belong to another mode or a previous app session.',
-                    )
-                  : _content(context, task),
+  Widget build(BuildContext context) {
+    ref.watch(taskStatusViewModelProvider((widget.mode, widget.taskId)));
+    return TaskPage(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => context.go(TaskNavigation.list(widget.mode)),
+              icon: const Icon(Icons.arrow_back),
+              label: Text('Back to ${TaskNavigation.label(widget.mode)} tasks'),
             ),
-      ],
-    ),
-  );
+          ),
+          ref
+              .watch(taskProvider((widget.mode, widget.taskId)))
+              .when(
+                skipLoadingOnRefresh: false,
+                loading: () => const AppLoader(label: 'Loading task'),
+                error: (error, _) => RepositoryError(
+                  error: error,
+                  fallback: 'Task could not be loaded. Please try again.',
+                  retryLabel: 'Retry',
+                  onRetry: () => ref.invalidate(tasksProvider(widget.mode)),
+                ),
+                data: (task) => task == null
+                    ? const AppEmptyState(
+                        title: 'Task not found',
+                        message: 'It may belong to another mode or a previous app session.',
+                      )
+                    : _content(context, task),
+              ),
+        ],
+      ),
+    );
+  }
 
   Widget _content(BuildContext context, Task task) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,6 +149,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(taskDueLabel(task)),
+      TaskOverdueIndicator(task: task),
       if (task.startsAt != null && task.endsAt != null) ...[
         const SizedBox(height: AppSpacing.sm),
         Text('Starts ${task.startsAt!.toLocal().toString().substring(0, 16)}'),
@@ -186,12 +170,20 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             ChoiceChip(
               label: Text(status.label, maxLines: 3),
               selected: task.status == status,
-              onSelected: _saving ? null : (_) => _setStatus(task, status),
+              onSelected: _busy
+                  ? null
+                  : (_) {
+                      if (task.status != status) {
+                        changeTaskStatus(context, ref, task, status);
+                      }
+                    },
             ),
         ],
       ),
-      if (_saving)
-        AppLoader(label: _deleting ? 'Deleting task' : 'Updating status'),
+      const SizedBox(height: AppSpacing.md),
+      TaskCompletionControl(task: task, enabled: !_saving),
+      TaskStatusFeedback(task: task),
+      if (_deleting) const AppLoader(label: 'Deleting task'),
       if (_error != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppErrorBanner(message: _error!),
@@ -200,7 +192,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       AppButton(
         label: 'Edit task',
         icon: Icons.edit_outlined,
-        onPressed: _saving
+        onPressed: _busy
             ? null
             : () => context.go(TaskNavigation.edit(task.mode, task.id)),
       ),
@@ -209,7 +201,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         label: 'Delete task',
         icon: Icons.delete_outline,
         variant: AppButtonVariant.text,
-        onPressed: _saving ? null : () => _delete(task),
+        onPressed: _busy ? null : () => _delete(task),
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(

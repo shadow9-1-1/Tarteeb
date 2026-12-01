@@ -93,6 +93,16 @@ class FailingWrites extends InMemoryTaskRepository {
     return super.updateTask(task);
   }
 
+  @override
+  Future<Task> setTaskStatus({
+    required String id,
+    required TaskMode mode,
+    required TaskStatus status,
+  }) async {
+    if (fail) throw StateError('Private update failure');
+    return super.setTaskStatus(id: id, mode: mode, status: status);
+  }
+
   int deletes = 0;
   @override
   Future<void> deleteTask(Task task) async {

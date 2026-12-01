@@ -78,7 +78,11 @@ class TaskActions {
   }
 
   Future<Task> setStatus(Task task, TaskStatus status) async {
-    final updated = await _repository.updateTask(task.copyWith(status: status));
+    final updated = await _repository.setTaskStatus(
+      id: task.id,
+      mode: task.mode,
+      status: status,
+    );
     _onChanged(task.mode);
     return updated;
   }

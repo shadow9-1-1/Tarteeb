@@ -21,6 +21,14 @@ abstract interface class TaskRepository {
   /// Reject missing tasks and IDs belonging to another mode.
   Future<Task> updateTask(Task task);
 
+  /// Sets an explicit status on the latest owner/mode-scoped record. Retries are
+  /// idempotent and must not overwrite other fields from a stale UI snapshot.
+  Future<Task> setTaskStatus({
+    required String id,
+    required TaskMode mode,
+    required TaskStatus status,
+  });
+
   /// Removes an active task from all views. Persistent storage uses archival.
   /// Reject missing, already deleted and wrong-mode IDs.
   Future<void> deleteTask(Task task);
