@@ -16,6 +16,7 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import 'task_navigation.dart';
 import 'task_page.dart';
+import 'task_due_date_field.dart';
 
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
@@ -68,9 +69,12 @@ class _TaskEditor extends ConsumerStatefulWidget {
 class _TaskEditorState extends ConsumerState<_TaskEditor> {
   final _form = GlobalKey<FormState>();
   final _titleKey = GlobalKey();
+  final _dueDateKey = GlobalKey();
+  final _notesKey = GlobalKey();
   final _titleFocus = FocusNode();
   late final TextEditingController _title;
   late final TextEditingController _notes;
+  late final TextEditingController _dueDate;
   late TaskPriority _priority;
   late TaskStatus _status;
   bool _saving = false;
@@ -83,6 +87,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     super.initState();
     _title = TextEditingController(text: widget.original?.title ?? '');
     _notes = TextEditingController(text: widget.original?.notes ?? '');
+    _dueDate = TextEditingController(
+      text: widget.original?.editableDueDate ?? '',
+    );
     _priority = widget.original?.priority ?? TaskPriority.normal;
     _status = widget.original?.status ?? TaskStatus.toDo;
   }
@@ -91,6 +98,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   void dispose() {
     _title.dispose();
     _notes.dispose();
+    _dueDate.dispose();
     _titleFocus.dispose();
     super.dispose();
   }
@@ -98,6 +106,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   bool get _dirty =>
       _title.text != (widget.original?.title ?? '') ||
       _notes.text != (widget.original?.notes ?? '') ||
+      _dueDate.text != (widget.original?.editableDueDate ?? '') ||
       _priority != (widget.original?.priority ?? TaskPriority.normal) ||
       _status != (widget.original?.status ?? TaskStatus.toDo);
 
@@ -128,8 +137,16 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   Future<void> _save() async {
     if (_saving) return;
     if (!_form.currentState!.validate()) {
-      _titleFocus.requestFocus();
-      await Scrollable.ensureVisible(_titleKey.currentContext!);
+      final GlobalKey invalidKey;
+      if (validateTaskTitle(_title.text) != null) {
+        _titleFocus.requestFocus();
+        invalidKey = _titleKey;
+      } else if (validateTaskDueDate(_dueDate.text.trim()) != null) {
+        invalidKey = _dueDateKey;
+      } else {
+        invalidKey = _notesKey;
+      }
+      await Scrollable.ensureVisible(invalidKey.currentContext!);
       return;
     }
     setState(() {
@@ -146,6 +163,10 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             notes: _notes.text,
             priority: _priority,
             status: _status,
+            dueDate: _dueDate.text.trim().isEmpty ? null : _dueDate.text.trim(),
+            dueDateChanged:
+                _dueDate.text.trim() !=
+                (widget.original?.editableDueDate ?? ''),
           );
       if (!mounted) return;
       setState(() {
@@ -230,7 +251,15 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               onChanged: (_) => setState(() => _error = null),
             ),
             const SizedBox(height: AppSpacing.lg),
+            TaskDueDateField(
+              key: _dueDateKey,
+              controller: _dueDate,
+              enabled: !_saving,
+              onChanged: () => setState(() => _error = null),
+            ),
+            const SizedBox(height: AppSpacing.lg),
             AppTextField(
+              key: _notesKey,
               label: 'Notes (optional)',
               helperText: 'Add a little context or a next step.',
               controller: _notes,

@@ -34,6 +34,7 @@ class NetworkTasks extends InMemoryTaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   }) async {
     creates++;
     await writeGate?.future;
@@ -44,6 +45,7 @@ class NetworkTasks extends InMemoryTaskRepository {
       notes: notes,
       priority: priority,
       status: status,
+      dueDate: dueDate,
     );
   }
 

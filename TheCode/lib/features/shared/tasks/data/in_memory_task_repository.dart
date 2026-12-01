@@ -20,8 +20,9 @@ class InMemoryTaskRepository implements TaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   }) async {
-    _validate(title);
+    _validate(title, notes, dueDate);
     String id;
     do {
       id = 'mock-${_nextId++}';
@@ -33,6 +34,7 @@ class InMemoryTaskRepository implements TaskRepository {
       notes: notes.trim(),
       priority: priority,
       status: status,
+      dueDate: dueDate,
     );
     _tasks.insert(0, task);
     return task;
@@ -40,7 +42,7 @@ class InMemoryTaskRepository implements TaskRepository {
 
   @override
   Future<Task> updateTask(Task task) async {
-    _validate(task.title);
+    _validate(task.title, task.notes, task.dueDate);
     final index = _tasks.indexWhere(
       (stored) => stored.id == task.id && stored.mode == task.mode,
     );
@@ -53,8 +55,20 @@ class InMemoryTaskRepository implements TaskRepository {
     return saved;
   }
 
-  void _validate(String title) {
-    final error = validateTaskTitle(title);
+  @override
+  Future<void> deleteTask(Task task) async {
+    final index = _tasks.indexWhere(
+      (stored) => stored.id == task.id && stored.mode == task.mode,
+    );
+    if (index < 0) throw StateError('Task not found in this mode.');
+    _tasks.removeAt(index);
+  }
+
+  void _validate(String title, String notes, String? dueDate) {
+    final error =
+        validateTaskTitle(title) ??
+        validateTaskNotes(notes) ??
+        validateTaskDueDate(dueDate);
     if (error != null) throw ArgumentError(error);
   }
 }

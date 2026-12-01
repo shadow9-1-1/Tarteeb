@@ -5,6 +5,78 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 void main() {
   test(
+    'due dates validate calendar days, allow overdue and can be cleared',
+    () async {
+      final repository = InMemoryTaskRepository([]);
+      for (final date in [
+        '2026-02-29',
+        '2026-04-31',
+        '0000-01-01',
+        '2026-1-01',
+        'bad',
+      ]) {
+        await expectLater(
+          repository.createTask(
+            mode: TaskMode.personal,
+            title: 'Invalid date',
+            dueDate: date,
+          ),
+          throwsArgumentError,
+        );
+      }
+      final task = await repository.createTask(
+        mode: TaskMode.personal,
+        title: 'Overdue',
+        dueDate: '2024-02-29',
+      );
+      expect(task.dueDate, '2024-02-29');
+      expect(task.copyWith(status: TaskStatus.completed).dueDate, task.dueDate);
+      final updated = await repository.updateTask(
+        task.copyWith(dueDate: '2026-12-31'),
+      );
+      expect(updated.dueDate, '2026-12-31');
+      await repository.updateTask(updated.copyWith(clearDueDate: true));
+      expect(
+        (await repository.fetchTasks(TaskMode.personal)).single.dueDate,
+        isNull,
+      );
+      await expectLater(
+        repository.updateTask(task.copyWith(dueDate: '2026-13-01')),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repository.updateTask(task.copyWith(notes: 'x' * 10001)),
+        throwsArgumentError,
+      );
+    },
+  );
+
+  test('delete uses explicit mode, rejects missing records and preserves snapshots', () async {
+    final repository = InMemoryTaskRepository([]);
+    final campus = await repository.createTask(
+      mode: TaskMode.campus,
+      title: 'Same title',
+    );
+    final personal = await repository.createTask(
+      mode: TaskMode.personal,
+      title: 'Same title',
+    );
+    final before = await repository.fetchTasks(TaskMode.campus);
+    await expectLater(
+      repository.deleteTask(
+        Task(id: campus.id, title: campus.title, mode: TaskMode.personal),
+      ),
+      throwsStateError,
+    );
+    await repository.deleteTask(campus);
+    expect(await repository.fetchTasks(TaskMode.campus), isEmpty);
+    expect(await repository.fetchTasks(TaskMode.personal), [personal]);
+    expect(before, [campus]);
+    await expectLater(repository.deleteTask(campus), throwsStateError);
+    await expectLater(repository.updateTask(campus), throwsStateError);
+  });
+
+  test(
     'create validates titles, trims input and keeps modes separate',
     () async {
       final repository = InMemoryTaskRepository([]);

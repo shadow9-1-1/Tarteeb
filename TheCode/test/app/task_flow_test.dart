@@ -68,6 +68,7 @@ class FailingWrites extends InMemoryTaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   }) async {
     creates++;
     await pending?.future;
@@ -78,6 +79,7 @@ class FailingWrites extends InMemoryTaskRepository {
       notes: notes,
       priority: priority,
       status: status,
+      dueDate: dueDate,
     );
   }
 
@@ -85,6 +87,15 @@ class FailingWrites extends InMemoryTaskRepository {
   Future<Task> updateTask(Task task) async {
     if (fail) throw StateError('Private update failure');
     return super.updateTask(task);
+  }
+
+  int deletes = 0;
+  @override
+  Future<void> deleteTask(Task task) async {
+    deletes++;
+    await pending?.future;
+    if (fail) throw StateError('Private delete failure');
+    await super.deleteTask(task);
   }
 }
 
@@ -111,6 +122,11 @@ void main() {
           find.byType(TextFormField).last,
           'Use the payment reference',
         );
+        await tester.enterText(find.byType(TextFormField).at(1), '2026-02-30');
+        await tapVisible(tester, action('Create task'));
+        expect(find.text('Enter a valid date as YYYY-MM-DD.'), findsOneWidget);
+        expect(await repository.fetchTasks(mode), isEmpty);
+        await tester.enterText(find.byType(TextFormField).at(1), '2024-02-29');
         await tapVisible(tester, find.widgetWithText(ChoiceChip, 'High'));
         await tapVisible(
           tester,
@@ -126,6 +142,8 @@ void main() {
         final created = (await repository.fetchTasks(mode)).single;
         expect(created.priority, TaskPriority.high);
         expect(created.status, TaskStatus.inProgress);
+        expect(created.dueDate, '2024-02-29');
+        expect(find.text('Due 2024-02-29'), findsOneWidget);
         final otherMode = mode == TaskMode.campus
             ? TaskMode.personal
             : TaskMode.campus;
@@ -150,13 +168,19 @@ void main() {
           'Pay water bill',
         );
         await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Low'));
+        await tester.enterText(find.byType(TextFormField).at(1), '2027-01-15');
         await tapVisible(tester, action('Save changes'));
         expect(find.text('Task updated.'), findsOneWidget);
         expect(find.text('Pay water bill'), findsOneWidget);
         expect(find.text('Low priority'), findsOneWidget);
+        expect(find.text('Due 2027-01-15'), findsOneWidget);
         await tapVisible(tester, find.widgetWithText(ChoiceChip, 'Completed'));
         expect(find.text('Task marked completed.'), findsOneWidget);
         expect((await repository.fetchTasks(mode)).single.isCompleted, isTrue);
+        expect(
+          (await repository.fetchTasks(mode)).single.dueDate,
+          '2027-01-15',
+        );
         await tapVisible(
           tester,
           find.text(
@@ -176,10 +200,96 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('1 of 1 tasks complete'), findsOneWidget);
         }
+        router(tester).go('/${mode.name}/tasks/${created.id}/edit');
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(1), '');
+        await tapVisible(tester, action('Save changes'));
+        expect(find.text('No due date'), findsOneWidget);
+        await tapVisible(tester, action('Delete task'));
+        await tapVisible(tester, action('Cancel'));
+        expect(await repository.fetchTasks(mode), hasLength(1));
+        await tapVisible(tester, action('Delete task'));
+        await tapVisible(tester, action('Delete task').last);
+        expect(find.text('Task deleted.'), findsOneWidget);
+        expect(await repository.fetchTasks(mode), isEmpty);
+        router(tester).go('/${mode.name}/tasks/${created.id}');
+        await tester.pumpAndSettle();
+        expect(find.text('Task not found'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
   }
+
+  testWidgets(
+    'delete failure can retry; pending delete disables duplicate writes',
+    (tester) async {
+      viewport(tester, const Size(900, 1400));
+      final repository = FailingWrites()..fail = false;
+      final task = await repository.createTask(
+        mode: TaskMode.personal,
+        title: 'Delete me',
+      );
+      repository.fail = true;
+      await mount(tester, repository, path: '/personal/tasks/${task.id}');
+      await tapVisible(tester, action('Delete task'));
+      await tapVisible(tester, action('Delete task').last);
+      expect(
+        find.text('Task could not be deleted. Please try again.'),
+        findsOneWidget,
+      );
+      expect(await repository.fetchTasks(TaskMode.personal), hasLength(1));
+      repository.fail = false;
+      repository.pending = Completer<void>();
+      await tapVisible(tester, action('Delete task'));
+      await tester.tap(action('Delete task').last);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Deleting task'), findsOneWidget);
+      expect(tester.widget<AppButton>(action('Edit task')).onPressed, isNull);
+      expect(tester.widget<AppButton>(action('Delete task')).onPressed, isNull);
+      expect(repository.deletes, 2);
+      repository.pending!.complete();
+      await tester.pumpAndSettle();
+      expect(await repository.fetchTasks(TaskMode.personal), isEmpty);
+      expect(find.text('Task deleted.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'calendar selection marks date-only edits dirty and discard restores deadline',
+    (tester) async {
+      viewport(tester, const Size(900, 1400));
+      final repository = InMemoryTaskRepository([
+        const Task(
+          id: 'dated',
+          title: 'Dated task',
+          mode: TaskMode.personal,
+          dueDate: '2026-12-01',
+        ),
+      ]);
+      await mount(tester, repository, path: '/personal/tasks/dated/edit');
+      await tapVisible(tester, find.text('Choose due date'));
+      await tapVisible(tester, find.text('15').last);
+      await tapVisible(tester, find.text('OK'));
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).at(1))
+            .controller!
+            .text,
+        '2026-12-15',
+      );
+      await tapVisible(tester, action('Cancel'));
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tapVisible(tester, action('Keep editing'));
+      await tapVisible(tester, action('Cancel'));
+      await tapVisible(tester, action('Discard changes'));
+      expect(find.text('Due 2026-12-01'), findsOneWidget);
+      expect(
+        (await repository.fetchTasks(TaskMode.personal)).single.dueDate,
+        '2026-12-01',
+      );
+    },
+  );
 
   testWidgets('cancel and system back confirm dirty changes without saving', (
     tester,

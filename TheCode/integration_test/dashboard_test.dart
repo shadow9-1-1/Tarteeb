@@ -21,7 +21,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S07 persisted dashboards, task edits, reload and owner isolation',
+    'FR-S07/S08 persisted dashboards, task CRUD, reload and owner isolation',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -260,6 +260,16 @@ void main() {
             ),
           ),
         );
+        await expectLater(
+          oldTasks.deleteTask(invalid),
+          throwsA(
+            isA<RepositoryFailure>().having(
+              (e) => e.kind,
+              'kind',
+              FailureKind.notFound,
+            ),
+          ),
+        );
       }
       await tap(find.text('Campus private deadline'));
       expect(
@@ -299,6 +309,7 @@ void main() {
         find.byType(TextFormField).first,
         'Durable personal task',
       );
+      await tester.enterText(find.byType(TextFormField).at(1), '2026-12-02');
       await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
       await tap(find.widgetWithText(FilledButton, 'Create task'));
       await go('/personal');
@@ -308,6 +319,48 @@ void main() {
       expect(count('Open tasks'), 2);
       await go('/personal/tasks');
       expect(find.text('Durable personal task'), findsOneWidget);
+      expect(find.text('Due 2026-12-02'), findsOneWidget);
+      final durable = (await oldTasks.fetchTasks(TaskMode.personal))
+          .firstWhere((task) => task.title == 'Durable personal task');
+      await tap(find.text('Durable personal task'));
+      await tap(find.widgetWithText(FilledButton, 'Edit task'));
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Edited durable task',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), '2024-02-29');
+      await tap(find.widgetWithText(ChoiceChip, 'High'));
+      await tap(find.widgetWithText(ChoiceChip, 'In progress'));
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      await tap(find.widgetWithText(FilledButton, 'Save changes'));
+      expect(find.text('Due 2024-02-29'), findsOneWidget);
+      final durableReference = clients.firestore.doc(
+        'users/$owner/tasks/${durable.id}',
+      );
+      final edited = (await durableReference.get(
+        const GetOptions(source: Source.server),
+      )).data()!;
+      expect(edited['title'], 'Edited durable task');
+      expect(edited['priority'], 'high');
+      expect(edited['status'], 'inProgress');
+      expect(edited['dueDate'], '2024-02-29');
+      await tap(find.widgetWithText(TextButton, 'Delete task'));
+      await tap(find.widgetWithText(FilledButton, 'Delete task'));
+      expect(find.text('Edited durable task'), findsNothing);
+      expect(
+        (await durableReference.get(const GetOptions(source: Source.server)))
+            .data()!['archived'],
+        isTrue,
+      );
+      await expectLater(
+        oldTasks.updateTask(durable),
+        throwsA(isA<RepositoryFailure>()),
+      );
+      await mount();
+      await go('/personal/tasks/${durable.id}');
+      expect(find.text('Task not found'), findsOneWidget);
+      await go('/personal');
+      expect(count('Open tasks'), 1);
       await go('/personal/tasks/TaskABC');
       expect(find.text('Task not found'), findsOneWidget);
       await go('/campus');
@@ -326,6 +379,29 @@ void main() {
             (e) => e.kind,
             'kind',
             FailureKind.unauthenticated,
+          ),
+        ),
+      );
+      await expectLater(
+        oldTasks.deleteTask(oldTask),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.unauthenticated,
+          ),
+        ),
+      );
+      await expectLater(
+        clients.firestore.doc('users/$owner/tasks/TaskABC').update({
+          'archived': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+        throwsA(
+          isA<FirebaseException>().having(
+            (e) => e.code,
+            'code',
+            'permission-denied',
           ),
         ),
       );

@@ -61,6 +61,7 @@ class FirebaseTaskRepository implements TaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   }) => _run(() async {
     final document = TaskDocument(
       metadata: store.newMetadata(),
@@ -69,12 +70,20 @@ class FirebaseTaskRepository implements TaskRepository {
       notes: notes.trim(),
       priority: priority,
       status: status,
+      dueDate: dueDate,
     );
     await store.create(DocumentCodecs.tasks, document);
     return document.toDomain();
   }, writing: true);
   @override
-  Future<Task> updateTask(Task task) => _run(() async {
+  Future<Task> updateTask(Task task) => _mutate(task);
+
+  @override
+  Future<void> deleteTask(Task task) async {
+    await _mutate(task, deleting: true);
+  }
+
+  Future<Task> _mutate(Task task, {bool deleting = false}) => _run(() async {
     validateDocumentId(task.id);
     final reference = firestore.doc('users/${store.ownerId}/tasks/${task.id}');
     final result = await firestore.runTransaction<Object>(
@@ -95,6 +104,13 @@ class FirebaseTaskRepository implements TaskRepository {
           if (current.mode != task.mode || current.archived) {
             return const RepositoryFailure(FailureKind.notFound);
           }
+          if (deleting) {
+            transaction.update(reference, {
+              'archived': true,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+            return current.toDomain();
+          }
           updated = PlanningDocument.fromFields(
             current.metadata,
             DocumentKind.task,
@@ -104,6 +120,8 @@ class FirebaseTaskRepository implements TaskRepository {
               'notes': task.notes.trim(),
               'priority': task.priority.name,
               'status': task.status.name,
+              'dueDate': task.dueDate,
+              'dueAt': task.dueAt,
             },
           ) as TaskDocument;
         } on FormatException {
@@ -114,6 +132,10 @@ class FirebaseTaskRepository implements TaskRepository {
           'notes': updated.notes,
           'priority': updated.priority.name,
           'status': updated.status.name,
+          'dueDate': updated.dueDate,
+          'dueAt': updated.dueAt == null
+              ? null
+              : Timestamp.fromDate(updated.dueAt!),
           'updatedAt': FieldValue.serverTimestamp(),
         });
         return updated.toDomain();

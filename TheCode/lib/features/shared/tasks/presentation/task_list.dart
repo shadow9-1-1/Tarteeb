@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_loader.dart';
 import '../application/task_providers.dart';
 import '../domain/task_mode.dart';
 import 'task_navigation.dart';
+import 'task_due_date_field.dart';
 
 /// Shared task sliver, placed after the screen heading in a CustomScrollView.
 /// Headers and all async states can scroll together at large text sizes.
@@ -75,6 +76,7 @@ class TaskList extends ConsumerWidget {
                   children: [
                     Text(items[index].status.label),
                     Text('${items[index].priority.label} priority'),
+                    Text(taskDueLabel(items[index])),
                   ],
                 ),
                 title: Text(

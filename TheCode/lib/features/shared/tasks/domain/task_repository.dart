@@ -13,8 +13,13 @@ abstract interface class TaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   });
 
   /// Reject missing tasks and IDs belonging to another mode.
   Future<Task> updateTask(Task task);
+
+  /// Removes an active task from all views. Persistent storage uses archival.
+  /// Reject missing, already deleted and wrong-mode IDs.
+  Future<void> deleteTask(Task task);
 }

@@ -195,6 +195,7 @@ void main() {
         mode: TaskMode.personal,
         title: 'Task',
         tags: tags,
+        dueDate: '2026-12-01',
       );
       tags.add('changed');
       expect(task.tags, ['project']);
@@ -204,6 +205,7 @@ void main() {
       expect(task.tags, ['project']);
       expect(task.toDomain().mode, TaskMode.personal);
       expect(task.toDomain().title, 'Task');
+      expect(task.toDomain().dueDate, '2026-12-01');
     },
   );
 

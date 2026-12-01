@@ -28,6 +28,8 @@ class TaskActions {
     required TaskPriority priority,
     required TaskStatus status,
     Task? original,
+    String? dueDate,
+    bool dueDateChanged = false,
   }) async {
     if (original != null && original.mode != mode) {
       throw ArgumentError('A task cannot move between modes.');
@@ -39,6 +41,7 @@ class TaskActions {
             notes: notes,
             priority: priority,
             status: status,
+            dueDate: dueDate,
           )
         : await _repository.updateTask(
             original.copyWith(
@@ -46,6 +49,9 @@ class TaskActions {
               notes: notes,
               priority: priority,
               status: status,
+              dueDate: dueDateChanged ? dueDate : original.dueDate,
+              clearDueDate: dueDateChanged && dueDate == null,
+              clearDueAt: dueDateChanged,
             ),
           );
     _onChanged(mode);
@@ -56,5 +62,10 @@ class TaskActions {
     final updated = await _repository.updateTask(task.copyWith(status: status));
     _onChanged(task.mode);
     return updated;
+  }
+
+  Future<void> delete(Task task) async {
+    await _repository.deleteTask(task);
+    _onChanged(task.mode);
   }
 }

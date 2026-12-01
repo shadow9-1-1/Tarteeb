@@ -11,9 +11,14 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
     String notes = '',
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
+    String? dueDate,
   }) async => throw UnsupportedError('This test double only supports reads.');
 
   @override
   Future<Task> updateTask(Task task) async =>
+      throw UnsupportedError('This test double only supports reads.');
+
+  @override
+  Future<void> deleteTask(Task task) async =>
       throw UnsupportedError('This test double only supports reads.');
 }

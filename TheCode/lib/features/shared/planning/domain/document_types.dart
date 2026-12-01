@@ -89,6 +89,8 @@ final class TaskDocument extends PlanningDocument {
     notes: notes,
     priority: priority,
     status: status,
+    dueDate: dueDate,
+    dueAt: dueAt,
   );
 }
 

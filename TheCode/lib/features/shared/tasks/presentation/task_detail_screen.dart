@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/repository_error.dart';
@@ -14,6 +15,7 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import 'task_navigation.dart';
 import 'task_page.dart';
+import 'task_due_date_field.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
   const TaskDetailScreen({required this.mode, required this.taskId, super.key});
@@ -26,7 +28,53 @@ class TaskDetailScreen extends ConsumerStatefulWidget {
 
 class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   bool _saving = false;
+  bool _deleting = false;
+  bool _confirming = false;
   String? _error;
+
+  Future<void> _delete(Task task) async {
+    if (_saving || _confirming) return;
+    _confirming = true;
+    final confirmed = await showAppConfirmationSheet(
+      context: context,
+      title: 'Delete task?',
+      message: 'This task will be removed from your tasks and dashboard.',
+      confirmLabel: 'Delete task',
+      destructive: true,
+    );
+    _confirming = false;
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _saving = true;
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(taskActionsProvider).delete(task);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      context.go(TaskNavigation.list(task.mode));
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Task deleted.')));
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = repositoryWriteMessage(
+            error,
+            'Task could not be deleted. Please try again.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _deleting = false;
+        });
+      }
+    }
+  }
 
   Future<void> _setStatus(Task task, TaskStatus status) async {
     if (_saving || task.status == status) return;
@@ -64,7 +112,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            onPressed: () => context.go(TaskNavigation.list(widget.mode)),
+            onPressed: _saving
+                ? null
+                : () => context.go(TaskNavigation.list(widget.mode)),
             icon: const Icon(Icons.arrow_back),
             label: Text('Back to ${TaskNavigation.label(widget.mode)} tasks'),
           ),
@@ -115,6 +165,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ),
       ),
       const SizedBox(height: AppSpacing.lg),
+      Text(taskDueLabel(task)),
+      const SizedBox(height: AppSpacing.lg),
       Text('Notes', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),
       Text(task.notes.isEmpty ? 'No notes yet.' : task.notes),
@@ -133,7 +185,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             ),
         ],
       ),
-      if (_saving) const AppLoader(label: 'Updating status'),
+      if (_saving)
+        AppLoader(label: _deleting ? 'Deleting task' : 'Updating status'),
       if (_error != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppErrorBanner(message: _error!),
@@ -145,6 +198,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         onPressed: _saving
             ? null
             : () => context.go(TaskNavigation.edit(task.mode, task.id)),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      AppButton(
+        label: 'Delete task',
+        icon: Icons.delete_outline,
+        variant: AppButtonVariant.text,
+        onPressed: _saving ? null : () => _delete(task),
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(

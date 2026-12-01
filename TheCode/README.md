@@ -16,6 +16,8 @@ The latest selected mode and account preferences restore after relaunch; see
 Firebase builds show owner-scoped mode dashboards with upcoming activity and
 summary counts, and persist task creation and edits; see
 [FR-S07 dashboards and verification](docs/dashboards.md).
+Task CRUD includes validated due dates and confirmed deletion; see
+[FR-S08 task lifecycle and verification](docs/task-crud.md).
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 
@@ -167,7 +169,8 @@ The [schema contract](docs/schema/firestore-schema.md) now defines typed documen
 models, strict converters and an authenticated owner-bound store. The accompanying
 owner/schema rules are tested locally; live projects retain the earlier deny-all
 baseline until the separate rules rollout. Registration uses the owner-bound
-profile store; task UI repositories remain in memory and reset across accounts.
+profile store; Firebase task UI repositories persist under the signed-in owner.
+Firebase-disabled demo repositories remain in memory and reset across accounts.
 
 Local environment files, generated Firebase config, service-account filenames and
 signing keys are ignored. Ignore patterns are a safeguard, not secret detection:
