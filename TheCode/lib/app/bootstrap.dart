@@ -4,8 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../features/shared/registration/application/registration_view_model.dart';
+import '../features/shared/registration/data/account_registration_repository.dart';
+import '../features/shared/registration/data/firebase_registration_backend.dart';
 import '../features/shared/planning/application/planning_providers.dart';
 import 'planning_composition.dart';
+import 'registration_composition.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_tokens.dart';
 import '../features/campus/application/campus_providers.dart';
@@ -48,8 +52,7 @@ Future<void> bootstrap() async {
   }
 }
 
-/// Production has no demo fixtures and stays signed out until an authentication
-/// adapter is injected. Firebase client setup does not enable account UI/storage.
+/// Firebase builds use real registration and private profiles, without demo data.
 Widget createApp(
   AppConfig config, {
   NavigationController? navigation,
@@ -64,15 +67,33 @@ Widget createApp(
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
     if (firebase != null)
+      registrationRepositoryProvider.overrideWith((ref) {
+        final repository = AccountRegistrationRepository(
+          FirebaseRegistrationBackend(
+            auth: firebase.auth,
+            firestore: firebase.firestore,
+          ),
+        );
+        ref.onDispose(repository.dispose);
+        return repository;
+      }),
+    if (firebase != null)
       planningRepositoriesProvider.overrideWith(composePlanningRepositories),
     personalSourceProvider.overrideWithValue(
-      () async => config.useDemoData ? samplePersonal : const PersonalData(),
+      () async => config.useDemoData && firebase == null
+          ? samplePersonal
+          : const PersonalData(),
     ),
     campusSourceProvider.overrideWithValue(
-      () async => config.useDemoData ? sampleCampus : const CampusData(),
+      () async => config.useDemoData && firebase == null
+          ? sampleCampus
+          : const CampusData(),
     ),
     taskRepositoryProvider.overrideWith(
-      (ref) => InMemoryTaskRepository(config.useDemoData ? demoTasks : []),
+      firebase != null
+          ? composeSessionTaskRepository
+          : (ref) =>
+                InMemoryTaskRepository(config.useDemoData ? demoTasks : []),
     ),
   ],
   child: _ConfiguredApp(config: config, navigation: navigation),
@@ -85,9 +106,14 @@ class _ConfiguredApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => TarteebApp(
-    workspaceLabel: config.workspaceLabel,
-    demoAccessEnabled: config.useDemoData,
+    workspaceLabel: ref.watch(registrationRepositoryProvider) != null
+        ? 'Your private workspace'
+        : config.workspaceLabel,
+    demoAccessEnabled:
+        config.useDemoData && ref.watch(registrationRepositoryProvider) == null,
+    registrationRepository: ref.watch(registrationRepositoryProvider),
     navigation: navigation,
+    preferenceNamespace: config.environment.name,
     settingsRepository: ref.watch(settingsRepositoryProvider),
     themeMode: switch (ref.watch(themePreferenceProvider).asData?.value) {
       ThemePreference.light => ThemeMode.light,

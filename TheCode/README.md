@@ -5,8 +5,9 @@ Smart Planning & Productivity Platform for Campus and Personal planning.
 Development runs with fictional in-memory tasks and requires no Firebase account
 or credentials. First launch offers welcome, privacy/notification explanations,
 mode selection and a sample dashboard, then **Enter demo workspace**.
-Production has no demo fixtures and remains at sign-in until real authentication
-is connected. Onboarding and the last mode are saved locally; tasks still have
+Firebase-enabled Android builds support email/password registration and private
+profiles; see [FR-S01 registration and verification](docs/registration.md).
+Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
 no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 
 ## Run from a fresh clone
@@ -150,13 +151,14 @@ Firebase Core, Auth and Firestore clients are initialized at bootstrap when
 explicitly enabled. Development and production have dedicated Firebase projects;
 the offline demo remains available. Follow [Firebase setup](docs/firebase.md)
 for public config generation, Android debug/release builds and local emulators.
-Account UI and Firestore task persistence remain follow-up work. Keep SDK types
+Returning-user sign-in and Firestore task persistence remain follow-up work. Keep SDK types
 in infrastructure/data adapters.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document
 models, strict converters and an authenticated owner-bound store. The accompanying
 owner/schema rules are tested locally; live projects retain the earlier deny-all
-baseline until the separate rules rollout. The UI still uses in-memory repositories.
+baseline until the separate rules rollout. Registration uses the owner-bound
+profile store; task UI repositories remain in memory and reset across accounts.
 
 Local environment files, generated Firebase config, service-account filenames and
 signing keys are ignored. Ignore patterns are a safeguard, not secret detection:

@@ -195,6 +195,15 @@ GoRouter createAppRouter({
           listenable: navigation,
           builder: (context, _) => AccountEntryScreen(
             registration: registration,
+            onRegistered: () => context.go(
+              navigation.onboarded
+                  ? (AppRoutes.destination(state.uri.queryParameters['from']) ??
+                        navigation.lastLocation)
+                  : AppRoutes.entry(
+                      AppRoutes.chooseModePath,
+                      from: state.uri.queryParameters['from'],
+                    ),
+            ),
             demo: demoAccessEnabled,
             busy: navigation.busy,
             errorMessage: navigation.errorMessage,

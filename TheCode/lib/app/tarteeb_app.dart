@@ -7,6 +7,8 @@ import '../core/theme/app_theme.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
 import 'routing/app_router.dart';
 import 'routing/auth_session.dart';
+import 'routing/registered_auth_session.dart';
+import '../features/shared/registration/domain/registration_repository.dart';
 import 'routing/navigation_controller.dart';
 import 'routing/navigation_store.dart';
 
@@ -16,7 +18,9 @@ class TarteebApp extends StatefulWidget {
     this.themeMode = ThemeMode.system,
     this.demoAccessEnabled = false,
     this.navigation,
+    this.registrationRepository,
     this.settingsRepository,
+    this.preferenceNamespace,
     this.initialLocation,
     super.key,
   });
@@ -26,7 +30,9 @@ class TarteebApp extends StatefulWidget {
 
   /// Injected controllers are owned and disposed by the caller.
   final NavigationController? navigation;
+  final RegistrationRepository? registrationRepository;
   final SettingsRepository? settingsRepository;
+  final String? preferenceNamespace;
   final String? initialLocation;
 
   @override
@@ -43,11 +49,15 @@ class _TarteebAppState extends State<TarteebApp> {
     _navigation =
         widget.navigation ??
         NavigationController(
-          auth: widget.demoAccessEnabled
+          auth: widget.registrationRepository != null
+              ? RegisteredAuthSession(widget.registrationRepository!)
+              : widget.demoAccessEnabled
               ? DemoAuthSession()
               : SignedOutAuthSession(),
           store: PreferencesNavigationStore(
-            namespace: widget.demoAccessEnabled ? 'development' : 'production',
+            namespace:
+                widget.preferenceNamespace ??
+                (widget.demoAccessEnabled ? 'development' : 'production'),
             settings: widget.settingsRepository,
           ),
         );
