@@ -1,36 +1,49 @@
 import 'dart:async';
 
+import '../../authentication/domain/sign_in_validation.dart';
 import '../domain/registration_repository.dart';
 
-/// Infrastructure seam for testing Auth/profile partial failures and races.
+/// Shared infrastructure seam for account credentials, sessions and profiles.
 abstract interface class RegistrationBackend {
   String? get currentOwnerId;
   Stream<String?> get authChanges;
   Future<String> createAccount(String email, String password);
+  Future<String> signIn(String email, String password);
+  Future<bool> restoreIdentity();
   Future<bool> profileExists(String ownerId);
   Future<void> ensureProfile(String ownerId);
   Future<void> signOut();
 }
 
+/// Coordinates registration and returning-user access through one session gate.
 class AccountRegistrationRepository implements RegistrationRepository {
   AccountRegistrationRepository(this._backend) {
     _subscription = _backend.authChanges.listen((owner) {
-      if (_readyOwnerId != owner) _publish(null);
+      if (_readyOwnerId != owner || owner == null) _publish(null);
     }, onError: (Object _) => _publish(null));
   }
   final RegistrationBackend _backend;
   final _changes = StreamController<String?>.broadcast(sync: true);
   late final StreamSubscription<String?> _subscription;
   String? _readyOwnerId;
-  bool _busy = false;
+  Completer<void>? _operation;
+  Future<void>? _logout;
+  bool _logoutRequired = false;
   bool _disposed = false;
+  int _generation = 0;
 
   @override
   String? get readyOwnerId =>
-      _readyOwnerId == _backend.currentOwnerId ? _readyOwnerId : null;
+      !_logoutRequired && _readyOwnerId == _backend.currentOwnerId
+      ? _readyOwnerId
+      : null;
   @override
   bool get needsProfile =>
-      _backend.currentOwnerId != null && readyOwnerId == null;
+      !_logoutRequired &&
+      _backend.currentOwnerId != null &&
+      readyOwnerId == null;
+  @override
+  bool get logoutRequired => _logoutRequired;
   @override
   Stream<String?> get sessionChanges => _changes.stream;
 
@@ -40,27 +53,31 @@ class AccountRegistrationRepository implements RegistrationRepository {
     _changes.add(owner);
   }
 
-  void _checkOwner(String owner) {
-    if (_disposed || _backend.currentOwnerId != owner) {
+  void _checkOwner(String owner, int generation) {
+    if (_disposed ||
+        _logoutRequired ||
+        generation != _generation ||
+        _backend.currentOwnerId != owner) {
       throw const RegistrationFailure(
-        'Your session changed. Please try again.',
+        'Your session changed. Please sign in again.',
       );
     }
   }
 
   @override
-  Future<void> restoreSession() => _exclusive(() async {
+  Future<void> restoreSession() => _exclusive((generation) async {
     _publish(null);
     final owner = _backend.currentOwnerId;
-    if (owner == null) return;
+    if (owner == null || !await _backend.restoreIdentity()) return;
+    _checkOwner(owner, generation);
     final exists = await _backend.profileExists(owner);
-    _checkOwner(owner);
+    _checkOwner(owner, generation);
     if (exists) _publish(owner);
   });
 
   @override
   Future<void> register({required String email, required String password}) =>
-      _exclusive(() async {
+      _exclusive((generation) async {
         final error =
             RegistrationValidation.email(email) ??
             RegistrationValidation.password(password);
@@ -71,53 +88,103 @@ class AccountRegistrationRepository implements RegistrationRepository {
           );
         }
         final owner = await _backend.createAccount(email.trim(), password);
-        _checkOwner(owner);
-        await _completeProfile();
+        _checkOwner(owner, generation);
+        await _completeProfile(generation);
       });
 
   @override
-  Future<void> completeProfile() => _exclusive(_completeProfile);
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) => _exclusive((generation) async {
+    final error =
+        RegistrationValidation.email(email) ??
+        SignInValidation.password(password);
+    if (error != null) throw RegistrationFailure(error);
+    _publish(null);
+    // A rejected credential attempt must never fall back to another session.
+    if (_backend.currentOwnerId != null) await _backend.signOut();
+    if (_logoutRequired || generation != _generation) {
+      throw const RegistrationFailure('Sign-in was cancelled.');
+    }
+    final owner = await _backend.signIn(email.trim(), password);
+    _checkOwner(owner, generation);
+    await _completeProfile(generation, returning: true);
+  });
 
-  Future<void> _completeProfile() async {
+  @override
+  Future<void> completeProfile() =>
+      _exclusive((generation) => _completeProfile(generation, returning: true));
+
+  Future<void> _completeProfile(
+    int generation, {
+    bool returning = false,
+  }) async {
     final owner = _backend.currentOwnerId;
     if (owner == null) {
       throw const RegistrationFailure(
-        'Your session expired. Please register again.',
+        'Your session expired. Please sign in again.',
       );
     }
+    _checkOwner(owner, generation);
     try {
       await _backend.ensureProfile(owner);
-      _checkOwner(owner);
+      _checkOwner(owner, generation);
       _publish(owner);
     } catch (_) {
       _publish(null);
-      _checkOwner(owner);
-      throw const RegistrationFailure(
-        'Your account was created, but your private profile could not be confirmed. Retry setup to continue.',
+      _checkOwner(owner, generation);
+      throw RegistrationFailure(
+        returning
+            ? 'Your private profile could not be loaded. Retry to continue, or sign out.'
+            : 'Your account was created, but your private profile could not be confirmed. Retry setup to continue.',
       );
     }
   }
 
-  Future<void> _exclusive(Future<void> Function() action) async {
-    if (_busy || _disposed) {
-      throw const RegistrationFailure('Please wait for the current request.');
+  Future<void> _exclusive(Future<void> Function(int) action) async {
+    if (_operation != null || _disposed || _logoutRequired) {
+      throw const RegistrationFailure(
+        'Please wait for the current request or finish signing out.',
+      );
     }
-    _busy = true;
+    final operation = Completer<void>();
+    _operation = operation;
     try {
-      await action();
+      await action(_generation);
     } finally {
-      _busy = false;
+      _operation = null;
+      operation.complete();
     }
   }
 
   @override
-  Future<void> signOut() async {
-    await _backend.signOut();
-    _publish(null);
+  Future<void> signOut() =>
+      _logout ??= _signOut().whenComplete(() => _logout = null);
+
+  Future<void> _signOut() async {
+    _logoutRequired = true;
+    _generation++;
+    _publish(
+      null,
+    ); // Remove protected UI and its state before awaiting the SDK.
+    // A late Auth response may still install a token. Clear it after it settles.
+    await _operation?.future;
+    try {
+      await _backend.signOut();
+      _logoutRequired = false;
+    } catch (_) {
+      throw const RegistrationFailure(
+        'Sign-out could not finish. Retry sign out to clear this device session.',
+      );
+    } finally {
+      _publish(null);
+    }
   }
 
   void dispose() {
     _disposed = true;
+    _generation++;
     unawaited(_subscription.cancel());
     unawaited(_changes.close());
   }

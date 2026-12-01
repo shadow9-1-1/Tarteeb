@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
-import '../../../../core/widgets/app_text_field.dart';
+import '../../authentication/presentation/credential_fields.dart';
 import '../../../onboarding/presentation/onboarding_frame.dart';
 import '../application/registration_view_model.dart';
 import '../domain/registration_repository.dart';
@@ -27,7 +27,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _showPassword = false;
 
   @override
   void dispose() {
@@ -70,54 +69,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           else
             Form(
               key: _form,
-              child: AutofillGroup(
-                child: Column(
-                  children: [
-                    AppTextField(
-                      label: 'Email',
-                      controller: _email,
-                      validator: RegistrationValidation.email,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      enabled: !state.busy,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      label: 'Password',
-                      controller: _password,
-                      validator: RegistrationValidation.password,
-                      helperText: 'Use at least 6 characters.',
-                      obscureText: !_showPassword,
-                      autofillHints: const [AutofillHints.newPassword],
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      textInputAction: TextInputAction.done,
-                      enabled: !state.busy,
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: state.busy
-                            ? null
-                            : () => setState(
-                                () => _showPassword = !_showPassword,
-                              ),
-                        icon: Icon(
-                          _showPassword
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                        ),
-                        label: Text(
-                          _showPassword ? 'Hide password' : 'Show password',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              child: CredentialFields(
+                email: _email,
+                password: _password,
+                emailValidator: RegistrationValidation.email,
+                passwordValidator: RegistrationValidation.password,
+                newPassword: true,
+                passwordHelper: 'Use at least 6 characters.',
+                enabled: !state.busy,
+                onSubmit: _submit,
               ),
             ),
           if (state.message != null) ...[

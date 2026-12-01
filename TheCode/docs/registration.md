@@ -39,8 +39,8 @@ users' profile reads/writes, root user listings, and unauthenticated requests.
 
 Successful registration continues into the existing mode picker if onboarding is
 incomplete, or the selected workspace if already complete. Mode preference remains
-the existing device preference (FR-S04); returning-user credential sign-in remains
-FR-S02. Task UI persistence remains separate; its temporary repository is cleared
+the existing device preference (FR-S04); returning-user credential sign-in and
+secure logout are now implemented in [FR-S02](authentication.md). Task UI persistence remains separate; its temporary repository is cleared
 at account boundaries so a new user cannot inherit another user's session tasks.
 
 Live rules deployment is separate. The documented live deny-all baseline will

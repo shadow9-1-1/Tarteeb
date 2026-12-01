@@ -7,6 +7,7 @@ import '../../../core/widgets/app_error_banner.dart';
 import 'onboarding_frame.dart';
 import '../../shared/registration/application/registration_view_model.dart';
 import '../../shared/registration/presentation/registration_screen.dart';
+import '../../shared/authentication/presentation/sign_in_screen.dart';
 
 class AccountEntryScreen extends ConsumerWidget {
   const AccountEntryScreen({
@@ -17,6 +18,8 @@ class AccountEntryScreen extends ConsumerWidget {
     required this.onBack,
     this.onSignIn,
     this.onRegistered,
+    this.onSignedIn,
+    this.onSignOut,
     this.busy = false,
     this.errorMessage,
     super.key,
@@ -28,12 +31,25 @@ class AccountEntryScreen extends ConsumerWidget {
   final VoidCallback onBack;
   final VoidCallback? onSignIn;
   final VoidCallback? onRegistered;
+  final Future<void> Function()? onSignedIn;
+  final VoidCallback? onSignOut;
   final bool busy;
   final String? errorMessage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (registration && ref.watch(registrationRepositoryProvider) != null) {
+    final repository = ref.watch(registrationRepositoryProvider);
+    if (repository != null && (!registration || repository.logoutRequired)) {
+      return SignInScreen(
+        onBack: onBack,
+        onRegister: onAlternate,
+        onSignedIn: onSignedIn ?? () async {},
+        onSignOut: onSignOut ?? () {},
+        sessionBusy: busy,
+        sessionError: errorMessage,
+      );
+    }
+    if (registration && repository != null) {
       return RegistrationScreen(
         onBack: onBack,
         onSignIn: onAlternate,

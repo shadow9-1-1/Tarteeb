@@ -13,11 +13,11 @@ class RegisteredAuthSession extends AuthSession {
   @override
   bool get isAuthenticated => repository.readyOwnerId != null;
   @override
-  bool get canSignIn => false; // Returning-user sign-in belongs to FR-S02.
+  bool get canSignIn => false; // Real sign-in requires the credential form.
   @override
   Future<void> restore() => repository.restoreSession();
   @override
-  Future<void> signIn() async => throw StateError('Use account registration.');
+  Future<void> signIn() async => throw StateError('Use the sign-in form.');
   @override
   Future<void> signOut() => repository.signOut();
   @override

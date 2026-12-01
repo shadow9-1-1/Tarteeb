@@ -1,9 +1,11 @@
 abstract interface class RegistrationRepository {
   String? get readyOwnerId;
   bool get needsProfile;
+  bool get logoutRequired;
   Stream<String?> get sessionChanges;
   Future<void> restoreSession();
   Future<void> register({required String email, required String password});
+  Future<void> signIn({required String email, required String password});
   Future<void> completeProfile();
   Future<void> signOut();
 }

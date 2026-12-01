@@ -195,6 +195,19 @@ GoRouter createAppRouter({
           listenable: navigation,
           builder: (context, _) => AccountEntryScreen(
             registration: registration,
+            onSignOut: navigation.signOut,
+            onSignedIn: () async {
+              // Returning users can enter directly on a new device as well.
+              if (!navigation.onboarded) await navigation.completeOnboarding();
+              if (context.mounted &&
+                  navigation.onboarded &&
+                  navigation.auth.isAuthenticated) {
+                context.go(
+                  AppRoutes.destination(state.uri.queryParameters['from']) ??
+                      navigation.lastLocation,
+                );
+              }
+            },
             onRegistered: () => context.go(
               navigation.onboarded
                   ? (AppRoutes.destination(state.uri.queryParameters['from']) ??

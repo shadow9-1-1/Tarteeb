@@ -5,8 +5,9 @@ Smart Planning & Productivity Platform for Campus and Personal planning.
 Development runs with fictional in-memory tasks and requires no Firebase account
 or credentials. First launch offers welcome, privacy/notification explanations,
 mode selection and a sample dashboard, then **Enter demo workspace**.
-Firebase-enabled Android builds support email/password registration and private
-profiles; see [FR-S01 registration and verification](docs/registration.md).
+Firebase-enabled Android builds support email/password registration, returning-user
+sign-in, secure logout and private profiles; see [registration](docs/registration.md)
+and [FR-S02 authentication and verification](docs/authentication.md).
 Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
 no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 
@@ -151,7 +152,7 @@ Firebase Core, Auth and Firestore clients are initialized at bootstrap when
 explicitly enabled. Development and production have dedicated Firebase projects;
 the offline demo remains available. Follow [Firebase setup](docs/firebase.md)
 for public config generation, Android debug/release builds and local emulators.
-Returning-user sign-in and Firestore task persistence remain follow-up work. Keep SDK types
+Firestore task persistence remains follow-up work. Keep SDK types
 in infrastructure/data adapters.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document

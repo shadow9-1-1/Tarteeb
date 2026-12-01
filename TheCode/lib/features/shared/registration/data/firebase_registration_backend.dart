@@ -20,7 +20,59 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
   String? get currentOwnerId => auth.currentUser?.uid;
   @override
   Stream<String?> get authChanges =>
-      auth.authStateChanges().map((user) => user?.uid);
+      auth.idTokenChanges().map((user) => user?.uid);
+
+  @override
+  Future<String> signIn(String email, String password) async {
+    try {
+      final result = await auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      return result.user!.uid;
+    } on FirebaseAuthException catch (error) {
+      throw RegistrationFailure(signInErrorMessage(error.code));
+    }
+  }
+
+  static String signInErrorMessage(String code) => switch (code) {
+    'invalid-credential' ||
+    'invalid-login-credentials' ||
+    'user-not-found' ||
+    'wrong-password' => 'Email or password is incorrect. Please try again.',
+    'invalid-email' => 'Enter a valid email address.',
+    'user-disabled' => 'This account is disabled. Contact support for help.',
+    'network-request-failed' ||
+    'timeout' => 'Check your connection and try again.',
+    'too-many-requests' => 'Too many attempts. Please wait and try again.',
+    'operation-not-allowed' =>
+      'Sign-in is currently unavailable. Please try again later.',
+    'user-token-expired' ||
+    'invalid-user-token' => 'Your session expired. Please sign in again.',
+    _ => 'Sign-in could not be completed. Please try again.',
+  };
+
+  @override
+  Future<bool> restoreIdentity() async {
+    final user = auth.currentUser;
+    if (user == null) return false;
+    try {
+      await user.reload().timeout(const Duration(seconds: 20));
+      await user.getIdToken(true).timeout(const Duration(seconds: 20));
+      return auth.currentUser?.uid == user.uid;
+    } on FirebaseAuthException catch (error) {
+      if (const [
+        'user-disabled',
+        'user-not-found',
+        'user-token-expired',
+        'invalid-user-token',
+      ].contains(error.code)) {
+        if (auth.currentUser?.uid == user.uid) await auth.signOut();
+        return false;
+      }
+      throw RegistrationFailure(signInErrorMessage(error.code));
+    }
+  }
 
   @override
   Future<String> createAccount(String email, String password) async {
