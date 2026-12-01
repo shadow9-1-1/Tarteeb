@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_error_banner.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../application/account_settings_view_model.dart';
+import '../domain/app_settings.dart';
+import '../domain/profile_preferences.dart';
+
+class PreferencesScreen extends StatefulWidget {
+  const PreferencesScreen({
+    required this.model,
+    required this.onBack,
+    required this.onSignOut,
+    super.key,
+  });
+  final AccountSettingsViewModel model;
+  final VoidCallback onBack, onSignOut;
+  @override
+  State<PreferencesScreen> createState() => _PreferencesScreenState();
+}
+
+class _PreferencesScreenState extends State<PreferencesScreen> {
+  final _form = GlobalKey<FormState>();
+  late final List<TextEditingController> _numbers;
+  late final TextEditingController _zone;
+  late ThemePreference _theme;
+  late bool _notifications, _breaks, _sessions, _sound;
+  bool _edited = false;
+  bool _savedHere = false;
+  @override
+  void initState() {
+    super.initState();
+    final settings = widget.model.state.settings;
+    _theme = settings.theme;
+    _notifications = settings.notificationsEnabled;
+    _zone = TextEditingController(text: settings.timeZone);
+    _numbers = [
+      settings.focus.sessionMinutes,
+      settings.focus.shortBreakMinutes,
+      settings.focus.longBreakMinutes,
+      settings.focus.sessionsBeforeLongBreak,
+    ].map((value) => TextEditingController(text: '$value')).toList();
+    _breaks = settings.focus.autoStartBreaks;
+    _sessions = settings.focus.autoStartSessions;
+    _sound = settings.focus.soundEnabled;
+  }
+
+  @override
+  void dispose() {
+    for (final controller in [..._numbers, _zone]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _edit(VoidCallback change) => setState(() {
+    _edited = true;
+    change();
+  });
+  Future<void> _save() async {
+    if (widget.model.state.saving || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final saved = await widget.model.save(
+      PreferencesPatch(
+        theme: _theme,
+        notificationsEnabled: _notifications,
+        timeZone: _zone.text.trim(),
+        focus: FocusSettings(
+          sessionMinutes: int.parse(_numbers[0].text.trim()),
+          shortBreakMinutes: int.parse(_numbers[1].text.trim()),
+          longBreakMinutes: int.parse(_numbers[2].text.trim()),
+          sessionsBeforeLongBreak: int.parse(_numbers[3].text.trim()),
+          autoStartBreaks: _breaks,
+          autoStartSessions: _sessions,
+          soundEnabled: _sound,
+        ),
+      ),
+    );
+    if (mounted && saved) {
+      setState(() {
+        _edited = false;
+        _savedHere = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<AccountSettingsState>(
+    stream: widget.model.changes,
+    initialData: widget.model.state,
+    builder: (context, _) {
+      final state = widget.model.state;
+      return PopScope(
+        canPop: !state.saving,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Preferences'),
+            leading: IconButton(
+              tooltip: 'Back',
+              icon: const Icon(Icons.arrow_back),
+              onPressed: state.saving ? null : widget.onBack,
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Sign out',
+                icon: const Icon(Icons.logout),
+                onPressed: widget.onSignOut,
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Saved to your private profile and restored when you return.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<ThemePreference>(
+                      isExpanded: true,
+                      itemHeight: null,
+                      initialValue: _theme,
+                      decoration: const InputDecoration(labelText: 'Theme'),
+                      items: [
+                        for (final theme in ThemePreference.values)
+                          DropdownMenuItem(
+                            value: theme,
+                            child: Text(switch (theme) {
+                              ThemePreference.system => 'System',
+                              ThemePreference.light => 'Light',
+                              ThemePreference.dark => 'Dark',
+                            }),
+                          ),
+                      ],
+                      onChanged: state.saving
+                          ? null
+                          : (value) => _edit(() => _theme = value!),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      label: 'Time zone',
+                      controller: _zone,
+                      enabled: !state.saving,
+                      helperText: 'IANA name, for example Africa/Cairo',
+                      onChanged: (_) => _edit(() {}),
+                      validator: (value) =>
+                          ProfilePreferences.validTimeZone((value ?? '').trim())
+                          ? null
+                          : 'Enter a valid IANA time zone.',
+                    ),
+                    PreferenceSwitch(
+                      label: 'Notifications',
+                      subtitle:
+                          'Preference only; device permission is separate.',
+                      value: _notifications,
+                      onChanged: state.saving
+                          ? null
+                          : (value) => _edit(() => _notifications = value),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Focus preferences',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    for (var i = 0; i < _numbers.length; i++) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(
+                        label: [
+                          'Session minutes',
+                          'Short break minutes',
+                          'Long break minutes',
+                          'Sessions before long break',
+                        ][i],
+                        controller: _numbers[i],
+                        enabled: !state.saving,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => _edit(() {}),
+                        validator: (value) {
+                          final parsed = int.tryParse((value ?? '').trim());
+                          final max = [180, 60, 60, 12][i];
+                          return parsed != null && parsed >= 1 && parsed <= max
+                              ? null
+                              : 'Enter a whole number from 1 to $max.';
+                        },
+                      ),
+                    ],
+                    PreferenceSwitch(
+                      label: 'Auto-start breaks',
+                      value: _breaks,
+                      onChanged: state.saving
+                          ? null
+                          : (value) => _edit(() => _breaks = value),
+                    ),
+                    PreferenceSwitch(
+                      label: 'Auto-start sessions',
+                      value: _sessions,
+                      onChanged: state.saving
+                          ? null
+                          : (value) => _edit(() => _sessions = value),
+                    ),
+                    PreferenceSwitch(
+                      label: 'Sound',
+                      value: _sound,
+                      onChanged: state.saving
+                          ? null
+                          : (value) => _edit(() => _sound = value),
+                    ),
+                    if (state.message != null)
+                      AppErrorBanner(message: state.message!),
+                    if (state.saved && _savedHere && !_edited)
+                      Semantics(
+                        liveRegion: true,
+                        child: const Text('Preferences saved.'),
+                      ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton(
+                      label: 'Save preferences',
+                      loadingLabel: 'Saving preferences',
+                      isLoading: state.saving,
+                      onPressed: _save,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class PreferenceSwitch extends StatelessWidget {
+  const PreferenceSwitch({
+    required this.label,
+    required this.value,
+    this.subtitle,
+    this.onChanged,
+    super.key,
+  });
+  final String label;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(label),
+    subtitle: subtitle == null ? null : Text(subtitle!),
+    value: value,
+    onChanged: onChanged,
+  );
+}
+
+class PreferencesRestoreScreen extends StatelessWidget {
+  const PreferencesRestoreScreen({
+    required this.model,
+    required this.onSignOut,
+    super.key,
+  });
+  final AccountSettingsViewModel model;
+  final VoidCallback onSignOut;
+  @override
+  Widget build(BuildContext context) => StreamBuilder<AccountSettingsState>(
+    stream: model.changes,
+    initialData: model.state,
+    builder: (context, _) => Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (model.state.status == AccountSettingsStatus.failed)
+                  AppErrorBanner(
+                    message: model.state.message!,
+                    actionLabel: 'Retry',
+                    onAction: model.restore,
+                  )
+                else if (model.state.ready)
+                  const Text('Preferences restored.')
+                else ...[
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: AppSpacing.md),
+                  const Text('Restoring your preferences'),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  label: 'Sign out',
+                  variant: AppButtonVariant.text,
+                  onPressed: onSignOut,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

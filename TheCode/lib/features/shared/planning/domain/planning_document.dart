@@ -3,6 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../tasks/domain/task.dart';
 import '../../tasks/domain/task_mode.dart';
+import '../../settings/domain/profile_preferences.dart';
 
 part 'document_types.dart';
 part 'document_validation.dart';

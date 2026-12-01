@@ -11,6 +11,8 @@ sign-in, secure logout, provider password reset and private profiles; see
 and [FR-S03 password reset and verification](docs/password-reset.md).
 Accounts explicitly choose a profile-backed Campus or Personal default during
 onboarding; see [FR-S04 default mode and verification](docs/default-mode.md).
+The latest selected mode and account preferences restore after relaunch; see
+[FR-S05 preference restoration and verification](docs/preference-restoration.md).
 Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
 no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 

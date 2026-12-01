@@ -1,5 +1,12 @@
 # Routing, access and restoration
 
+Firebase-enabled accounts now use profile-backed onboarding and preference
+restoration. `/restore-preferences` gates protected routes while preferences
+load; `/preferences` is an authenticated form. The latest explicitly selected
+mode restores before the initial default, and device history never supplies an
+account's mode or theme. See [FR-S05 verification](preference-restoration.md).
+The device-only behavior below remains applicable to the offline demo.
+
 `app/routing/app_router.dart` builds the app's single GoRouter. `TarteebApp`
 owns the router for its widget lifetime and renders `MaterialApp.router`.
 `AppRoutes` centralizes route names and paths:
@@ -12,8 +19,8 @@ owns the router for its widget lifetime and renders `MaterialApp.router`.
 | `chooseMode` | `/onboarding/mode` | Campus and Personal choices |
 | `campusPreview` | `/preview/campus` | Public fictional Campus dashboard |
 | `personalPreview` | `/preview/personal` | Public fictional Personal dashboard |
-| `register` | `/register` | Registration entry, with account creation explicitly unavailable |
-| `signIn` | `/sign-in` | Session entry; demo access only in development |
+| `register` | `/register` | Firebase account creation or an unavailable preview when Firebase is disabled |
+| `signIn` | `/sign-in` | Firebase credential entry; demo access only in offline development |
 | `campus` | `/campus` | Protected Campus dashboard |
 | `campus-classes`, `campus-deadlines`, `campus-courses` | `/campus/classes`, `/campus/deadlines`, `/campus/courses` | Full Campus collections |
 | `campus-course` | `/campus/courses/:courseId` | Course detail |

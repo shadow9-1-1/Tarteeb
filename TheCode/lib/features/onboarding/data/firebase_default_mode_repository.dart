@@ -78,6 +78,10 @@ class FirebaseDefaultModeRepository implements DefaultModeRepository {
           // A retry or concurrent device must not replace an initial choice.
           if (profile.defaultModeSelected) return profile.defaultMode;
           transaction.update(reference, {
+            for (final key in ['theme', 'timeZone', 'notificationsEnabled'])
+              if (!snapshot.data()!.containsKey(key)) key: profile.fields[key],
+            if (profile.fields.containsKey('focusSettings'))
+              'focusSettings': profile.fields['focusSettings'],
             'defaultMode': mode.name,
             'defaultModeSelected': true,
             'updatedAt': FieldValue.serverTimestamp(),

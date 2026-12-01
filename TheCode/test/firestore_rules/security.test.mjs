@@ -84,6 +84,25 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+test('restored preferences are owner-only and enforce modes, enums and focus ranges', async () => {
+  const own = doc(db('alice'), 'users/alice');
+  const focus = { sessionMinutes: 45, shortBreakMinutes: 7, longBreakMinutes: 20,
+    sessionsBeforeLongBreak: 3, autoStartBreaks: true, autoStartSessions: true, soundEnabled: false };
+  const patch = { lastMode: 'personal', theme: 'dark', timeZone: 'Africa/Cairo', notificationsEnabled: true,
+    focusSettings: focus, updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(doc(db('bob'), 'users/alice'), patch));
+  await assertFails(updateDoc(doc(db(null), 'users/alice'), patch));
+  await assertSucceeds(updateDoc(own, patch));
+  const restored = (await getDoc(own)).data();
+  assert.equal(restored.lastMode, 'personal'); assert.deepEqual(restored.focusSettings, focus);
+  for (const invalid of [{ lastMode: 'both' }, { theme: 'rainbow' }, { timeZone: 'Not/AZone' },
+    { focusSettings: { ...focus, sessionMinutes: 0 } }, { focusSettings: { ...focus, longBreakMinutes: 61 } },
+    { focusSettings: { ...focus, autoStartBreaks: 'true' } }, { focusSettings: { ...focus, unknown: true } }]) {
+    await assertFails(updateDoc(own, { ...invalid, updatedAt: serverTimestamp() }));
+  }
+  assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().lastMode, undefined);
+});
+
 test('default mode selection is owner-scoped, single-valued and cannot become incomplete again', async () => {
   const own = doc(db('alice'), 'users/alice');
   for (const invalid of ['both', null, ['campus', 'personal']]) {

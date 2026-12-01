@@ -63,6 +63,17 @@ final class DocumentCodec<T extends PlanningDocument> {
       ..remove('ownerId')
       ..remove('createdAt')
       ..remove('updatedAt');
+    if (kind == DocumentKind.user) {
+      // Missing legacy preferences are safe defaults, never identity/auth claims.
+      for (final entry in const <String, Object?>{
+        'defaultMode': 'campus',
+        'theme': 'system',
+        'timeZone': 'UTC',
+        'notificationsEnabled': false,
+      }.entries) {
+        if (!fields.containsKey(entry.key)) fields[entry.key] = entry.value;
+      }
+    }
     for (final key in ['dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']) {
       if (fields.containsKey(key) && fields[key] != null) {
         fields[key] = time(fields[key]);

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_theme.dart';
 import '../features/onboarding/domain/default_mode_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
+import '../features/shared/settings/application/account_settings_view_model.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
 import 'routing/app_router.dart';
 import 'routing/auth_session.dart';
@@ -22,6 +23,7 @@ class TarteebApp extends StatefulWidget {
     this.navigation,
     this.registrationRepository,
     this.defaultModeRepository,
+    this.accountPreferences,
     this.settingsRepository,
     this.preferenceNamespace,
     this.initialLocation,
@@ -35,6 +37,7 @@ class TarteebApp extends StatefulWidget {
   final NavigationController? navigation;
   final RegistrationRepository? registrationRepository;
   final DefaultModeRepository? defaultModeRepository;
+  final AccountSettingsViewModel? accountPreferences;
   final SettingsRepository? settingsRepository;
   final String? preferenceNamespace;
   final String? initialLocation;
@@ -53,6 +56,7 @@ class _TarteebAppState extends State<TarteebApp> {
     _navigation =
         widget.navigation ??
         NavigationController(
+          preferences: widget.accountPreferences,
           defaultMode: widget.defaultModeRepository == null
               ? null
               : DefaultModeViewModel(widget.defaultModeRepository!),

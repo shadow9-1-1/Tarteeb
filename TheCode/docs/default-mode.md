@@ -1,5 +1,9 @@
 # FR-S04: Onboarding default mode
 
+FR-S05 adds a separate `lastMode`: an explicit later mode switch restores that
+mode on relaunch while preserving the initial choice described here. See
+[preference restoration](preference-restoration.md).
+
 After creating a private account, the user must explicitly select **Campus** or
 **Personal** and press **Save default mode**. Neither option is preselected. The
 single-selection UI, view model and repository prevent multiple or empty choices
@@ -22,7 +26,8 @@ sets the flag to `true`. Rules validate one allowed mode, require owner access,
 and prevent completed setup from being reset to incomplete.
 
 Fresh launches and sign-ins without a deep link use the profile's default
-dashboard. Switching spaces during a session does not change that default.
+dashboard until FR-S05 records a later explicit mode selection. Switching spaces
+does not change the initial default; FR-S05 saves a separate latest mode.
 Existing users who completed this step can still follow valid protected deep
 links. Incomplete accounts must choose first and then open their selected
 dashboard. Device-level demo preferences never supply an account's default.
@@ -79,10 +84,11 @@ switches accounts and verifies owner isolation and idempotent selection.
    repeated submit, then the Personal dashboard opens. Inspect the own profile:
    `defaultMode` is `personal`, `defaultModeSelected` is `true`, and unrelated
    profile values are preserved.
-4. Switch to Campus and restart. Verify Personal opens again. Sign out, create a
+4. Switch to Campus and restart. Verify Campus restores under FR-S05 while the
+   initial profile default remains Personal. Sign out, create a
    second account and select Campus. Verify it opens Campus and cannot read or
    modify the first profile. Sign back into the first account without a deep link
-   and verify Personal loads.
+   and verify its latest Campus selection restores without changing its initial default.
 5. On an unfinished account, disconnect networking while loading/saving. Verify
    no protected dashboard opens, the appropriate safe error appears, and retry
    works after reconnecting. Sign out during a pending request and confirm that

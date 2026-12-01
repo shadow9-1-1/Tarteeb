@@ -38,6 +38,8 @@ the Dart store. Client validation alone is not a security boundary. FR-S04's
 `FirebaseDefaultModeRepository` uses a dedicated owner-checked transaction to
 update only the initial mode, completion marker and audit timestamp, preserving
 concurrent changes to other profile fields.
+FR-S05's `FirebaseAccountSettingsRepository` likewise patches only preferences
+and the audit timestamp, filling missing legacy preference defaults on writes.
 
 Profiles need not exist before their child documents. This avoids making profile
 creation ordering a prerequisite for every authenticated operation. No data is
@@ -49,7 +51,10 @@ modes; mode is organization, not another user's authorization boundary.
 ## Common fields and versioning
 
 Every field below, and every entity field in the following tables, must be
-present, except the additive optional profile field `defaultModeSelected`.
+present, except the additive optional profile fields `defaultModeSelected`,
+`lastMode` and `focusSettings`. FR-S05 reads missing legacy `defaultMode`, `theme`,
+`timeZone` and `notificationsEnabled` with documented safe defaults; new writes
+still require valid values for these fields. Identity/audit fields stay required.
 “Nullable” means an explicit `null`, not an omitted key. Missing,
 unknown and incorrectly typed fields are rejected. No numeric/string coercion
 or enum fallback is performed (course credits accept finite numeric values).
@@ -114,6 +119,8 @@ explicit trusted migration; v1 decoders must not guess their meaning.
 | `timeZone` | Known IANA name |
 | `defaultMode` | `campus` or `personal` |
 | `defaultModeSelected` | Optional boolean; missing/false requires explicit onboarding selection; true marks a confirmed initial choice |
+| `lastMode` | Optional `campus` or `personal`; latest explicitly selected mode, falling back to `defaultMode` |
+| `focusSettings` | Optional map: session minutes 1–180, short/long breaks 1–60, sessions before long break 1–12, boolean auto-start breaks/sessions and sound |
 | `theme` | `system`, `light`, `dark` |
 | `notificationsEnabled` | Boolean preference, not an OS permission grant |
 

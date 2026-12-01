@@ -23,6 +23,8 @@ import '../features/personal/domain/personal_data.dart';
 import '../features/shared/tasks/application/task_providers.dart';
 import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import '../features/shared/settings/application/settings_providers.dart';
+import '../features/shared/settings/application/account_settings_view_model.dart';
+import '../features/shared/settings/data/firebase_account_settings_repository.dart';
 import '../features/shared/settings/data/preferences_settings_repository.dart';
 import '../features/shared/settings/domain/app_settings.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
@@ -70,6 +72,14 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null)
+      accountSettingsRepositoryProvider.overrideWith(
+        (ref) => FirebaseAccountSettingsRepository(
+          auth: firebase.auth,
+          firestore: firebase.firestore,
+          accounts: ref.watch(registrationRepositoryProvider)!,
+        ),
+      ),
     if (firebase != null)
       defaultModeRepositoryProvider.overrideWith(
         (ref) => FirebaseDefaultModeRepository(
@@ -121,23 +131,32 @@ class _ConfiguredApp extends ConsumerWidget {
   final NavigationController? navigation;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => TarteebApp(
-    workspaceLabel: ref.watch(registrationRepositoryProvider) != null
-        ? 'Your private workspace'
-        : config.workspaceLabel,
-    demoAccessEnabled:
-        config.useDemoData && ref.watch(registrationRepositoryProvider) == null,
-    registrationRepository: ref.watch(registrationRepositoryProvider),
-    defaultModeRepository: ref.watch(defaultModeRepositoryProvider),
-    navigation: navigation,
-    preferenceNamespace: config.environment.name,
-    settingsRepository: ref.watch(settingsRepositoryProvider),
-    themeMode: switch (ref.watch(themePreferenceProvider).asData?.value) {
-      ThemePreference.light => ThemeMode.light,
-      ThemePreference.dark => ThemeMode.dark,
-      _ => ThemeMode.system,
-    },
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferences = ref.watch(accountSettingsViewModelProvider);
+    ref.watch(accountSettingsStateProvider);
+    final theme = preferences == null
+        ? ref.watch(themePreferenceProvider).asData?.value
+        : preferences.state.settings.theme;
+    return TarteebApp(
+      workspaceLabel: ref.watch(registrationRepositoryProvider) != null
+          ? 'Your private workspace'
+          : config.workspaceLabel,
+      demoAccessEnabled:
+          config.useDemoData &&
+          ref.watch(registrationRepositoryProvider) == null,
+      registrationRepository: ref.watch(registrationRepositoryProvider),
+      defaultModeRepository: ref.watch(defaultModeRepositoryProvider),
+      accountPreferences: preferences,
+      navigation: navigation,
+      preferenceNamespace: config.environment.name,
+      settingsRepository: ref.watch(settingsRepositoryProvider),
+      themeMode: switch (theme) {
+        ThemePreference.light => ThemeMode.light,
+        ThemePreference.dark => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
+    );
+  }
 }
 
 class ConfigurationErrorApp extends StatelessWidget {

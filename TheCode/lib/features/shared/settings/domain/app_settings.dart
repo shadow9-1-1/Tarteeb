@@ -2,17 +2,21 @@ import '../../tasks/domain/task_mode.dart';
 
 enum ThemePreference { system, light, dark }
 
-/// Device preferences only. Authentication and timer/session records live elsewhere.
+/// Non-sensitive preferences. Authentication and timer/session records live elsewhere.
 class AppSettings {
   const AppSettings({
     this.theme = ThemePreference.system,
     this.selectedMode = TaskMode.campus,
     this.focus = FocusSettings.defaults,
+    this.notificationsEnabled = false,
+    this.timeZone = 'UTC',
   });
 
   final ThemePreference theme;
   final TaskMode selectedMode;
   final FocusSettings focus;
+  final bool notificationsEnabled;
+  final String timeZone;
 }
 
 class FocusSettings {

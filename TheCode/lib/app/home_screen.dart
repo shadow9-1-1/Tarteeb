@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_error_banner.dart';
 import 'routing/navigation_controller.dart';
+import 'routing/app_routes.dart';
+import '../features/shared/tasks/domain/task_mode.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
 class HomeScreen extends StatelessWidget {
@@ -18,6 +20,12 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Tarteeb'),
         actions: [
+          if (navigation.preferences != null)
+            IconButton(
+              tooltip: 'Preferences',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.go(AppRoutes.preferencesPath),
+            ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -28,6 +36,15 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            if (navigation.preferences?.state.saving == true)
+              const LinearProgressIndicator(semanticsLabel: 'Saving mode'),
+            if (navigation.preferences?.state.message != null)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: AppErrorBanner(
+                  message: navigation.preferences!.state.message!,
+                ),
+              ),
             if (navigation.errorMessage != null)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
@@ -39,8 +56,19 @@ class HomeScreen extends StatelessWidget {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
-        onDestinationSelected: (index) =>
-            shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        onDestinationSelected: navigation.preferences?.state.saving == true
+            ? null
+            : (index) async {
+                final saved = await navigation.selectMode(
+                  index == 0 ? TaskMode.campus : TaskMode.personal,
+                );
+                if (context.mounted && saved) {
+                  shell.goBranch(
+                    index,
+                    initialLocation: index == shell.currentIndex,
+                  );
+                }
+              },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.school_outlined),

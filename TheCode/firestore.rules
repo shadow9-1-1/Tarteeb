@@ -702,10 +702,23 @@ service cloud.firestore {
     }
     function profile(d) {
       return keys(d, ['displayName', 'timeZone', 'defaultMode', 'theme', 'notificationsEnabled']
-          .concat('defaultModeSelected' in d ? ['defaultModeSelected'] : []))
+          .concat('defaultModeSelected' in d ? ['defaultModeSelected'] : [])
+          .concat('lastMode' in d ? ['lastMode'] : [])
+          .concat('focusSettings' in d ? ['focusSettings'] : []))
         && (!('defaultModeSelected' in d) || d.defaultModeSelected is bool)
+        && (!('lastMode' in d) || mode(d.lastMode))
+        && (!('focusSettings' in d) || focusPreferences(d.focusSettings))
         && text(d.displayName, 80) && zone(d.timeZone) && mode(d.defaultMode)
         && d.theme in ['system', 'light', 'dark'] && d.notificationsEnabled is bool;
+    }
+    function focusPreferences(v) {
+      return v is map && v.keys().hasAll(['sessionMinutes', 'shortBreakMinutes', 'longBreakMinutes',
+          'sessionsBeforeLongBreak', 'autoStartBreaks', 'autoStartSessions', 'soundEnabled'])
+        && v.keys().hasOnly(['sessionMinutes', 'shortBreakMinutes', 'longBreakMinutes',
+          'sessionsBeforeLongBreak', 'autoStartBreaks', 'autoStartSessions', 'soundEnabled'])
+        && integer(v.sessionMinutes, 1, 180) && integer(v.shortBreakMinutes, 1, 60)
+        && integer(v.longBreakMinutes, 1, 60) && integer(v.sessionsBeforeLongBreak, 1, 12)
+        && v.autoStartBreaks is bool && v.autoStartSessions is bool && v.soundEnabled is bool;
     }
     function task(d, uid) {
       return keys(d, ['mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',

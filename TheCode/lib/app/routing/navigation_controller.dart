@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../features/onboarding/application/default_mode_view_model.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
+import '../../features/shared/settings/application/account_settings_view_model.dart';
+import '../../features/shared/settings/domain/profile_preferences.dart';
 
 import 'app_routes.dart';
 import 'auth_session.dart';
@@ -14,13 +16,17 @@ class NavigationController extends ChangeNotifier {
     required this.auth,
     required this.store,
     this.defaultMode,
+    this.preferences,
   }) {
     auth.addListener(_changed);
     _modeChanges = defaultMode?.changes.listen(_modeChanged);
+    _preferenceChanges = preferences?.changes.listen((_) => _changed());
   }
   final AuthSession auth;
   final NavigationStore store;
   final DefaultModeViewModel? defaultMode;
+  final AccountSettingsViewModel? preferences;
+  StreamSubscription<AccountSettingsState>? _preferenceChanges;
   StreamSubscription<DefaultModeState>? _modeChanges;
   bool ready = false;
   bool startupFailed = false;
@@ -35,7 +41,10 @@ class NavigationController extends ChangeNotifier {
       ? defaultMode!.state.ready
       : _snapshot.onboarded;
   String get lastLocation => defaultMode != null && auth.isAuthenticated
-      ? (defaultMode!.state.selected == TaskMode.personal
+      ? ((preferences?.state.ready == true
+                    ? preferences!.state.settings.selectedMode
+                    : defaultMode!.state.selected) ==
+                TaskMode.personal
             ? AppRoutes.personalPath
             : AppRoutes.campusPath)
       : _snapshot.location;
@@ -53,6 +62,9 @@ class NavigationController extends ChangeNotifier {
       );
       ready = true;
       if (defaultMode != null) _modeChanged(defaultMode!.state);
+      if (defaultMode == null && auth.isAuthenticated) {
+        unawaited(preferences?.restore());
+      }
     } catch (_) {
       startupFailed = true;
     }
@@ -126,6 +138,7 @@ class NavigationController extends ChangeNotifier {
   }
 
   void _modeChanged(DefaultModeState state) {
+    if (state.ready) unawaited(preferences?.restore());
     if (ready && state.ready && !_snapshot.onboarded) {
       // Remember that this device has entered the app so logout/relaunch shows
       // sign-in. Never copy an account's default mode into device preferences.
@@ -139,10 +152,26 @@ class NavigationController extends ChangeNotifier {
     _changed();
   }
 
+  Future<bool> selectMode(TaskMode mode) async {
+    if (preferences == null) return true;
+    if (!auth.isAuthenticated ||
+        !preferences!.state.ready ||
+        preferences!.state.saving) {
+      return false;
+    }
+    // After an uncertain write, even choosing the old mode needs confirmation.
+    if (preferences!.state.settings.selectedMode == mode &&
+        preferences!.state.message == null) {
+      return true;
+    }
+    return preferences!.save(PreferencesPatch(mode: mode));
+  }
+
   @override
   void dispose() {
     _disposed = true;
     unawaited(_modeChanges?.cancel());
+    unawaited(_preferenceChanges?.cancel());
     defaultMode?.dispose();
     auth.removeListener(_changed);
     super.dispose();

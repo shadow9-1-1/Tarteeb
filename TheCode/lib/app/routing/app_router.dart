@@ -15,6 +15,7 @@ import '../../features/onboarding/application/default_mode_view_model.dart';
 import '../../features/onboarding/presentation/dashboard_preview_screen.dart';
 import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
+import '../../features/shared/settings/presentation/preferences_screen.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
 import '../../features/shared/tasks/presentation/task_detail_screen.dart';
 import '../../features/shared/tasks/presentation/task_editor_screen.dart';
@@ -65,11 +66,16 @@ String? navigationRedirect(NavigationController navigation, Uri uri) {
         ? null
         : gate(AppRoutes.signInPath);
   }
+  if (navigation.preferences != null && !navigation.preferences!.state.ready) {
+    final target = gate(AppRoutes.restorePreferencesPath);
+    return uri.toString() == target ? null : target;
+  }
   if ([
     '/',
     AppRoutes.launchPath,
     AppRoutes.onboardingPath,
     AppRoutes.signInPath,
+    AppRoutes.restorePreferencesPath,
     ...AppRoutes.publicPaths,
   ].contains(uri.path)) {
     return requested ?? navigation.lastLocation;
@@ -88,6 +94,23 @@ GoRouter createAppRouter({
   restorationScopeId: 'router',
   redirect: (context, state) => navigationRedirect(navigation, state.uri),
   routes: [
+    GoRoute(
+      path: AppRoutes.restorePreferencesPath,
+      builder: (context, state) => PreferencesRestoreScreen(
+        model: navigation.preferences!,
+        onSignOut: navigation.signOut,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.preferencesPath,
+      redirect: (context, state) =>
+          navigation.preferences == null ? navigation.lastLocation : null,
+      builder: (context, state) => PreferencesScreen(
+        model: navigation.preferences!,
+        onBack: () => context.go(navigation.lastLocation),
+        onSignOut: navigation.signOut,
+      ),
+    ),
     GoRoute(path: '/', redirect: (context, state) => AppRoutes.launchPath),
     GoRoute(
       name: AppRoutes.launch,

@@ -187,6 +187,12 @@ Map<String, Object?> _validateFields(
     // Additive v1 field: legacy profiles must explicitly choose on next login.
     if (kind == DocumentKind.user && fields.containsKey('defaultModeSelected'))
       'defaultModeSelected': _boolean,
+    if (kind == DocumentKind.user && fields.containsKey('lastMode'))
+      'lastMode': (v) => _choice(v, TaskMode.values.map((e) => e.name)),
+    if (kind == DocumentKind.user && fields.containsKey('focusSettings'))
+      'focusSettings': (v) => Map<String, Object?>.unmodifiable(
+        ProfilePreferences.focusFields(ProfilePreferences.focusFromFields(v)),
+      ),
   };
   if (fields.length != schema.length ||
       !fields.keys.every(schema.containsKey)) {

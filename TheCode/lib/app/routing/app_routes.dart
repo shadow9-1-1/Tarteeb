@@ -18,6 +18,8 @@ abstract final class AppRoutes {
   static const signInPath = '/sign-in';
   static const registerPath = '/register';
   static const resetPasswordPath = '/reset-password';
+  static const restorePreferencesPath = '/restore-preferences';
+  static const preferencesPath = '/preferences';
   static const privacyPath = '/onboarding/privacy';
   static const chooseModePath = '/onboarding/mode';
   static const campusPreviewPath = '/preview/campus';
@@ -73,6 +75,7 @@ abstract final class AppRoutes {
       return uri.path;
     }
     return switch (uri.path) {
+      preferencesPath => preferencesPath,
       campusPath => campusPath,
       personalPath => personalPath,
       personalTasksPath => personalTasksPath,
