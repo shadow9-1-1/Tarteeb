@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const onboarding = 'onboarding';
   static const signIn = 'signIn';
   static const register = 'register';
+  static const resetPassword = 'resetPassword';
   static const privacy = 'privacy';
   static const chooseMode = 'chooseMode';
   static const campusPreview = 'campusPreview';
@@ -16,6 +17,7 @@ abstract final class AppRoutes {
   static const onboardingPath = '/onboarding';
   static const signInPath = '/sign-in';
   static const registerPath = '/register';
+  static const resetPasswordPath = '/reset-password';
   static const privacyPath = '/onboarding/privacy';
   static const chooseModePath = '/onboarding/mode';
   static const campusPreviewPath = '/preview/campus';
@@ -33,6 +35,7 @@ abstract final class AppRoutes {
     personalPreviewPath,
     signInPath,
     registerPath,
+    resetPasswordPath,
   };
 
   static String entry(String path, {String? from}) => Uri(

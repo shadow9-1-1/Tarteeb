@@ -17,6 +17,7 @@ class SignInScreen extends ConsumerStatefulWidget {
     required this.onRegister,
     required this.onSignedIn,
     required this.onSignOut,
+    required this.onResetPassword,
     this.sessionBusy = false,
     this.sessionError,
     super.key,
@@ -25,6 +26,7 @@ class SignInScreen extends ConsumerStatefulWidget {
   final VoidCallback onRegister;
   final Future<void> Function() onSignedIn;
   final VoidCallback onSignOut;
+  final VoidCallback onResetPassword;
   final bool sessionBusy;
   final String? sessionError;
   @override
@@ -129,6 +131,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             isLoading: busy,
             onPressed: logout ? _signOut : _submit,
           ),
+          if (!logout && !pending && !ready) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'Forgot password?',
+              variant: AppButtonVariant.text,
+              onPressed: busy ? null : widget.onResetPassword,
+            ),
+          ],
           if (pending) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(

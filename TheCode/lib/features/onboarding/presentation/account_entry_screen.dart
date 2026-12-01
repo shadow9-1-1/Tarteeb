@@ -20,6 +20,7 @@ class AccountEntryScreen extends ConsumerWidget {
     this.onRegistered,
     this.onSignedIn,
     this.onSignOut,
+    this.onResetPassword,
     this.busy = false,
     this.errorMessage,
     super.key,
@@ -33,6 +34,7 @@ class AccountEntryScreen extends ConsumerWidget {
   final VoidCallback? onRegistered;
   final Future<void> Function()? onSignedIn;
   final VoidCallback? onSignOut;
+  final VoidCallback? onResetPassword;
   final bool busy;
   final String? errorMessage;
 
@@ -41,6 +43,7 @@ class AccountEntryScreen extends ConsumerWidget {
     final repository = ref.watch(registrationRepositoryProvider);
     if (repository != null && (!registration || repository.logoutRequired)) {
       return SignInScreen(
+        onResetPassword: onResetPassword ?? () {},
         onBack: onBack,
         onRegister: onAlternate,
         onSignedIn: onSignedIn ?? () async {},

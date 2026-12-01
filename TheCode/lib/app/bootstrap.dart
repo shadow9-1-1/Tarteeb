@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../features/shared/password_reset/application/password_reset_view_model.dart';
+import '../features/shared/password_reset/data/firebase_password_reset_repository.dart';
 import '../features/shared/registration/application/registration_view_model.dart';
 import '../features/shared/registration/data/account_registration_repository.dart';
 import '../features/shared/registration/data/firebase_registration_backend.dart';
@@ -66,6 +68,10 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null)
+      passwordResetRepositoryProvider.overrideWith(
+        (ref) => FirebasePasswordResetRepository(firebase.auth),
+      ),
     if (firebase != null)
       registrationRepositoryProvider.overrideWith((ref) {
         final repository = AccountRegistrationRepository(

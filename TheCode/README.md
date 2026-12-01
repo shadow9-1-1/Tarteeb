@@ -6,8 +6,9 @@ Development runs with fictional in-memory tasks and requires no Firebase account
 or credentials. First launch offers welcome, privacy/notification explanations,
 mode selection and a sample dashboard, then **Enter demo workspace**.
 Firebase-enabled Android builds support email/password registration, returning-user
-sign-in, secure logout and private profiles; see [registration](docs/registration.md)
-and [FR-S02 authentication and verification](docs/authentication.md).
+sign-in, secure logout, provider password reset and private profiles; see
+[registration](docs/registration.md), [authentication](docs/authentication.md),
+and [FR-S03 password reset and verification](docs/password-reset.md).
 Firebase-disabled production remains a signed-out preview. Onboarding and the last mode are saved locally; tasks still have
 no persistent storage. Tasks can be created and edited in memory. See [routing and access](docs/navigation.md).
 

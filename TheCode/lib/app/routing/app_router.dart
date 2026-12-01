@@ -12,6 +12,7 @@ import '../../features/onboarding/presentation/privacy_screen.dart';
 import '../../features/onboarding/presentation/mode_selection_screen.dart';
 import '../../features/onboarding/presentation/dashboard_preview_screen.dart';
 import '../../features/onboarding/presentation/account_entry_screen.dart';
+import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
 import '../../features/shared/tasks/presentation/task_detail_screen.dart';
 import '../../features/shared/tasks/presentation/task_editor_screen.dart';
@@ -184,6 +185,18 @@ GoRouter createAppRouter({
           ),
         ),
       ),
+    GoRoute(
+      name: AppRoutes.resetPassword,
+      path: AppRoutes.resetPasswordPath,
+      builder: (context, state) => PasswordResetScreen(
+        onSignIn: () => context.go(
+          AppRoutes.entry(
+            AppRoutes.signInPath,
+            from: state.uri.queryParameters['from'],
+          ),
+        ),
+      ),
+    ),
     for (final (name, path, registration) in [
       (AppRoutes.signIn, AppRoutes.signInPath, false),
       (AppRoutes.register, AppRoutes.registerPath, true),
@@ -195,6 +208,12 @@ GoRouter createAppRouter({
           listenable: navigation,
           builder: (context, _) => AccountEntryScreen(
             registration: registration,
+            onResetPassword: () => context.go(
+              AppRoutes.entry(
+                AppRoutes.resetPasswordPath,
+                from: state.uri.queryParameters['from'],
+              ),
+            ),
             onSignOut: navigation.signOut,
             onSignedIn: () async {
               // Returning users can enter directly on a new device as well.
