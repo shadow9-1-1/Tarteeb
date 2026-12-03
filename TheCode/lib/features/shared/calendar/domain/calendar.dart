@@ -69,6 +69,7 @@ class CalendarEntry {
     this.detail = '',
     this.sourceKind,
     this.sourceId,
+    this.occurrenceDate,
   });
   final String id, title, detail;
   final CalendarEntryKind kind;
@@ -76,6 +77,7 @@ class CalendarEntry {
   final String? date;
   final CalendarEntryKind? sourceKind;
   final String? sourceId;
+  final String? occurrenceDate;
   bool get allDay => date != null;
   String get identity =>
       '${(sourceKind ?? kind).name}/${sourceKind == null ? id : sourceId}/${date ?? at!.toUtc().microsecondsSinceEpoch}';
@@ -91,11 +93,13 @@ class CalendarDay {
 
 class CalendarPage {
   CalendarPage({
+    required this.mode,
     required this.selection,
     required this.timeZone,
     required List<CalendarDay> days,
   }) : days = List.unmodifiable(days);
   final CalendarSelection selection;
+  final TaskMode mode;
   final String timeZone;
   final List<CalendarDay> days;
   bool get isEmpty => days.every((day) => day.entries.isEmpty);
@@ -198,6 +202,7 @@ abstract final class CalendarCalculator {
               at: at,
               until: until,
               detail: meeting.room,
+              occurrenceDate: TaskDeadline.dateKey(date),
             ),
           );
         }
@@ -219,6 +224,7 @@ abstract final class CalendarCalculator {
               title: habit.title,
               at: at,
               detail: 'Habit reminder',
+              occurrenceDate: TaskDeadline.dateKey(date),
             ),
           );
         }
@@ -291,7 +297,12 @@ abstract final class CalendarCalculator {
       });
       days.add(CalendarDay(day, onDay));
     }
-    return CalendarPage(selection: selection, timeZone: zoneName, days: days);
+    return CalendarPage(
+      mode: mode,
+      selection: selection,
+      timeZone: zoneName,
+      days: days,
+    );
   }
 
   static Iterable<tz.TZDateTime> _dates(

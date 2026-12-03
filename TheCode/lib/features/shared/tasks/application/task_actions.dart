@@ -6,19 +6,29 @@ import '../domain/task_repository.dart';
 import 'task_providers.dart';
 import '../../planning/application/planning_revision.dart';
 import '../../../../core/domain/field_validation.dart';
+import '../../reminders/application/reminder_controller.dart';
 
 final taskActionsProvider = Provider<TaskActions>(
-  (ref) => TaskActions(ref.watch(taskRepositoryProvider), (mode) {
-    if (ref.mounted) {
-      ref.read(planningRevisionProvider(mode).notifier).changed();
-    }
-  }),
+  (ref) => TaskActions(
+    ref.watch(taskRepositoryProvider),
+    (mode) {
+      if (ref.mounted) {
+        ref.read(planningRevisionProvider(mode).notifier).changed();
+      }
+    },
+    onReminderChange: (mode) async {
+      if (ref.mounted) {
+        await ref.read(reminderControllerProvider)?.sourceChanged(mode);
+      }
+    },
+  ),
 );
 
 /// Mutation state belongs to the active form/control. Every successful write
 /// refreshes just its mode, including any dashboard watching that collection.
 class TaskActions {
-  TaskActions(this._repository, this._onChanged);
+  TaskActions(this._repository, this._onChanged, {this.onReminderChange});
+  final Future<void> Function(TaskMode)? onReminderChange;
   final TaskRepository _repository;
   final void Function(TaskMode) _onChanged;
 
@@ -73,6 +83,7 @@ class TaskActions {
               clearInterval: intervalChanged && start == null && end == null,
             ),
           );
+    await onReminderChange?.call(mode);
     _onChanged(mode);
     return task;
   }
@@ -83,12 +94,14 @@ class TaskActions {
       mode: task.mode,
       status: status,
     );
+    await onReminderChange?.call(task.mode);
     _onChanged(task.mode);
     return updated;
   }
 
   Future<void> delete(Task task) async {
     await _repository.deleteTask(task);
+    await onReminderChange?.call(task.mode);
     _onChanged(task.mode);
   }
 }

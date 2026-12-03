@@ -8,6 +8,7 @@ import '../features/onboarding/domain/default_mode_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
 import '../features/shared/settings/application/account_settings_view_model.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
+import '../features/shared/reminders/presentation/reminder_lifecycle.dart';
 import 'routing/app_router.dart';
 import 'routing/auth_session.dart';
 import 'routing/registered_auth_session.dart';
@@ -103,6 +104,22 @@ class _TarteebAppState extends State<TarteebApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
+    builder: (context, child) => ListenableBuilder(
+      listenable: _navigation,
+      builder: (context, _) => ReminderLifecycle(
+        owner:
+            widget.registrationRepository?.readyOwnerId ??
+            (_navigation.auth.isAuthenticated && widget.demoAccessEnabled
+                ? 'demo'
+                : null),
+        enabled: widget.registrationRepository == null
+            ? widget.demoAccessEnabled
+            : (_navigation.preferences?.state.ready == true &&
+                  _navigation.preferences!.state.settings.notificationsEnabled),
+        timeZone: _navigation.preferences?.state.settings.timeZone ?? 'UTC',
+        child: child!,
+      ),
+    ),
     title: 'Tarteeb',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,

@@ -180,7 +180,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             onDay: (date) => model.select(date, CalendarView.day),
           )
         else
-          CalendarAgenda(days: page.days, timeZone: page.timeZone),
+          CalendarAgenda(
+            days: page.days,
+            timeZone: page.timeZone,
+            mode: page.mode,
+          ),
       ],
     );
   }

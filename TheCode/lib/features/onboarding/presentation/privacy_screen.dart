@@ -33,7 +33,7 @@ class PrivacyScreen extends StatelessWidget {
         title: 'Reminders can wait',
         message:
             'Notifications are not enabled in this preview, and we will not ask for permission now. '
-            'When reminders are available, you can decide whether to turn them on.',
+            'When you save a reminder, you can decide whether to allow device notifications.',
       ),
       const SizedBox(height: AppSpacing.lg),
       AppButton(

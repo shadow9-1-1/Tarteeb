@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../domain/calendar.dart';
+import '../../tasks/domain/task_mode.dart';
+import '../../reminders/domain/reminder.dart';
+import '../../reminders/presentation/reminder_control.dart';
 
 String calendarPeriodLabel(BuildContext context, CalendarSelection selection) {
   final l = MaterialLocalizations.of(context);
@@ -14,7 +17,13 @@ String calendarPeriodLabel(BuildContext context, CalendarSelection selection) {
 
 /// Complete, scrollable day groups also keep week/month usable at large text.
 class CalendarAgenda extends StatelessWidget {
-  const CalendarAgenda({required this.days, required this.timeZone, super.key});
+  const CalendarAgenda({
+    required this.days,
+    required this.timeZone,
+    required this.mode,
+    super.key,
+  });
+  final TaskMode mode;
   final List<CalendarDay> days;
   final String timeZone;
   @override
@@ -33,7 +42,7 @@ class CalendarAgenda extends StatelessWidget {
         ),
         if (day.entries.isEmpty) const Text('No events'),
         for (final entry in day.entries)
-          CalendarEntryCard(entry: entry, timeZone: timeZone),
+          CalendarEntryCard(entry: entry, timeZone: timeZone, mode: mode),
       ],
     ],
   );
@@ -43,9 +52,11 @@ class CalendarEntryCard extends StatelessWidget {
   const CalendarEntryCard({
     required this.entry,
     required this.timeZone,
+    required this.mode,
     super.key,
   });
   final CalendarEntry entry;
+  final TaskMode mode;
   final String timeZone;
   @override
   Widget build(BuildContext context) {
@@ -70,6 +81,16 @@ class CalendarEntryCard extends StatelessWidget {
                   : '${time(entry.at!)} – ${time(entry.until!)}',
             ),
             if (entry.detail.isNotEmpty && !entry.allDay) Text(entry.detail),
+            ReminderControl(
+              key: ValueKey('reminder-${mode.name}-${entry.identity}'),
+              source: ReminderSource(
+                mode: mode,
+                kind: entry.kind,
+                id: entry.id,
+                occurrenceDate: entry.occurrenceDate,
+              ),
+              dateOnly: entry.allDay,
+            ),
           ],
         ),
       ),
@@ -88,7 +109,11 @@ class CalendarMonthView extends StatelessWidget {
           constraints.maxWidth >= 560 &&
           MediaQuery.textScalerOf(context).scale(14) <= 24;
       if (!expanded) {
-        return CalendarAgenda(days: page.days, timeZone: page.timeZone);
+        return CalendarAgenda(
+          days: page.days,
+          timeZone: page.timeZone,
+          mode: page.mode,
+        );
       }
       final offset = page.days.first.date.weekday - 1;
       final cells = <CalendarDay?>[
@@ -155,6 +180,7 @@ class CalendarMonthView extends StatelessWidget {
           const SizedBox(height: 16),
           const Text('Event details'),
           CalendarAgenda(
+            mode: page.mode,
             days: page.days.where((day) => day.entries.isNotEmpty).toList(),
             timeZone: page.timeZone,
           ),

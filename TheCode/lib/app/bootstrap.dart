@@ -15,6 +15,9 @@ import '../features/shared/planning/application/planning_providers.dart';
 import 'planning_composition.dart';
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
 import '../features/shared/calendar/application/calendar_view_model.dart';
+import '../features/shared/reminders/application/reminder_controller.dart';
+import '../features/shared/reminders/data/preferences_reminder_repository.dart';
+import '../features/shared/reminders/data/plugin_device_notifications.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_tokens.dart';
 import '../features/campus/application/campus_providers.dart';
@@ -115,6 +118,14 @@ Widget createApp(
     if (firebase != null)
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),
     calendarRepositoryProvider.overrideWith(composeCalendarRepository),
+    reminderControllerProvider.overrideWith((ref) {
+      final controller = ReminderController(
+        PreferencesReminderRepository(namespace: config.environment.name),
+        PluginDeviceNotifications(),
+      );
+      ref.onDispose(controller.dispose);
+      return controller;
+    }),
     personalSourceProvider.overrideWithValue(
       () async => config.useDemoData && firebase == null
           ? samplePersonal

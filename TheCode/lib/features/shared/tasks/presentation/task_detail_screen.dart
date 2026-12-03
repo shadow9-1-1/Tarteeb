@@ -19,6 +19,8 @@ import 'task_page.dart';
 import 'task_due_date_field.dart';
 import 'task_completion_control.dart';
 import 'task_overdue_indicator.dart';
+import '../../reminders/domain/reminder.dart';
+import '../../reminders/presentation/reminder_control.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
   const TaskDetailScreen({required this.mode, required this.taskId, super.key});
@@ -150,6 +152,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       const SizedBox(height: AppSpacing.lg),
       Text(taskDueLabel(task)),
       TaskOverdueIndicator(task: task),
+      if (ReminderTargets.task(task) case final target?)
+        ReminderControl(
+          key: ValueKey('reminder-${task.mode.name}-${task.id}'),
+          source: target.source,
+          dateOnly: target.date != null,
+        ),
       if (task.startsAt != null && task.endsAt != null) ...[
         const SizedBox(height: AppSpacing.sm),
         Text('Starts ${task.startsAt!.toLocal().toString().substring(0, 16)}'),

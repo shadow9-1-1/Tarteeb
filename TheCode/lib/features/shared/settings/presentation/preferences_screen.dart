@@ -157,8 +157,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     ),
                     PreferenceSwitch(
                       label: 'Notifications',
-                      subtitle:
-                          'Preference only; device permission is separate.',
+                      subtitle: 'Pause or resume this device’s saved reminders. Permission is requested when you save a reminder.',
                       value: _notifications,
                       onChanged: state.saving
                           ? null
