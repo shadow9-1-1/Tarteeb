@@ -33,6 +33,8 @@ pause/resume and owner-scoped device restoration; see
 Signed-in users can edit their profile name and time zone, choose a theme, and
 manage notification preferences from either workspace; see
 [FR-S17 profile management and verification](docs/profile-management.md).
+Firestore records restore after logout/login through fresh owner-scoped repository
+sessions; see [FR-S18 persistence and verification](docs/data-restoration.md).
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

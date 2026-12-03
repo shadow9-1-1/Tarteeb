@@ -18,23 +18,32 @@ class FirebaseTaskRepository implements TaskRepository {
     required this.auth,
     required this.firestore,
     required this.accounts,
-  }) : store = OwnerDocumentStore(auth: auth, firestore: firestore);
+    bool Function()? sessionIsCurrent,
+  }) : store = OwnerDocumentStore(
+         auth: auth,
+         firestore: firestore,
+         sessionIsCurrent: sessionIsCurrent,
+       );
   final FirebaseAuth auth;
   final FirebaseFirestore firestore;
   final RegistrationRepository accounts;
   final OwnerDocumentStore store;
   bool get _current =>
-      accounts.readyOwnerId == store.ownerId &&
-      auth.currentUser?.uid == store.ownerId;
-  void _check() {
-    if (!_current) throw const RepositoryFailure(FailureKind.unauthenticated);
+      accounts.readyOwnerId == store.ownerId && store.isSessionCurrent;
+  void _check({bool afterWrite = false}) {
+    if (!_current) {
+      throw RepositoryFailure(
+        FailureKind.unauthenticated,
+        writeMayHaveCommitted: afterWrite,
+      );
+    }
   }
 
   Future<T> _run<T>(Future<T> Function() action, {bool writing = false}) async {
     try {
       _check();
       final result = await action();
-      _check();
+      _check(afterWrite: writing);
       return result;
     } catch (error) {
       throw error is RepositoryFailure

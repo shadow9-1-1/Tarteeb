@@ -7,12 +7,13 @@ import 'planning_document.dart';
 import 'planning_document_store.dart';
 import '../../../../core/domain/repository_failure.dart';
 
-/// Session-bound persistence boundary. Never accepts a destination owner/path.
-/// Recreate after any account change. Server rules remain the authority.
+/// Owner-bound persistence boundary. Never accepts a destination owner/path.
+/// App composition supplies a revocable login guard; rules remain the authority.
 final class OwnerDocumentStore implements PlanningDocumentStore {
   OwnerDocumentStore({
     required FirebaseAuth auth,
     required FirebaseFirestore firestore,
+    this._sessionIsCurrent,
   }) : _auth = auth,
        _firestore = firestore,
        ownerId =
@@ -28,6 +29,9 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
   }
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final bool Function()? _sessionIsCurrent;
+  bool get isSessionCurrent =>
+      _auth.currentUser?.uid == ownerId && (_sessionIsCurrent?.call() ?? true);
   @override
   final String ownerId;
 
@@ -41,7 +45,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
   }
 
   void _checkSession({bool afterWrite = false}) {
-    if (_auth.currentUser?.uid != ownerId) {
+    if (!isSessionCurrent) {
       throw StoreRejection(
         'Authentication session changed.',
         FailureKind.unauthenticated,
@@ -54,7 +58,10 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
   DocumentMetadata newMetadata({bool profile = false}) {
     _checkSession();
     return DocumentMetadata(
-      id: profile ? ownerId : _firestore.collection('users').doc().id,
+      // ID allocation is local, but keep even this reference under the owner.
+      id: profile
+          ? ownerId
+          : _firestore.collection('users/$ownerId/tasks').doc().id,
       ownerId: ownerId,
     );
   }
@@ -142,7 +149,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     // type/message behind an unrelated "unknown" FirebaseException.
     final rejection = await _firestore.runTransaction<StateError?>(
       (transaction) async {
-        if (_auth.currentUser?.uid != ownerId) {
+        if (!isSessionCurrent) {
           return StoreRejection(
             'Authentication session changed.',
             FailureKind.unauthenticated,
@@ -174,7 +181,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
           }
         }
         for (final link in document.links) {
-          if (_auth.currentUser?.uid != ownerId) {
+          if (!isSessionCurrent) {
             return StoreRejection(
               'Authentication session changed.',
               FailureKind.unauthenticated,
@@ -191,7 +198,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
             );
           }
         }
-        if (_auth.currentUser?.uid != ownerId) {
+        if (!isSessionCurrent) {
           return StoreRejection(
             'Authentication session changed.',
             FailureKind.unauthenticated,

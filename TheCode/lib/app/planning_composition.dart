@@ -14,6 +14,7 @@ import '../features/shared/registration/application/registration_view_model.dart
 import '../features/shared/dashboard/data/planning_dashboard_repository.dart';
 import '../features/shared/dashboard/domain/dashboard_repository.dart';
 import '../features/shared/planning/application/planning_providers.dart';
+import '../features/shared/planning/application/planning_session.dart';
 import '../features/shared/tasks/data/firebase_task_repository.dart';
 import '../features/shared/tasks/domain/task_repository.dart';
 
@@ -30,25 +31,29 @@ TaskRepository composePersistentTaskRepository(Ref ref) {
     planningRepositoriesProvider,
   ); // invalidates on every session boundary
   final clients = ref.watch(firebaseClientsProvider);
+  final session = ref.watch(planningSessionProvider);
   return FirebaseTaskRepository(
     auth: clients.auth,
     firestore: clients.firestore,
     accounts: ref.watch(registrationRepositoryProvider)!,
+    sessionIsCurrent: () => session.active,
   );
 }
 
 PlanningRepositories composePlanningRepositories(Ref ref) {
   final clients = ref.watch(firebaseClientsProvider);
-  final session = ref.watch(registrationRepositoryProvider)!;
-  final subscription = session.sessionChanges.listen(
-    (_) => ref.invalidateSelf(),
-  );
-  ref.onDispose(subscription.cancel);
-  final owner = session.readyOwnerId;
-  if (owner == null || owner != clients.auth.currentUser?.uid) {
+  final session = ref.watch(planningSessionProvider);
+  final accounts = ref.watch(registrationRepositoryProvider)!;
+  final owner = session.ownerId;
+  if (owner != clients.auth.currentUser?.uid ||
+      owner != accounts.readyOwnerId) {
     throw const RepositoryFailure(FailureKind.unauthenticated);
   }
   return firestorePlanningRepositories(
-    OwnerDocumentStore(auth: clients.auth, firestore: clients.firestore),
+    OwnerDocumentStore(
+      auth: clients.auth,
+      firestore: clients.firestore,
+      sessionIsCurrent: () => session.active && accounts.readyOwnerId == owner,
+    ),
   );
 }
