@@ -43,6 +43,13 @@ void main() {
     expect(find.text('Your campus day'), findsOneWidget);
     await tapVisible(tester, find.text('Campus tasks'));
     expect(find.text('Campus tasks'), findsOneWidget);
+    // Workspace actions and device-feedback banners can push the lazy list
+    // below the initial viewport. Verify the task through normal scrolling.
+    await tester.scrollUntilVisible(
+      find.text('Review lecture notes'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Review lecture notes'), findsOneWidget);
     await tester.tap(find.text('Personal'));
     await tester.pumpAndSettle();

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../features/shared/focus/presentation/focus_lifecycle.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -117,7 +119,14 @@ class _TarteebAppState extends State<TarteebApp> {
             : (_navigation.preferences?.state.ready == true &&
                   _navigation.preferences!.state.settings.notificationsEnabled),
         timeZone: _navigation.preferences?.state.settings.timeZone ?? 'UTC',
-        child: child!,
+        child: FocusLifecycle(
+          owner:
+              widget.registrationRepository?.readyOwnerId ??
+              (_navigation.auth.isAuthenticated && widget.demoAccessEnabled
+                  ? 'demo'
+                  : null),
+          child: child!,
+        ),
       ),
     ),
     title: 'Tarteeb',

@@ -146,6 +146,13 @@ class ModeWorkspace extends StatelessWidget {
                   label: const Text('Calendar'),
                 ),
               ),
+              TextButton.icon(
+                onPressed: () => context.go(
+                  '/${mode.startsWith('personal') ? 'personal' : 'campus'}/focus',
+                ),
+                icon: const Icon(Icons.timer_outlined),
+                label: const Text('Focus timer'),
+              ),
             ],
           ),
         ),

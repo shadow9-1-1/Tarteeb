@@ -27,6 +27,9 @@ times and stable date-only deadlines; see [FR-S12 calendar and verification](doc
 Android/iOS device reminders can be saved, changed and removed from task details
 and calendar entries. Permission denial never blocks task creation; see
 [FR-S13 reminders and verification](docs/reminders.md).
+Both workspaces offer configurable focus and break timers with timestamp-based
+pause/resume and owner-scoped device restoration; see
+[FR-S14 focus timers and verification](docs/focus-timer.md).
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../core/state/app_clock.dart';
+import '../features/shared/focus/application/focus_timer_view_model.dart';
+import '../features/shared/focus/data/preferences_focus_timer_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
 import '../features/onboarding/data/firebase_default_mode_repository.dart';
 import '../features/shared/password_reset/application/password_reset_view_model.dart';
@@ -118,6 +121,14 @@ Widget createApp(
     if (firebase != null)
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),
     calendarRepositoryProvider.overrideWith(composeCalendarRepository),
+    focusTimerViewModelProvider.overrideWith((ref) {
+      final model = FocusTimerViewModel(
+        PreferencesFocusTimerRepository(namespace: config.environment.name),
+        clock: ref.watch(appClockProvider),
+      );
+      ref.onDispose(model.dispose);
+      return model;
+    }),
     reminderControllerProvider.overrideWith((ref) {
       final controller = ReminderController(
         PreferencesReminderRepository(namespace: config.environment.name),
