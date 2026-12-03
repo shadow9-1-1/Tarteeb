@@ -14,6 +14,7 @@ import '../features/shared/registration/data/firebase_registration_backend.dart'
 import '../features/shared/planning/application/planning_providers.dart';
 import 'planning_composition.dart';
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
+import '../features/shared/calendar/application/calendar_view_model.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_tokens.dart';
 import '../features/campus/application/campus_providers.dart';
@@ -113,6 +114,7 @@ Widget createApp(
     if (firebase != null) liveDashboardEnabledProvider.overrideWithValue(true),
     if (firebase != null)
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),
+    calendarRepositoryProvider.overrideWith(composeCalendarRepository),
     personalSourceProvider.overrideWithValue(
       () async => config.useDemoData && firebase == null
           ? samplePersonal

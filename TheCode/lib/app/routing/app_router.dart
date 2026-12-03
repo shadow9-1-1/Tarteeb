@@ -17,6 +17,7 @@ import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
 import '../../features/shared/settings/presentation/preferences_screen.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
+import '../../features/shared/calendar/presentation/calendar_screen.dart';
 import '../../features/shared/tasks/presentation/task_detail_screen.dart';
 import '../../features/shared/tasks/presentation/task_editor_screen.dart';
 import '../home_screen.dart';
@@ -357,6 +358,7 @@ GoRouter createAppRouter({
                   'courses',
                   'resources',
                   'tasks',
+                  'calendar',
                 ])
                   GoRoute(
                     name: 'campus-$section',
@@ -366,6 +368,8 @@ GoRouter createAppRouter({
                       mode: 'campus-$section',
                       child: section == 'tasks'
                           ? const CampusTasksScreen()
+                          : section == 'calendar'
+                          ? const CalendarScreen(mode: TaskMode.campus)
                           : CampusScreen(section: section),
                     ),
                     routes: section == 'courses'
@@ -404,6 +408,14 @@ GoRouter createAppRouter({
               name: AppRoutes.personal,
               path: AppRoutes.personalPath,
               routes: [
+                GoRoute(
+                  path: 'calendar',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-calendar',
+                    child: const CalendarScreen(mode: TaskMode.personal),
+                  ),
+                ),
                 GoRoute(
                   name: AppRoutes.personalTasks,
                   path: 'tasks',

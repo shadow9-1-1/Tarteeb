@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
+import '../features/shared/calendar/application/calendar_view_model.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +68,11 @@ class HomeScreen extends ConsumerWidget {
                   index == 0 ? TaskMode.campus : TaskMode.personal,
                 );
                 if (context.mounted && saved) {
+                  ref.invalidate(
+                    calendarRecordsProvider(
+                      index == 0 ? TaskMode.campus : TaskMode.personal,
+                    ),
+                  );
                   if (ref.read(liveDashboardEnabledProvider)) {
                     ref.invalidate(
                       dashboardRecordsProvider(
@@ -119,11 +125,28 @@ class ModeWorkspace extends StatelessWidget {
             AppSpacing.page,
             AppSpacing.md,
           ),
-          child: Text(
-            workspaceLabel,
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                workspaceLabel,
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Tooltip(
+                message: 'Calendar',
+                child: TextButton.icon(
+                  onPressed: () => context.go(
+                    '/${mode.startsWith('personal') ? 'personal' : 'campus'}/calendar',
+                  ),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: const Text('Calendar'),
+                ),
+              ),
+            ],
           ),
         ),
       ),

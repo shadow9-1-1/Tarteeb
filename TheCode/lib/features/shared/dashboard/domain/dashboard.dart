@@ -1,3 +1,5 @@
+import '../../planning/domain/planning_records.dart';
+
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../planning/domain/planning_document.dart';
@@ -6,50 +8,7 @@ import '../../tasks/domain/task_mode.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/domain/task_deadline.dart';
 
-class DashboardRecords {
-  DashboardRecords({
-    required this.ownerId,
-    required this.timeZone,
-    List<TaskDocument> tasks = const [],
-    List<CourseDocument> courses = const [],
-    List<MeetingDocument> meetings = const [],
-    List<HabitDocument> habits = const [],
-    List<FocusDocument> focus = const [],
-    List<CalendarDocument> calendar = const [],
-  }) : tasks = List.unmodifiable(tasks),
-       courses = List.unmodifiable(courses),
-       meetings = List.unmodifiable(meetings),
-       habits = List.unmodifiable(habits),
-       focus = List.unmodifiable(focus),
-       calendar = List.unmodifiable(calendar) {
-    final keys = <String>{};
-    for (final record in <PlanningDocument>[
-      ...tasks,
-      ...courses,
-      ...meetings,
-      ...habits,
-      ...focus,
-      ...calendar,
-    ]) {
-      if (record.metadata.ownerId != ownerId ||
-          !keys.add('${record.kind.name}/${record.metadata.id}')) {
-        throw const FormatException(
-          'Invalid dashboard ownership or duplicate record.',
-        );
-      }
-    }
-    if (!ProfilePreferences.validTimeZone(timeZone)) {
-      throw const FormatException('Invalid dashboard time zone.');
-    }
-  }
-  final String ownerId, timeZone;
-  final List<TaskDocument> tasks;
-  final List<CourseDocument> courses;
-  final List<MeetingDocument> meetings;
-  final List<HabitDocument> habits;
-  final List<FocusDocument> focus;
-  final List<CalendarDocument> calendar;
-}
+typedef DashboardRecords = PlanningRecords;
 
 enum ActivityKind { task, meeting, habit, calendar }
 

@@ -1,5 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/shared/calendar/data/planning_calendar_repository.dart';
+import '../features/shared/calendar/data/task_calendar_repository.dart';
+import '../features/shared/calendar/domain/calendar_repository.dart';
+import '../features/shared/tasks/application/task_providers.dart';
+
 import '../core/domain/repository_failure.dart';
 import '../core/firebase/firebase_clients.dart';
 import '../features/shared/planning/data/firestore_planning_repository.dart';
@@ -14,6 +19,11 @@ import '../features/shared/tasks/domain/task_repository.dart';
 
 DashboardRepository composeDashboardRepository(Ref ref) =>
     PlanningDashboardRepository(ref.watch(planningRepositoriesProvider));
+
+CalendarRepository composeCalendarRepository(Ref ref) =>
+    ref.watch(persistentTasksEnabledProvider)
+    ? PlanningCalendarRepository(ref.watch(planningRepositoriesProvider))
+    : TaskCalendarRepository(ref.watch(taskRepositoryProvider));
 
 TaskRepository composePersistentTaskRepository(Ref ref) {
   ref.watch(

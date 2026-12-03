@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+
+import '../domain/calendar.dart';
+
+String calendarPeriodLabel(BuildContext context, CalendarSelection selection) {
+  final l = MaterialLocalizations.of(context);
+  return switch (selection.view) {
+    CalendarView.day => l.formatFullDate(selection.date),
+    CalendarView.week =>
+      '${l.formatCompactDate(selection.start)} – ${l.formatCompactDate(selection.end.subtract(const Duration(days: 1)))}',
+    CalendarView.month => l.formatMonthYear(selection.date),
+  };
+}
+
+/// Complete, scrollable day groups also keep week/month usable at large text.
+class CalendarAgenda extends StatelessWidget {
+  const CalendarAgenda({required this.days, required this.timeZone, super.key});
+  final List<CalendarDay> days;
+  final String timeZone;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final day in days) ...[
+        const SizedBox(height: 16),
+        Semantics(
+          header: true,
+          child: Text(
+            MaterialLocalizations.of(context).formatFullDate(day.date),
+            key: ValueKey('calendar-day-${day.key}'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        if (day.entries.isEmpty) const Text('No events'),
+        for (final entry in day.entries)
+          CalendarEntryCard(entry: entry, timeZone: timeZone),
+      ],
+    ],
+  );
+}
+
+class CalendarEntryCard extends StatelessWidget {
+  const CalendarEntryCard({
+    required this.entry,
+    required this.timeZone,
+    super.key,
+  });
+  final CalendarEntry entry;
+  final String timeZone;
+  @override
+  Widget build(BuildContext context) {
+    final l = MaterialLocalizations.of(context);
+    String time(DateTime instant) {
+      final local = CalendarCalculator.local(instant, timeZone);
+      return '${l.formatMediumDate(local)}, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(entry.title, style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              entry.allDay
+                  ? 'All day · Task deadline'
+                  : entry.until == null
+                  ? time(entry.at!)
+                  : '${time(entry.at!)} – ${time(entry.until!)}',
+            ),
+            if (entry.detail.isNotEmpty && !entry.allDay) Text(entry.detail),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CalendarMonthView extends StatelessWidget {
+  const CalendarMonthView({required this.page, required this.onDay, super.key});
+  final CalendarPage page;
+  final ValueChanged<DateTime> onDay;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final expanded =
+          constraints.maxWidth >= 560 &&
+          MediaQuery.textScalerOf(context).scale(14) <= 24;
+      if (!expanded) {
+        return CalendarAgenda(days: page.days, timeZone: page.timeZone);
+      }
+      final offset = page.days.first.date.weekday - 1;
+      final cells = <CalendarDay?>[
+        ...List<CalendarDay?>.filled(offset, null),
+        ...page.days,
+      ];
+      while (cells.length % 7 != 0) {
+        cells.add(null);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.top,
+            border: TableBorder.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            children: [
+              TableRow(
+                children: [
+                  for (final day in [
+                    'Mon',
+                    'Tue',
+                    'Wed',
+                    'Thu',
+                    'Fri',
+                    'Sat',
+                    'Sun',
+                  ])
+                    Padding(padding: const EdgeInsets.all(8), child: Text(day)),
+                ],
+              ),
+              for (var row = 0; row < cells.length; row += 7)
+                TableRow(
+                  children: [
+                    for (final day in cells.sublist(row, row + 7))
+                      day == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  TextButton(
+                                    onPressed: () => onDay(day.date),
+                                    child: Text(
+                                      '${day.date.day}',
+                                      semanticsLabel:
+                                          'Open ${MaterialLocalizations.of(context).formatFullDate(day.date)}, ${day.entries.length} events',
+                                    ),
+                                  ),
+                                  for (final entry in day.entries)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: Text(entry.title),
+                                    ),
+                                ],
+                              ),
+                            ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Event details'),
+          CalendarAgenda(
+            days: page.days.where((day) => day.entries.isNotEmpty).toList(),
+            timeZone: page.timeZone,
+          ),
+        ],
+      );
+    },
+  );
+}

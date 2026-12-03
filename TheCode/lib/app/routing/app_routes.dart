@@ -70,7 +70,7 @@ abstract final class AppRoutes {
       return uri.path;
     }
     if (RegExp(
-          r'^/campus/(classes|deadlines|courses|resources|tasks|upcoming)$',
+          r'^/campus/(classes|deadlines|courses|resources|tasks|upcoming|calendar)$',
         ).hasMatch(uri.path) ||
         RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}$').hasMatch(uri.path)) {
       return uri.path;
@@ -82,6 +82,7 @@ abstract final class AppRoutes {
       personalTasksPath => personalTasksPath,
       personalPlannerPath => personalPlannerPath,
       '/personal/upcoming' => '/personal/upcoming',
+      '/personal/calendar' => '/personal/calendar',
       _ => null,
     };
   }
