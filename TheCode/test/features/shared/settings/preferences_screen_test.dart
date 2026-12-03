@@ -15,11 +15,16 @@ import 'package:tarteeb/features/shared/settings/application/account_settings_vi
 import 'package:tarteeb/features/shared/settings/domain/app_settings.dart';
 import 'package:tarteeb/features/shared/settings/presentation/preferences_screen.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
+import 'package:tarteeb/features/shared/calendar/application/calendar_view_model.dart';
+import 'package:tarteeb/features/shared/reminders/application/reminder_controller.dart';
+import 'package:tarteeb/features/shared/reminders/presentation/reminder_lifecycle.dart';
+import 'package:tarteeb/features/shared/settings/domain/profile_preferences.dart';
 
 import '../../../support/account_settings_repository.dart';
 import '../../../support/default_mode_repository.dart';
 import '../../../support/navigation.dart';
 import '../../../support/registration_backend.dart';
+import '../../../support/reminders.dart';
 
 void main() {
   late MemoryAccountSettingsRepository repository;
@@ -68,6 +73,158 @@ void main() {
     expect(repository.writes, 0);
   });
   testWidgets(
+    'saved notification preference cancels and restores alarms; denial does not block saving',
+    (tester) async {
+      await model.save(const PreferencesPatch(notificationsEnabled: true));
+      final intents = MemoryReminders();
+      final device = FakeNotifications();
+      final records = ReminderRecords();
+      final controller = ReminderController(
+        intents,
+        device,
+        clock: () => reminderNow,
+      );
+      addTearDown(controller.dispose);
+      await controller.configure(
+        owner: 'alice',
+        enabled: true,
+        timeZone: 'UTC',
+        sources: records,
+      );
+      await controller.save(reminderSource, leadMinutes: 5, minuteOfDay: 540);
+      expect(device.alarms, hasLength(1));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            reminderControllerProvider.overrideWithValue(controller),
+            calendarRepositoryProvider.overrideWithValue(records),
+          ],
+          child: MaterialApp(
+            home: StreamBuilder<AccountSettingsState>(
+              stream: model.changes,
+              builder: (context, _) => ReminderLifecycle(
+                owner: repository.ownerId,
+                enabled: model.state.settings.notificationsEnabled,
+                timeZone: model.state.settings.timeZone,
+                child: PreferencesScreen(
+                  model: model,
+                  onBack: () {},
+                  onSignOut: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Notifications'));
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(device.alarms, isEmpty);
+      expect(intents.items, hasLength(1));
+      await tapVisible(tester, find.text('Notifications'));
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(device.alarms, hasLength(1));
+      device.allowed = false;
+      await tapVisible(tester, find.text('Notifications'));
+      await tapVisible(tester, find.text('Save preferences'));
+      await tapVisible(tester, find.text('Notifications'));
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(model.state.settings.notificationsEnabled, isTrue);
+      expect(model.state.saved, isTrue);
+      expect(device.alarms, isEmpty);
+      expect(intents.items, hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  testWidgets(
+    'profile name errors are inline and accessible, with normalized save and reload',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(screen());
+      await edit(tester, 'Display name', '   ');
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(repository.writes, 0);
+      expect(
+        find.bySemanticsLabel('Display name: Enter a display name.'),
+        findsOneWidget,
+      );
+      await edit(tester, 'Display name', 'x' * 81);
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(find.text('Use 80 characters or fewer.'), findsOneWidget);
+      expect(repository.writes, 0);
+      await edit(tester, 'Display name', '  آية Smith  ');
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(model.state.settings.displayName, 'آية Smith');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(screen());
+      expect(
+        tester.widget<TextFormField>(input('Display name')).controller!.text,
+        'آية Smith',
+      );
+      semantics.dispose();
+    },
+  );
+  testWidgets(
+    'failed profile save retains draft and sign-out hides it immediately',
+    (tester) async {
+      await tester.pumpWidget(screen());
+      repository.failWrite = true;
+      await edit(tester, 'Display name', 'Unsaved Alice');
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(
+        tester.widget<TextFormField>(input('Display name')).controller!.text,
+        'Unsaved Alice',
+      );
+      expect(model.state.settings.displayName, 'Tarteeb user');
+      repository.failWrite = false;
+      await tapVisible(tester, find.text('Save preferences'));
+      expect(model.state.settings.displayName, 'Unsaved Alice');
+      repository.changeOwner(null);
+      await tester.pump();
+      expect(input('Display name'), findsNothing);
+      expect(find.text('Unsaved Alice'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Back and system back allow keeping or discarding unsaved changes',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      var left = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PreferencesScreen(
+            model: model,
+            onBack: () {
+              left++;
+            },
+            onSignOut: () {},
+          ),
+        ),
+      );
+      await edit(tester, 'Display name', 'Draft');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard unsaved changes?'), findsOneWidget);
+      await tapVisible(tester, find.text('Keep editing'));
+      expect(left, 0);
+      expect(
+        tester.widget<TextFormField>(input('Display name')).controller!.text,
+        'Draft',
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Discard changes'));
+      expect(left, 1);
+      expect(repository.writes, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'form saves theme, focus, notification and time zone with explicit confirmation',
     (tester) async {
       await tester.pumpWidget(screen());
@@ -105,7 +262,10 @@ void main() {
             .every((field) => !field.enabled),
         isTrue,
       );
-      expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
+      expect(
+        tester.widget<PopScope<Object?>>(find.byType(PopScope<Object?>)).canPop,
+        isFalse,
+      );
       repository.writeGate!.complete();
       await tester.pumpAndSettle();
       expect(find.textContaining('could not be confirmed'), findsOneWidget);

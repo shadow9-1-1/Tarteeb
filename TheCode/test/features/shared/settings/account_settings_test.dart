@@ -26,6 +26,83 @@ void main() {
     await model.restore();
   }
 
+  test('profile edits validate, normalize and restore together with account preferences', () async {
+    repository.profiles['alice'] = {
+      'displayName': 'Alice',
+      'defaultMode': 'personal',
+    };
+    repository.profiles['bob'] = {'displayName': 'Bob', 'theme': 'light'};
+    await ready();
+    for (final name in ['', ' \t\n ', 'x' * 81]) {
+      expect(await model.save(PreferencesPatch(displayName: name)), isFalse);
+    }
+    expect(repository.writes, 0);
+    expect(model.state.settings.displayName, 'Alice');
+    expect(
+      await model.save(
+        const PreferencesPatch(
+          displayName: '  آية Smith  ',
+          theme: ThemePreference.dark,
+          notificationsEnabled: true,
+        ),
+      ),
+      isTrue,
+    );
+    expect(model.state.settings.displayName, 'آية Smith');
+    expect(repository.profiles['alice']!['defaultMode'], 'personal');
+    await model.save(const PreferencesPatch(mode: TaskMode.campus));
+    final restored = AccountSettingsViewModel(repository);
+    addTearDown(restored.dispose);
+    await restored.restore();
+    expect(restored.state.settings.displayName, 'آية Smith');
+    expect(restored.state.settings.theme, ThemePreference.dark);
+    expect(restored.state.settings.notificationsEnabled, isTrue);
+    repository.changeOwner('bob');
+    await model.restore();
+    expect(model.state.settings.displayName, 'Bob');
+    expect(model.state.settings.theme, ThemePreference.light);
+    expect(model.state.settings.notificationsEnabled, isFalse);
+  });
+
+  test('late profile edits cannot leak into another owner and failure keeps confirmed name', () async {
+    repository.profiles['alice'] = {'displayName': 'Alice'};
+    await ready();
+    repository.failWrite = true;
+    expect(
+      await model.save(const PreferencesPatch(displayName: 'Draft')),
+      isFalse,
+    );
+    expect(model.state.settings.displayName, 'Alice');
+    repository.failWrite = false;
+    repository.writeGate = Completer<void>();
+    final pending = model.save(
+      const PreferencesPatch(displayName: 'Late name'),
+    );
+    repository.changeOwner('bob');
+    await model.restore();
+    repository.writeGate!.complete();
+    expect(await pending, isFalse);
+    expect(repository.profiles['alice']!['displayName'], 'Alice');
+    expect(model.state.settings.displayName, 'Tarteeb user');
+    expect(repository.profiles['bob'], isNull);
+  });
+
+  test(
+    'display name patch respects the schema limit and omits identity fields',
+    () {
+      expect(
+        PreferencesPatch(displayName: 'x' * 80).toFields()['displayName'],
+        'x' * 80,
+      );
+      expect(const PreferencesPatch(displayName: ' Alice ').toFields(), {
+        'displayName': 'Alice',
+      });
+      expect(const PreferencesPatch(theme: ThemePreference.system).toFields(), {
+        'theme': 'system',
+      });
+    },
+  );
+
   test('signed-out state never reads or writes and onboarding triggers restoration explicitly', () async {
     await model.restore();
     expect(repository.reads, 0);

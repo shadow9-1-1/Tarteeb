@@ -2,9 +2,10 @@ import '../../tasks/domain/task_mode.dart';
 
 enum ThemePreference { system, light, dark }
 
-/// Non-sensitive preferences. Authentication and timer/session records live elsewhere.
+/// Profile and presentation preferences. Credentials and timer records live elsewhere.
 class AppSettings {
   const AppSettings({
+    this.displayName = 'Tarteeb user',
     this.theme = ThemePreference.system,
     this.selectedMode = TaskMode.campus,
     this.focus = FocusSettings.defaults,
@@ -13,6 +14,7 @@ class AppSettings {
   });
 
   final ThemePreference theme;
+  final String displayName;
   final TaskMode selectedMode;
   final FocusSettings focus;
   final bool notificationsEnabled;

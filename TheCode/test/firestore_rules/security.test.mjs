@@ -84,6 +84,23 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+test('FR-S17 profile edits preserve owner identity and enforce name and preference validation', async () => {
+  const own = doc(db('alice'), 'users/alice');
+  const patch = { displayName: 'آية Smith', theme: 'dark', notificationsEnabled: true, updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(doc(db('bob'), 'users/alice'), patch));
+  await assertFails(updateDoc(doc(db(null), 'users/alice'), patch));
+  await assertSucceeds(updateDoc(own, patch));
+  const saved = (await getDoc(own)).data();
+  assert.equal(saved.displayName, 'آية Smith');
+  assert.equal(saved.ownerId, 'alice');
+  for (const invalid of [{ displayName: '' }, { displayName: '   ' }, { displayName: 'x'.repeat(81) },
+    { ownerId: 'bob' }, { notificationsEnabled: 'true' }, { theme: 'custom' }]) {
+    await assertFails(updateDoc(own, { ...invalid, updatedAt: serverTimestamp() }));
+  }
+  await assertSucceeds(updateDoc(own, { displayName: 'x'.repeat(80), theme: 'system', notificationsEnabled: false, updatedAt: serverTimestamp() }));
+  assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().displayName, dataFor('users', 'bob').displayName);
+});
+
 test('restored preferences are owner-only and enforce modes, enums and focus ranges', async () => {
   const own = doc(db('alice'), 'users/alice');
   const focus = { sessionMinutes: 45, shortBreakMinutes: 7, longBreakMinutes: 20,

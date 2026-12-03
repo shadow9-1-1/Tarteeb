@@ -30,6 +30,9 @@ and calendar entries. Permission denial never blocks task creation; see
 Both workspaces offer configurable focus and break timers with timestamp-based
 pause/resume and owner-scoped device restoration; see
 [FR-S14 focus timers and verification](docs/focus-timer.md).
+Signed-in users can edit their profile name and time zone, choose a theme, and
+manage notification preferences from either workspace; see
+[FR-S17 profile management and verification](docs/profile-management.md).
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

@@ -74,7 +74,7 @@ class FirebaseAccountSettingsRepository implements AccountSettingsRepository {
           _check(owner);
           final profile = DocumentCodecs.users.fromSnapshot(snapshot, null);
           final fields = {...profile.fields, ...changes};
-          // Fill only missing legacy preferences; preserve identity and other data.
+          // Fill only missing legacy preferences; patch only explicitly edited fields.
           final repairs = <String, Object?>{
             for (final key in [
               'defaultMode',

@@ -5,6 +5,13 @@ import '../../tasks/domain/task_mode.dart';
 import 'app_settings.dart';
 
 abstract final class ProfilePreferences {
+  static String? displayNameError(String? value) {
+    final name = (value ?? '').trim();
+    if (name.isEmpty) return 'Enter a display name.';
+    if (name.length > 80) return 'Use 80 characters or fewer.';
+    return null;
+  }
+
   static bool _zonesLoaded = false;
   static bool validTimeZone(String value) {
     if (!_zonesLoaded) {
@@ -49,6 +56,7 @@ abstract final class ProfilePreferences {
   }
 
   static AppSettings fromFields(Map<String, Object?> fields) => AppSettings(
+    displayName: fields['displayName'] as String? ?? 'Tarteeb user',
     theme: ThemePreference.values.byName(
       fields['theme'] as String? ?? 'system',
     ),
@@ -68,6 +76,7 @@ abstract final class ProfilePreferences {
 /// A patch never carries an owner, default-onboarding choice or credential.
 class PreferencesPatch {
   const PreferencesPatch({
+    this.displayName,
     this.theme,
     this.mode,
     this.focus,
@@ -75,18 +84,24 @@ class PreferencesPatch {
     this.timeZone,
   });
   final ThemePreference? theme;
+  final String? displayName;
   final TaskMode? mode;
   final FocusSettings? focus;
   final bool? notificationsEnabled;
   final String? timeZone;
 
   Map<String, Object?> toFields() {
+    if (displayName != null) {
+      final error = ProfilePreferences.displayNameError(displayName);
+      if (error != null) throw FormatException(error);
+    }
     if (timeZone != null && !ProfilePreferences.validTimeZone(timeZone!)) {
       throw const FormatException(
         'Enter a valid IANA time zone, such as Africa/Cairo.',
       );
     }
     return {
+      'displayName': ?displayName?.trim(),
       'theme': ?theme?.name,
       'lastMode': ?mode?.name,
       if (focus != null)

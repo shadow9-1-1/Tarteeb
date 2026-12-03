@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../application/account_settings_view_model.dart';
 import '../domain/app_settings.dart';
 import '../domain/profile_preferences.dart';
+import 'profile_name_field.dart';
 
 class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({
@@ -24,15 +25,17 @@ class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   final _form = GlobalKey<FormState>();
   late final List<TextEditingController> _numbers;
-  late final TextEditingController _zone;
+  late final TextEditingController _zone, _name;
   late ThemePreference _theme;
   late bool _notifications, _breaks, _sessions, _sound;
   bool _edited = false;
   bool _savedHere = false;
+  bool _leaving = false;
   @override
   void initState() {
     super.initState();
     final settings = widget.model.state.settings;
+    _name = TextEditingController(text: settings.displayName);
     _theme = settings.theme;
     _notifications = settings.notificationsEnabled;
     _zone = TextEditingController(text: settings.timeZone);
@@ -49,7 +52,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
   @override
   void dispose() {
-    for (final controller in [..._numbers, _zone]) {
+    for (final controller in [..._numbers, _zone, _name]) {
       controller.dispose();
     }
     super.dispose();
@@ -59,11 +62,45 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _edited = true;
     change();
   });
+  Future<void> _leave() async {
+    if (_leaving || widget.model.state.saving) return;
+    _leaving = true;
+    final owner = widget.model.repository.ownerId;
+    final discard =
+        !_edited ||
+        await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                scrollable: true,
+                title: const Text('Discard unsaved changes?'),
+                content: const Text(
+                  'Your saved profile and preferences will stay as they were.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Keep editing'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Discard changes'),
+                  ),
+                ],
+              ),
+            ) ==
+            true;
+    _leaving = false;
+    if (mounted && discard && owner == widget.model.repository.ownerId) {
+      widget.onBack();
+    }
+  }
+
   Future<void> _save() async {
     if (widget.model.state.saving || !_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     final saved = await widget.model.save(
       PreferencesPatch(
+        displayName: _name.text,
         theme: _theme,
         notificationsEnabled: _notifications,
         timeZone: _zone.text.trim(),
@@ -80,6 +117,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
     if (mounted && saved) {
       setState(() {
+        _name.text = widget.model.state.settings.displayName;
         _edited = false;
         _savedHere = true;
       });
@@ -92,15 +130,24 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     initialData: widget.model.state,
     builder: (context, _) {
       final state = widget.model.state;
-      return PopScope(
-        canPop: !state.saving,
+      if (!state.ready) {
+        return PreferencesRestoreScreen(
+          model: widget.model,
+          onSignOut: widget.onSignOut,
+        );
+      }
+      return PopScope<Object?>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _leave();
+        },
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Preferences'),
             leading: IconButton(
               tooltip: 'Back',
               icon: const Icon(Icons.arrow_back),
-              onPressed: state.saving ? null : widget.onBack,
+              onPressed: state.saving ? null : _leave,
             ),
             actions: [
               IconButton(
@@ -121,6 +168,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   children: [
                     const Text(
                       'Saved to your private profile and restored when you return.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    ProfileNameField(
+                      controller: _name,
+                      enabled: !state.saving,
+                      onChanged: (_) => _edit(() {}),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     DropdownButtonFormField<ThemePreference>(

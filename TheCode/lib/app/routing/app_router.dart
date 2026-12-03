@@ -108,6 +108,7 @@ GoRouter createAppRouter({
       redirect: (context, state) =>
           navigation.preferences == null ? navigation.lastLocation : null,
       builder: (context, state) => PreferencesScreen(
+        key: ValueKey(navigation.preferences!.repository.ownerId),
         model: navigation.preferences!,
         onBack: () => context.go(navigation.lastLocation),
         onSignOut: navigation.signOut,
