@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../core/widgets/app_loader.dart';
-import '../../../../core/widgets/repository_error.dart';
+import '../../../../core/widgets/repository_state_view.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../tasks/presentation/task_navigation.dart';
 import '../application/calendar_view_model.dart';
@@ -71,21 +70,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                   label: const Text('Refresh calendar'),
                 ),
               ),
-              ref
-                  .watch(calendarPageProvider(widget.mode))
-                  .when(
-                    skipLoadingOnRefresh: false,
-                    skipLoadingOnReload: false,
-                    loading: () => const AppLoader(label: 'Loading calendar'),
-                    error: (error, _) => RepositoryError(
-                      error: error,
-                      fallback:
-                          'Calendar could not be loaded. Please try again.',
-                      retryLabel: 'Retry calendar',
-                      onRetry: _refresh,
-                    ),
-                    data: (page) => _content(context, page),
-                  ),
+              RepositoryStateView(
+                state: ref.watch(calendarPageProvider(widget.mode)),
+                loadingLabel: 'Loading calendar',
+                errorMessage: 'Calendar could not be loaded. Please try again.',
+                retryLabel: 'Retry calendar',
+                onRetry: _refresh,
+                builder: (page) => _content(context, page),
+              ),
             ],
           ),
         ),

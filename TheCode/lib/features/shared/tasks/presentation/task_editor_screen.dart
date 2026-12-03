@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_interval_fields.dart';
 import '../../../../core/domain/field_validation.dart';
 import '../application/task_editor_view_model.dart';
 import '../application/task_actions.dart';
+import '../application/task_feedback_view_model.dart';
 import '../application/task_providers.dart';
 import '../domain/task.dart';
 import '../domain/task_mode.dart';
@@ -185,6 +186,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
 
   Future<void> _save() async {
     if (_saving) return;
+    ref.read(taskFeedbackProvider(widget.mode).notifier).clear();
     _submitted = true;
     final validation = _validation;
     if (!_form.currentState!.validate()) {
@@ -209,6 +211,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       await Scrollable.ensureVisible(invalidKey.currentContext!);
       return;
     }
+    // Re-enabling fields after a failed write must not reopen the keyboard and
+    // scroll away from the inline error and retry action.
+    FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
       _error = null;
@@ -238,21 +243,14 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
         _allowExit = true;
         _saving = false;
       });
-      final messenger = ScaffoldMessenger.of(context);
+      ref
+          .read(taskFeedbackProvider(widget.mode).notifier)
+          .show(widget.original == null ? 'Task created.' : 'Task updated.');
       context.go(
         widget.original == null
             ? TaskNavigation.list(widget.mode)
             : TaskNavigation.detail(widget.mode, task.id),
       );
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              widget.original == null ? 'Task created.' : 'Task updated.',
-            ),
-          ),
-        );
     } catch (error) {
       if (mounted) {
         setState(() {

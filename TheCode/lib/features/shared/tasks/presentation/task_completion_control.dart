@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/repository_error.dart';
 import '../application/task_status_view_model.dart';
+import '../application/task_feedback_view_model.dart';
 import '../domain/task.dart';
 
 Future<void> changeTaskStatus(
@@ -14,21 +15,18 @@ Future<void> changeTaskStatus(
   Task task,
   TaskStatus status,
 ) async {
+  ref.read(taskFeedbackProvider(task.mode).notifier).clear();
   final saved = await ref
       .read(taskStatusViewModelProvider((task.mode, task.id)).notifier)
       .setStatus(task, status);
   if (saved == null || !context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          status == TaskStatus.toDo && task.isCompleted
-              ? 'Task reopened.'
-              : 'Task marked ${status.label.toLowerCase()}.',
-        ),
-      ),
-    );
+  ref
+      .read(taskFeedbackProvider(task.mode).notifier)
+      .show(
+        status == TaskStatus.toDo && task.isCompleted
+            ? 'Task reopened.'
+            : 'Task marked ${status.label.toLowerCase()}.',
+      );
 }
 
 /// Explicit complete/reopen commands. Reopening returns to pending (To do).

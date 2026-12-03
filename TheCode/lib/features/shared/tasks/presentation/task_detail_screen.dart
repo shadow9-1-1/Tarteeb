@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/repository_error.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../application/task_actions.dart';
+import '../application/task_feedback_view_model.dart';
 import '../application/task_providers.dart';
 import '../application/task_status_view_model.dart';
 import '../domain/task.dart';
@@ -54,6 +55,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
     _confirming = false;
     if (!confirmed || !mounted) return;
+    ref.read(taskFeedbackProvider(task.mode).notifier).clear();
     setState(() {
       _saving = true;
       _deleting = true;
@@ -62,11 +64,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     try {
       await ref.read(taskActionsProvider).delete(task);
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
+      ref.read(taskFeedbackProvider(task.mode).notifier).show('Task deleted.');
       context.go(TaskNavigation.list(task.mode));
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Task deleted.')));
     } catch (error) {
       if (mounted) {
         setState(

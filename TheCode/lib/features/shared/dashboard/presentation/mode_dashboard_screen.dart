@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../core/widgets/app_loader.dart';
-import '../../../../core/widgets/repository_error.dart';
+import '../../../../core/widgets/repository_state_view.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../tasks/presentation/task_navigation.dart';
 import '../application/dashboard_view_model.dart';
@@ -102,21 +101,15 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                   ],
                 ),
                 const SizedBox(height: 20),
-                ref
-                    .watch(dashboardViewModelProvider(mode))
-                    .when(
-                      skipLoadingOnRefresh: false,
-                      skipLoadingOnReload: false,
-                      loading: () =>
-                          const AppLoader(label: 'Loading your dashboard'),
-                      error: (error, _) => RepositoryError(
-                        error: error,
-                        fallback:
-                            'Your dashboard could not be loaded. Please retry.',
-                        onRetry: _refresh,
-                      ),
-                      data: (data) => _content(context, data),
-                    ),
+                RepositoryStateView(
+                  state: ref.watch(dashboardViewModelProvider(mode)),
+                  loadingLabel: 'Loading your dashboard',
+                  errorMessage:
+                      'Your dashboard could not be loaded. Please retry.',
+                  retryLabel: 'Retry',
+                  onRetry: _refresh,
+                  builder: (data) => _content(context, data),
+                ),
               ],
             ),
           ),

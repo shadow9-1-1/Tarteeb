@@ -4,8 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_empty_state.dart';
-import '../../../../core/widgets/repository_error.dart';
-import '../../../../core/widgets/app_loader.dart';
+import '../../../../core/widgets/repository_state_view.dart';
 import '../application/task_providers.dart';
 import '../domain/task_mode.dart';
 import 'task_navigation.dart';
@@ -24,37 +23,17 @@ class TaskList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final tasks = ref.watch(tasksProvider(mode));
-    return tasks.when(
-      skipLoadingOnRefresh: false,
-      loading: () => const SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(child: AppLoader(label: 'Loading tasks')),
+    return RepositoryStateView(
+      state: tasks,
+      sliver: true,
+      loadingLabel: 'Loading tasks',
+      errorMessage: 'Tasks could not be loaded. Please try again.',
+      onRetry: () => ref.invalidate(tasksProvider(mode)),
+      isEmpty: (items) => items.isEmpty,
+      empty: const AppEmptyState(
+        message: 'No tasks yet. Your plans will appear here.',
       ),
-      error: (error, stackTrace) => SliverFillRemaining(
-        hasScrollBody: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Center(
-            child: RepositoryError(
-              error: error,
-              fallback: 'Tasks could not be loaded. Please try again.',
-              retryLabel: 'Retry',
-              onRetry: () => ref.invalidate(tasksProvider(mode)),
-            ),
-          ),
-        ),
-      ),
-      data: (items) {
-        if (items.isEmpty) {
-          return const SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: AppEmptyState(
-                message: 'No tasks yet. Your plans will appear here.',
-              ),
-            ),
-          );
-        }
+      builder: (items) {
         return SliverPadding(
           padding: const EdgeInsets.all(AppSpacing.page),
           sliver: SliverList.separated(

@@ -42,10 +42,13 @@ class AppEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge,
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
           ),
           if (actionLabel != null) ...[
             const SizedBox(height: AppSpacing.md),

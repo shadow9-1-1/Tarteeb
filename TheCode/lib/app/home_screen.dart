@@ -11,6 +11,7 @@ import '../core/widgets/app_error_banner.dart';
 import 'routing/navigation_controller.dart';
 import 'routing/app_routes.dart';
 import '../features/shared/tasks/domain/task_mode.dart';
+import '../features/shared/tasks/presentation/task_feedback_banner.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
 class HomeScreen extends ConsumerWidget {
@@ -154,6 +155,16 @@ class ModeWorkspace extends StatelessWidget {
                 label: const Text('Focus timer'),
               ),
             ],
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: TaskFeedbackBanner(
+            mode: mode.startsWith('personal')
+                ? TaskMode.personal
+                : TaskMode.campus,
           ),
         ),
       ),
