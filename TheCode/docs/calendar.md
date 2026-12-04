@@ -104,6 +104,9 @@ not changed in Firestore, and checks stale-session and cross-owner rejection.
 
 ## Manual verification scenario
 
+Both calendars also expose the independent [FR-I05 public holiday lookup](public-holidays.md).
+Its loading and fallback states never gate calendar records or task creation.
+
 1. Sign in as A. Create a Campus task with a date-only deadline and a Personal
    task on the same date. Open Calendar from Campus and choose Go to date.
    Confirm only the Campus task appears in Day, Week and Month on that date.

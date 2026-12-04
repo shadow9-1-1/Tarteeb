@@ -24,6 +24,9 @@ Complete/reopen controls persist status and refresh dashboard counts; overdue
 labels are derived. See [FR-S11 completion and verification](docs/task-completion.md).
 Both workspaces provide daily, weekly and monthly calendars with account-local
 times and stable date-only deadlines; see [FR-S12 calendar and verification](docs/calendar.md).
+Both calendars provide a country/year public holiday lookup with independent
+loading, saved-date fallback and retry; see
+[FR-I05 public holidays and verification](docs/public-holidays.md).
 Android/iOS device reminders can be saved, changed and removed from task details
 and calendar entries. Permission denial never blocks task creation; see
 [FR-S13 reminders and verification](docs/reminders.md).

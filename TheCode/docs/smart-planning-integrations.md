@@ -64,6 +64,13 @@ outside semester acceptance unless explicitly rescheduled.
 
 ## Integration paths and remaining work
 
+Implementation update (2026-12-04): FR-I05 now has a shared Nager.Date v4 HTTPS
+adapter, validated country/year lookup in both calendars, session cache fallback,
+and focused service/widget/task-flow tests. See [public holiday implementation,
+live smoke evidence and manual scenario](public-holidays.md). The inventory and
+coordination tables below describe the historical baseline; issue/PR acceptance
+and device demo sign-off remain separate.
+
 Inspected baseline: [dfe533d](https://github.com/shadow9-1-1/Tarteeb/commit/dfe533d0cddff4925009fd07d9f188f5a0fa0012).
 Source inventory found no holiday REST adapter, scheduling/ranking service,
 suggestion workflow, Google Calendar sync or AI planning integration. Existing

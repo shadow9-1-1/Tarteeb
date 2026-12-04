@@ -13,6 +13,8 @@ import '../features/personal/data/in_memory_habit_completion_repository.dart';
 
 import '../core/firebase/firebase_clients.dart';
 import '../core/state/app_clock.dart';
+import '../features/shared/holidays/application/holiday_providers.dart';
+import '../features/shared/holidays/data/nager_holiday_service.dart';
 import '../features/shared/focus/application/focus_timer_view_model.dart';
 import '../features/shared/focus/data/preferences_focus_timer_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
@@ -82,6 +84,9 @@ Widget createApp(
   DateTime Function()? dashboardClock,
 }) => ProviderScope(
   overrides: [
+    holidayServiceProvider.overrideWith(
+      (ref) => NagerHolidayService(clock: ref.watch(appClockProvider)),
+    ),
     if (firebase == null)
       personalHabitRepositoryProvider.overrideWith(
         (ref) => InMemoryHabitRepository('demo'),

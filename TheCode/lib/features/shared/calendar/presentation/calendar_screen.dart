@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/repository_state_view.dart';
 import '../../tasks/domain/task_mode.dart';
+import '../../holidays/presentation/public_holidays_panel.dart';
 import '../../tasks/presentation/task_navigation.dart';
 import '../application/calendar_view_model.dart';
 import '../domain/calendar.dart';
@@ -70,6 +71,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                   label: const Text('Refresh calendar'),
                 ),
               ),
+              PublicHolidaysPanel(mode: widget.mode),
               RepositoryStateView(
                 state: ref.watch(calendarPageProvider(widget.mode)),
                 loadingLabel: 'Loading calendar',
