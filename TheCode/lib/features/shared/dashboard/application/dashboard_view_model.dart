@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/domain/repository_failure.dart';
 import '../../../../core/state/app_clock.dart';
 
 import '../../../../core/state/repository_async.dart';
@@ -18,9 +19,14 @@ final dashboardNowProvider = appNowProvider;
 final dashboardRecordsProvider = FutureProvider.autoDispose
     .family<DashboardRecords, TaskMode>((ref, mode) {
       ref.watch(planningRevisionProvider(mode));
-      return loadRepository(
-        () => ref.watch(dashboardRepositoryProvider).read(mode),
-      );
+      return loadRepository(() async {
+        final repository = ref.watch(dashboardRepositoryProvider);
+        final records = await repository.read(mode);
+        if (records.ownerId != repository.ownerId) {
+          throw const RepositoryFailure(FailureKind.forbidden);
+        }
+        return records;
+      });
     }, retry: manualRepositoryRetry);
 final dashboardViewModelProvider = FutureProvider.autoDispose
     .family<ModeDashboard, TaskMode>((ref, mode) async {

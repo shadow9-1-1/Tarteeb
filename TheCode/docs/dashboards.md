@@ -4,6 +4,11 @@ Firebase-enabled builds read the signed-in owner's saved planning records for
 Campus or Personal. Firebase-disabled development keeps the fictional Phase 1
 demo. No schema migration or security-rule change is required.
 
+Personal home now uses the [FR-P01 daily dashboard](personal-daily-dashboard.md).
+Its full-day lists retain elapsed events, completed daily tasks and untimed habit
+actions. The seven-day upcoming rules below still apply to Campus and the
+Personal upcoming/planner views.
+
 ## Behavior
 
 - Both modes show open, completed, due-today and overdue task counts. Archived
