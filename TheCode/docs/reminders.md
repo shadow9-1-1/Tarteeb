@@ -73,6 +73,10 @@ No notification permission is requested during onboarding or task creation.
 
 ## Automated verification
 
+For the granted/denied native runner, lifecycle acceptance checks and the
+version-by-version manual checklist, see the
+[Android notification device matrix](notification-device-matrix.md).
+
 Verified on 2026-12-03: the 325-test full unit/widget run passed. After the final
 short-viewport error-banner adjustment, all 15 focused reminder tests passed.
 The final Android native alarm integration passed, static analysis reported no

@@ -246,6 +246,91 @@ void main() {
       expect(device.calls.where((c) => c.startsWith('schedule')), isEmpty);
     },
   );
+  test(
+    'past and exactly-now reminders do not persist or request permission',
+    () async {
+      for (final due in [
+        reminderNow,
+        reminderNow.subtract(const Duration(minutes: 1)),
+      ]) {
+        records.due = due;
+        expect(await save(0), isFalse);
+        expect(controller.state.inputError, isTrue);
+        expect(
+          controller.state.message,
+          'Choose a reminder time in the future.',
+        );
+        expect(await repository.read('alice'), isEmpty);
+        expect(device.requests, 0);
+        expect(device.alarms, isEmpty);
+      }
+    },
+  );
+  test('expiry at the exact fire time cancels the alarm and retains editable intent', () async {
+    var now = reminderNow;
+    controller.dispose();
+    controller = ReminderController(repository, device, clock: () => now);
+    await controller.configure(
+      owner: 'alice',
+      enabled: true,
+      timeZone: 'UTC',
+      sources: records,
+    );
+    await save();
+    final id = device.alarms.keys.single;
+    now = device.alarms[id]!.$1;
+    await controller.refresh();
+    expect(device.alarms, isEmpty);
+    expect(
+      controller.state.delivery[reminderSource.key],
+      ReminderDelivery.expired,
+    );
+    expect((await repository.read('alice')).single.alarmId, id);
+    device.calls.clear();
+    await controller.refresh();
+    expect(device.calls.where((call) => call.startsWith('schedule:')), isEmpty);
+    records.due = now.add(const Duration(hours: 2));
+    await controller.sourceChanged(TaskMode.campus);
+    expect(device.alarms.keys, [id]);
+    expect(
+      controller.state.delivery[reminderSource.key],
+      ReminderDelivery.scheduled,
+    );
+  });
+  test('grant after a denied timezone edit uses the current zone; absolute times do not shift', () async {
+    records.date = '2026-12-04';
+    device.allowed = false;
+    await save(0);
+    final id = (await repository.read('alice')).single.alarmId;
+    await controller.configure(
+      owner: 'alice',
+      enabled: true,
+      timeZone: 'Africa/Cairo',
+      sources: records,
+    );
+    expect(device.alarms, isEmpty);
+    expect(
+      controller.state.delivery[reminderSource.key],
+      ReminderDelivery.denied,
+    );
+    final requests = device.requests;
+    device.allowed = true;
+    await controller.refresh();
+    expect(device.alarms[id]!.$1, DateTime.utc(2026, 12, 4, 7));
+    expect(device.requests, requests);
+    records.date = null;
+    records.due = reminderNow.add(const Duration(days: 1));
+    await controller.sourceChanged(TaskMode.campus);
+    final instant = device.alarms[id]!.$1;
+    await controller.configure(
+      owner: 'alice',
+      enabled: true,
+      timeZone: 'America/New_York',
+      sources: records,
+    );
+    expect(device.alarms[id]!.$1, instant);
+    expect(instant, records.due);
+  });
   test('permission revocation and failed account-switch cancellation recover without old-owner alarms', () async {
     await save();
     device.allowed = false;

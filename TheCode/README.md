@@ -150,6 +150,10 @@ npm test --prefix test/firestore_rules
 
 See [Firestore access policy, prerequisites and emulator verification](docs/firestore-security.md).
 
+For local notification permission, scheduling edits/removal, past reminders and
+timezone checks, use the [Android notification test runner and manual device
+matrix](docs/notification-device-matrix.md).
+
 Run the [critical Android end-to-end flow](docs/critical-flow-e2e.md) for signup,
 mode selection, task creation/editing/completion, Campus/Personal isolation,
 process-restart persistence, login and logout from a clean Firebase emulator state:
