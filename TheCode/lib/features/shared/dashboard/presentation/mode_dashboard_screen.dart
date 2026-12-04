@@ -15,10 +15,12 @@ class ModeDashboardScreen extends ConsumerStatefulWidget {
     required this.mode,
     this.section,
     this.courseId,
+    this.courseManagement,
     super.key,
   });
   final TaskMode mode;
   final String? section, courseId;
+  final Widget? courseManagement;
   @override
   ConsumerState<ModeDashboardScreen> createState() =>
       _ModeDashboardScreenState();
@@ -101,6 +103,10 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                   ],
                 ),
                 const SizedBox(height: 20),
+                if (widget.courseManagement != null) ...[
+                  widget.courseManagement!,
+                  const SizedBox(height: 12),
+                ],
                 RepositoryStateView(
                   state: ref.watch(dashboardViewModelProvider(mode)),
                   loadingLabel: 'Loading your dashboard',
@@ -183,7 +189,7 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
           if (courses.isEmpty)
             AppEmptyState(
               title: section == 'course'
-                  ? 'Course not found'
+                  ? 'No active course'
                   : 'No courses yet',
               message: 'Your saved active courses appear here.',
             ),
@@ -200,6 +206,15 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Icon(
+                        Icons.school_outlined,
+                        color: Color(
+                          int.parse(
+                            'FF${course.color.substring(1)}',
+                            radix: 16,
+                          ),
+                        ),
+                      ),
                       Text(
                         '${course.code} · ${course.title}',
                         style: Theme.of(context).textTheme.titleMedium,
@@ -209,6 +224,8 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                           course.term,
                           course.instructor,
                           course.room,
+                          if (course.credits != null)
+                            '${course.credits} credits',
                         ].where((s) => s.isNotEmpty).join(' · '),
                       ),
                     ],

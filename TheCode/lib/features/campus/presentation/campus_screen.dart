@@ -12,6 +12,7 @@ import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../application/campus_providers.dart';
 import '../domain/campus_data.dart';
+import 'course_management.dart';
 
 /// Every section scrolls with the workspace, including at large text sizes.
 class CampusScreen extends ConsumerWidget {
@@ -25,6 +26,9 @@ class CampusScreen extends ConsumerWidget {
           mode: TaskMode.campus,
           section: section,
           courseId: courseId,
+          courseManagement: section == 'courses' || section == 'course'
+              ? CourseManagement(courseId: courseId)
+              : null,
         )
       : SliverToBoxAdapter(
           child: Center(

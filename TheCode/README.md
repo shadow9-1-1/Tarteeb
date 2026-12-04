@@ -183,6 +183,10 @@ for public config generation, Android debug/release builds and local emulators.
 Firebase task screens and dashboards use owner-scoped Firestore persistence. Keep SDK types
 in infrastructure/data adapters.
 
+Campus course creation, editing and archiving are documented in
+[course management](docs/course-management.md), including validation, linked-record
+preservation and the manual verification scenario.
+
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document
 models, strict converters and an authenticated owner-bound store. The accompanying
 owner/schema rules are tested locally; live projects retain the earlier deny-all
