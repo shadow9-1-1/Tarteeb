@@ -14,11 +14,21 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) async => throw UnsupportedError('This test double only supports reads.');
 
   @override
-  Future<Task> updateTask(Task task) async =>
-      throw UnsupportedError('This test double only supports reads.');
+  Future<Task> updateTask(
+    Task task, {
+    TaskChecklist? expectedChecklist,
+  }) async => throw UnsupportedError('This test double only supports reads.');
+
+  @override
+  Future<Task> setChecklistItem({
+    required String id,
+    required String itemId,
+    required bool completed,
+  }) async => throw UnsupportedError('This test double only supports reads.');
 
   @override
   Future<Task> setTaskStatus({

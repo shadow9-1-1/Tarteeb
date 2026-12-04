@@ -38,6 +38,7 @@ class FeedbackScenarioTasks extends InMemoryTaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) async {
     writes++;
     if (failWrite) throw const RepositoryFailure(FailureKind.network);
@@ -50,6 +51,7 @@ class FeedbackScenarioTasks extends InMemoryTaskRepository {
       dueDate: dueDate,
       startsAt: startsAt,
       endsAt: endsAt,
+      checklist: checklist,
     );
   }
 }

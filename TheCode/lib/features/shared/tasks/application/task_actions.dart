@@ -44,9 +44,13 @@ class TaskActions {
     DateTime? startsAt,
     DateTime? endsAt,
     bool intervalChanged = false,
+    TaskChecklist? checklist,
   }) async {
     if (original != null && original.mode != mode) {
       throw ArgumentError('A task cannot move between modes.');
+    }
+    if (mode != TaskMode.personal && (checklist?.items.isNotEmpty ?? false)) {
+      throw ArgumentError('Checklists belong to Personal tasks.');
     }
     final start = original != null && !intervalChanged
         ? original.startsAt
@@ -68,6 +72,7 @@ class TaskActions {
             dueDate: dueDate,
             startsAt: start,
             endsAt: end,
+            checklist: checklist ?? const TaskChecklist.empty(),
           )
         : await _repository.updateTask(
             original.copyWith(
@@ -81,7 +86,13 @@ class TaskActions {
               startsAt: start,
               endsAt: end,
               clearInterval: intervalChanged && start == null && end == null,
+              checklist: checklist,
             ),
+            expectedChecklist:
+                checklist != null &&
+                    !original.checklist.sameItems(checklist.items)
+                ? original.checklist
+                : null,
           );
     await onReminderChange?.call(mode);
     _onChanged(mode);
@@ -96,6 +107,23 @@ class TaskActions {
     );
     await onReminderChange?.call(task.mode);
     _onChanged(task.mode);
+    return updated;
+  }
+
+  Future<Task> setChecklistItem(
+    Task task,
+    String itemId,
+    bool completed,
+  ) async {
+    if (task.mode != TaskMode.personal) {
+      throw ArgumentError('Personal tasks only.');
+    }
+    final updated = await _repository.setChecklistItem(
+      id: task.id,
+      itemId: itemId,
+      completed: completed,
+    );
+    _onChanged(TaskMode.personal);
     return updated;
   }
 

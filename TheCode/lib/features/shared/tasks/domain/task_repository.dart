@@ -16,10 +16,18 @@ abstract interface class TaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   });
 
   /// Reject missing tasks and IDs belonging to another mode.
-  Future<Task> updateTask(Task task);
+  Future<Task> updateTask(Task task, {TaskChecklist? expectedChecklist});
+
+  /// Personal-only, idempotent item update against the latest saved checklist.
+  Future<Task> setChecklistItem({
+    required String id,
+    required String itemId,
+    required bool completed,
+  });
 
   /// Sets an explicit status on the latest owner/mode-scoped record. Retries are
   /// idempotent and must not overwrite other fields from a stale UI snapshot.

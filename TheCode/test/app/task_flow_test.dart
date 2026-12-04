@@ -71,6 +71,7 @@ class FailingWrites extends InMemoryTaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) async {
     creates++;
     await pending?.future;
@@ -84,13 +85,14 @@ class FailingWrites extends InMemoryTaskRepository {
       dueDate: dueDate,
       startsAt: startsAt,
       endsAt: endsAt,
+      checklist: checklist,
     );
   }
 
   @override
-  Future<Task> updateTask(Task task) async {
+  Future<Task> updateTask(Task task, {TaskChecklist? expectedChecklist}) async {
     if (fail) throw StateError('Private update failure');
-    return super.updateTask(task);
+    return super.updateTask(task, expectedChecklist: expectedChecklist);
   }
 
   @override

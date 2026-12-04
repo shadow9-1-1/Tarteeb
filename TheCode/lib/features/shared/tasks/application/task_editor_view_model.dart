@@ -9,6 +9,7 @@ enum TaskEditorField {
   endDate,
   endTime,
   notes,
+  checklist,
 }
 
 class TaskValidationState {
@@ -31,6 +32,7 @@ class TaskEditorViewModel {
     required String dueDate,
     required Map<IntervalField, String> schedule,
     Task? original,
+    List<ChecklistItem> checklist = const [],
   }) {
     final previous = intervalInputFor(original?.startsAt, original?.endsAt);
     final unchanged =
@@ -56,6 +58,7 @@ class TaskEditorViewModel {
       for (final field in IntervalField.values)
         TaskEditorField.values.byName(field.name): interval.errors[field],
       TaskEditorField.notes: validateTaskNotes(notes),
+      TaskEditorField.checklist: TaskChecklist.validateItems(checklist),
     };
     return TaskValidationState({
       for (final entry in candidates.entries)

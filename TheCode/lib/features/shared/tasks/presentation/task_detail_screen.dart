@@ -37,6 +37,40 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   bool _deleting = false;
   bool _confirming = false;
   String? _error;
+  (String, bool)? _retryChecklist;
+
+  Future<void> _setChecklist(Task task, String itemId, bool completed) async {
+    if (_busy) return;
+    final actions = ref.read(taskActionsProvider);
+    setState(() {
+      _saving = true;
+      _error = null;
+      _retryChecklist = (itemId, completed);
+    });
+    try {
+      await actions.setChecklistItem(task, itemId, completed);
+      if (!mounted || !identical(actions, ref.read(taskActionsProvider))) {
+        return;
+      }
+      setState(() => _retryChecklist = null);
+      ref
+          .read(taskFeedbackProvider(task.mode).notifier)
+          .show('Checklist updated.');
+    } catch (error) {
+      if (!mounted || !identical(actions, ref.read(taskActionsProvider))) {
+        return;
+      }
+      setState(
+        () => _error = repositoryWriteMessage(
+          error,
+          'Checklist could not be saved. Please try again.',
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   bool get _busy =>
       _saving ||
       ref
@@ -166,6 +200,38 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       Text('Notes', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),
       Text(task.notes.isEmpty ? 'No notes yet.' : task.notes),
+      if (task.mode == TaskMode.personal) ...[
+        const SizedBox(height: AppSpacing.lg),
+        Text('Checklist', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          task.checklist.items.isEmpty
+              ? 'No checklist items. Use Edit task to add steps.'
+              : task.checklist.progressLabel,
+        ),
+        for (final item in task.checklist.items)
+          CheckboxListTile(
+            key: ValueKey('checklist-${item.id}'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(item.title),
+            value: item.isCompleted,
+            onChanged: _busy
+                ? null
+                : (completed) => _setChecklist(task, item.id, completed!),
+          ),
+        if (_saving && !_deleting) const AppLoader(label: 'Saving checklist'),
+        if (_error != null && _retryChecklist != null)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _setChecklist(
+                    task,
+                    _retryChecklist!.$1,
+                    _retryChecklist!.$2,
+                  ),
+            child: const Text('Retry checklist'),
+          ),
+      ],
       const SizedBox(height: AppSpacing.lg),
       Text('Status', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),
@@ -194,6 +260,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       if (_error != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppErrorBanner(message: _error!),
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () {
+                  setState(() {
+                    _error = null;
+                    _retryChecklist = null;
+                  });
+                  ref.invalidate(tasksProvider(widget.mode));
+                },
+          child: const Text('Reload task'),
+        ),
       ],
       const SizedBox(height: AppSpacing.lg),
       AppButton(

@@ -60,6 +60,15 @@ still require valid values for these fields. Identity/audit fields stay required
 unknown and incorrectly typed fields are rejected. No numeric/string coercion
 or enum fallback is performed (course credits accept finite numeric values).
 
+FR-P02 additionally permits an optional `checklist` field on Personal tasks only.
+It contains an `items` map of up to 8 IDs to `{title: string, completed: boolean}`
+and an `order` list containing each item ID exactly once. IDs are unique within
+the task and match `[A-Za-z0-9_-]{1,64}`; titles contain
+1–160 nonblank characters. The client uses stable random IDs and trims titles.
+Absent fields decode as an empty checklist, so existing documents need no rewrite.
+See [Personal tasks and checklists](../personal-tasks-checklists.md) for concurrency,
+form behavior, limits and verification.
+
 | Field | Firestore type | Convention |
 | --- | --- | --- |
 | `schemaVersion` | integer | Exactly `1`; unknown versions fail closed |

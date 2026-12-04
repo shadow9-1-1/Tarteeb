@@ -251,6 +251,8 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                   'Scheduled ${_instant(task.startsAt!, day.summary.timeZone)}',
                 ),
               const Text('Open task'),
+              if (task.checklist.items.isNotEmpty)
+                Text(task.checklist.progressLabel),
             ],
           ),
         ),

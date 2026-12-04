@@ -84,6 +84,54 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+function checklistFor(items, order = Object.keys(items)) { return { items, order }; }
+
+for (const count of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+  test(`FR-P02 accepts ${count} checklist items`, async () => {
+    await assertSucceeds(setDoc(doc(db('alice'), `users/alice/tasks/size-${count}`), {
+      ...dataFor('tasks', 'alice', { create: true }), mode: 'personal', courseId: null,
+      checklist: checklistFor(Object.fromEntries(Array.from({ length: count }, (_, index) => [`item-${index}`, { title: 'Step', completed: false }]))),
+    }));
+  });
+}
+
+test('FR-P02 checklists are owner-scoped Personal-only, bounded and strictly validated', async () => {
+  const own = doc(db('alice'), 'users/alice/tasks/checklist');
+  const steps = Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`step-${index}`, { title: `Step ${index}`, completed: false }]));
+  const base = { ...dataFor('tasks', 'alice', { create: true }), mode: 'personal', courseId: null, dueAt: null,
+    dueDate: '2026-12-04', checklist: checklistFor(steps) };
+  await assertSucceeds(setDoc(own, base));
+  const patch = { checklist: checklistFor({ ...steps, 'step-0': { ...steps['step-0'], completed: true } }), updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(doc(db('bob'), 'users/alice/tasks/checklist'), patch));
+  await assertFails(updateDoc(doc(db(null), 'users/alice/tasks/checklist'), patch));
+  await assertSucceeds(updateDoc(own, patch));
+  assert.equal((await getDoc(own)).data().checklist.items['step-0'].completed, true);
+  for (const invalid of [null, 'bad', [], checklistFor({ ...steps, overflow: { title: 'Step', completed: false } }),
+    checklistFor({ a: { title: ' ', completed: false } }), checklistFor({ a: { title: '\u00a0', completed: false } }), checklistFor({ a: { title: 'x'.repeat(161), completed: false } }),
+    checklistFor({ a: { title: 'A', completed: 'yes' } }), checklistFor({ 'a,b': { title: 'A', completed: false } }), checklistFor({ 'bad/id': { title: 'A', completed: false } }),
+    checklistFor({ a: { title: 'A', completed: false, extra: true } }),
+    checklistFor(steps, ['step-0', 'step-0']), checklistFor(steps, ['missing']),
+    checklistFor({ a: { title: 'A' } }), { items: {}, order: [], extra: true }]) {
+    await assertFails(updateDoc(own, { checklist: invalid, updatedAt: serverTimestamp() }));
+  }
+  await assertSucceeds(updateDoc(own, { checklist: checklistFor({}), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(own, { checklist: deleteField(), updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db('alice'), 'users/alice/tasks/campus-checklist'), { ...base, mode: 'campus' }));
+});
+
+test('FR-P02 eight steps coexist with maximum tags and scheduled dated task fields', async () => {
+  const maxCount = 8;
+  const items = Object.fromEntries(Array.from({ length: maxCount }, (_, index) => [`item-${index}`, { title: 'x'.repeat(160), completed: false }]));
+  await assertSucceeds(setDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), {
+    ...dataFor('tasks', 'alice', { create: true }), mode: 'personal', courseId: null,
+    tags: Array.from({ length: 10 }, (_, index) => `tag-${index}`),
+    checklist: checklistFor(items), dueAt: null, dueDate: '2000-02-29', category: 'x'.repeat(80),
+    startsAt: Timestamp.fromDate(new Date('2026-12-04T08:00:00Z')),
+    endsAt: Timestamp.fromDate(new Date('2026-12-04T09:00:00Z')),
+  }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { status: 'completed', updatedAt: serverTimestamp() }));
+});
+
 test('FR-S17 profile edits preserve owner identity and enforce name and preference validation', async () => {
   const own = doc(db('alice'), 'users/alice');
   const patch = { displayName: 'آية Smith', theme: 'dark', notificationsEnabled: true, updatedAt: serverTimestamp() };

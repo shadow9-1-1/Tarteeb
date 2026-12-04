@@ -2,6 +2,7 @@ import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
 import '../../../../core/domain/field_validation.dart';
+import '../../../../core/domain/repository_failure.dart';
 
 /// Session-only storage. Inputs and returned snapshots cannot mutate the store.
 class InMemoryTaskRepository implements TaskRepository {
@@ -24,8 +25,12 @@ class InMemoryTaskRepository implements TaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) async {
     _validate(title, notes, dueDate, startsAt, endsAt);
+    if (mode != TaskMode.personal && checklist.items.isNotEmpty) {
+      throw const RepositoryFailure(FailureKind.invalidData);
+    }
     String id;
     do {
       id = 'mock-${_nextId++}';
@@ -40,26 +45,63 @@ class InMemoryTaskRepository implements TaskRepository {
       dueDate: dueDate,
       startsAt: startsAt?.toUtc(),
       endsAt: endsAt?.toUtc(),
+      checklist: checklist,
     );
     _tasks.insert(0, task);
     return task;
   }
 
   @override
-  Future<Task> updateTask(Task task) async {
+  Future<Task> updateTask(Task task, {TaskChecklist? expectedChecklist}) async {
     _validate(task.title, task.notes, task.dueDate, task.startsAt, task.endsAt);
     final index = _tasks.indexWhere(
       (stored) => stored.id == task.id && stored.mode == task.mode,
     );
     if (index < 0) throw StateError('Task not found in this mode.');
+    final current = _tasks[index];
+    if (task.mode != TaskMode.personal && task.checklist.items.isNotEmpty) {
+      throw const RepositoryFailure(FailureKind.invalidData);
+    }
+    if (expectedChecklist != null &&
+        !current.checklist.sameItems(expectedChecklist.items) &&
+        !current.checklist.sameItems(task.checklist.items)) {
+      throw const RepositoryFailure(FailureKind.conflict);
+    }
     final saved = task.copyWith(
       title: task.title.trim(),
       notes: task.notes.trim(),
       startsAt: task.startsAt?.toUtc(),
       endsAt: task.endsAt?.toUtc(),
+      checklist: expectedChecklist == null ? current.checklist : task.checklist,
     );
     _tasks[index] = saved;
     return saved;
+  }
+
+  @override
+  Future<Task> setChecklistItem({
+    required String id,
+    required String itemId,
+    required bool completed,
+  }) async {
+    final index = _tasks.indexWhere(
+      (task) => task.id == id && task.mode == TaskMode.personal,
+    );
+    if (index < 0 ||
+        !_tasks[index].checklist.items.any((item) => item.id == itemId)) {
+      throw const RepositoryFailure(FailureKind.notFound);
+    }
+    final current = _tasks[index];
+    final updated = current.copyWith(
+      checklist: TaskChecklist(
+        current.checklist.items.map(
+          (item) =>
+              item.id == itemId ? item.copyWith(isCompleted: completed) : item,
+        ),
+      ),
+    );
+    _tasks[index] = updated;
+    return updated;
   }
 
   @override

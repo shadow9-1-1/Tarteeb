@@ -48,6 +48,7 @@ final class TaskDocument extends PlanningDocument {
     String? category,
     List<String> tags = const [],
     String? courseId,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) : super(metadata, DocumentKind.task, {
          'mode': mode.name,
          'archived': archived,
@@ -63,6 +64,7 @@ final class TaskDocument extends PlanningDocument {
          'category': category,
          'tags': tags,
          'courseId': courseId,
+         if (checklist.items.isNotEmpty) 'checklist': checklist.toFields(),
        });
   TaskDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
     : super(metadata, DocumentKind.task, fields);
@@ -81,6 +83,9 @@ final class TaskDocument extends PlanningDocument {
   String? get category => _fields['category'] as String?;
   List<String> get tags => _fields['tags'] as List<String>;
   String? get courseId => _fields['courseId'] as String?;
+  TaskChecklist get checklist => _fields.containsKey('checklist')
+      ? TaskChecklist.fromFields(_fields['checklist'])
+      : const TaskChecklist.empty();
 
   Task toDomain() => Task(
     id: metadata.id,
@@ -93,6 +98,7 @@ final class TaskDocument extends PlanningDocument {
     dueAt: dueAt,
     startsAt: startsAt,
     endsAt: endsAt,
+    checklist: checklist,
   );
 }
 

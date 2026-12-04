@@ -1,4 +1,6 @@
 import 'task_mode.dart';
+import 'task_checklist.dart';
+export 'task_checklist.dart';
 import '../../../../core/domain/field_validation.dart';
 
 enum TaskPriority {
@@ -47,6 +49,7 @@ class Task {
     this.dueAt,
     this.startsAt,
     this.endsAt,
+    this.checklist = const TaskChecklist.empty(),
     TaskStatus status = TaskStatus.toDo,
     bool isCompleted = false,
   }) : status = isCompleted ? TaskStatus.completed : status;
@@ -58,6 +61,7 @@ class Task {
   final String? dueDate;
   final DateTime? dueAt;
   final DateTime? startsAt, endsAt;
+  final TaskChecklist checklist;
 
   String? get editableDueDate =>
       dueDate ?? dueAt?.toLocal().toIso8601String().substring(0, 10);
@@ -76,6 +80,7 @@ class Task {
     DateTime? startsAt,
     DateTime? endsAt,
     bool clearInterval = false,
+    TaskChecklist? checklist,
   }) => Task(
     id: id,
     title: title ?? this.title,
@@ -87,5 +92,6 @@ class Task {
     dueAt: clearDueAt ? null : dueAt,
     startsAt: clearInterval ? null : startsAt ?? this.startsAt,
     endsAt: clearInterval ? null : endsAt ?? this.endsAt,
+    checklist: checklist ?? this.checklist,
   );
 }

@@ -679,7 +679,7 @@ service cloud.firestore {
     }
     function optionalInstant(v) { return v == null || v is timestamp; }
     function interval(a, b) { return a is timestamp && b is timestamp && b > a; }
-    function optionalInterval(a, b) { return (a == null && b == null) || interval(a, b); }
+    function optionalInterval(a, b) { return a == null ? b == null : interval(a, b); }
     function linked(uid, collection, targetId, targetMode) {
       let target = getAfter(/databases/$(database)/documents/users/$(uid)/$(collection)/$(targetId));
       return id(targetId) && target.data.ownerId == uid && target.data.mode == targetMode;
@@ -687,11 +687,21 @@ service cloud.firestore {
     function optionalLink(uid, collection, targetId, targetMode) {
       return targetId == null || linked(uid, collection, targetId, targetMode);
     }
-    function tagAt(tags, i) { return tags.size() <= i || text(tags[i], 32); }
     function tags(v) {
-      return v is list && v.size() <= 10 && v.toSet().size() == v.size()
-        && tagAt(v, 0) && tagAt(v, 1) && tagAt(v, 2) && tagAt(v, 3) && tagAt(v, 4)
-        && tagAt(v, 5) && tagAt(v, 6) && tagAt(v, 7) && tagAt(v, 8) && tagAt(v, 9);
+      // Inline the tag checks to reserve evaluation budget for checklists.
+      // String methods fail closed for other types; trim preserves existing rules.
+      let n = v.size();
+      return v is list && n <= 10 && v.toSet().size() == n
+        && (n <= 0 || (v[0].size() <= 32 && v[0].trim() != ''))
+        && (n <= 1 || (v[1].size() <= 32 && v[1].trim() != ''))
+        && (n <= 2 || (v[2].size() <= 32 && v[2].trim() != ''))
+        && (n <= 3 || (v[3].size() <= 32 && v[3].trim() != ''))
+        && (n <= 4 || (v[4].size() <= 32 && v[4].trim() != ''))
+        && (n <= 5 || (v[5].size() <= 32 && v[5].trim() != ''))
+        && (n <= 6 || (v[6].size() <= 32 && v[6].trim() != ''))
+        && (n <= 7 || (v[7].size() <= 32 && v[7].trim() != ''))
+        && (n <= 8 || (v[8].size() <= 32 && v[8].trim() != ''))
+        && (n <= 9 || (v[9].size() <= 32 && v[9].trim() != ''));
     }
     function weekdayAt(v, i) { return v.size() <= i || integer(v[i], 1, 7); }
     function weekdays(v) {
@@ -720,16 +730,46 @@ service cloud.firestore {
         && integer(v.longBreakMinutes, 1, 60) && integer(v.sessionsBeforeLongBreak, 1, 12)
         && v.autoStartBreaks is bool && v.autoStartSessions is bool && v.soundEnabled is bool;
     }
+    function checklistItem(item) {
+      // Accessing both required fields plus the exact key count also
+      // rejects missing/extra fields. Wrong types fail closed. The regex uses
+      // Dart trim whitespace so stored titles are nonblank, trimmed and bounded.
+      return item.keys().size() == 2
+        && item.title.matches('(?s)[^\\s\\x{0085}\\x{00a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}](.{0,158}[^\\s\\x{0085}\\x{00a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}])?')
+        && item.completed is bool;
+    }
+    function checklist(v) {
+      let ids = v.order;
+      let entries = v.items.values();
+      let n = ids.size();
+      return v.keys().size() == 2 && n <= 8
+        && entries.size() == n && v.items.keys().hasOnly(ids)
+        // Joining without separators rejects embedded commas before ID length checks.
+        && ids.join('').matches('[A-Za-z0-9_-]*')
+        && (n == 0 || ids.join(',').matches('[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64})*'))
+        && (n <= 0 || checklistItem(entries[0]))
+        && (n <= 1 || checklistItem(entries[1]))
+        && (n <= 2 || checklistItem(entries[2]))
+        && (n <= 3 || checklistItem(entries[3]))
+        && (n <= 4 || checklistItem(entries[4]))
+        && (n <= 5 || checklistItem(entries[5]))
+        && (n <= 6 || checklistItem(entries[6]))
+        && (n <= 7 || checklistItem(entries[7]));
+    }
     function task(d, uid) {
-      return keys(d, ['mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
-          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId'])
+      // Required fields are accessed by common/entity and the checks below;
+      // a missing field fails closed. Checklist is the sole optional task key.
+      return d.keys().hasOnly(['schemaVersion', 'ownerId', 'createdAt', 'updatedAt',
+          'mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist'])
+        && (!('checklist' in d) || (d.mode == 'personal' && checklist(d.checklist)))
         && text(d.title, 160) && notes(d.notes, 10000)
         && d.status in ['toDo', 'inProgress', 'completed'] && d.priority in ['low', 'normal', 'high']
         && optionalInstant(d.dueAt) && (d.dueDate == null || localDate(d.dueDate))
         && (d.dueAt == null || d.dueDate == null) && optionalInterval(d.startsAt, d.endsAt)
         && (d.estimatedMinutes == null || integer(d.estimatedMinutes, 1, 1440))
         && optionalText(d.category, 80) && tags(d.tags)
-        && (d.courseId == null || d.mode == 'campus') && optionalLink(uid, 'courses', d.courseId, d.mode);
+        && (d.courseId == null || (d.mode == 'campus' && linked(uid, 'courses', d.courseId, d.mode)));
     }
     function course(d) {
       return keys(d, ['mode', 'archived', 'code', 'title', 'term', 'instructor', 'room', 'color', 'credits'])
@@ -773,9 +813,9 @@ service cloud.firestore {
     }
     function entity(collection, d, uid) {
       return mode(d.mode) && d.archived is bool && (
-        (collection == 'tasks' && task(d, uid)) || (collection == 'courses' && course(d))
-        || (collection == 'meetings' && meeting(d, uid)) || (collection == 'habits' && habit(d))
-        || (collection == 'focusSessions' && focus(d, uid)) || (collection == 'calendarEvents' && calendar(d, uid)));
+        collection == 'tasks' ? task(d, uid) : collection == 'courses' ? course(d)
+        : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
+        : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }
     match /users/{uid} {
       // Profiles are addressed by UID, never exposed through directory queries.

@@ -59,6 +59,9 @@ class TaskList extends ConsumerWidget {
                         Text(items[index].status.label),
                         Text('${items[index].priority.label} priority'),
                         Text(taskDueLabel(items[index])),
+                        if (mode == TaskMode.personal &&
+                            items[index].checklist.items.isNotEmpty)
+                          Text(items[index].checklist.progressLabel),
                         TaskOverdueIndicator(task: items[index]),
                       ],
                     ),

@@ -21,6 +21,7 @@ import '../domain/task_mode.dart';
 import 'task_navigation.dart';
 import 'task_page.dart';
 import 'task_due_date_field.dart';
+import 'task_checklist_editor.dart';
 
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
@@ -75,6 +76,8 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   final _titleKey = GlobalKey();
   final _dueDateKey = GlobalKey();
   final _notesKey = GlobalKey();
+  final _checklistKey = GlobalKey();
+  late List<ChecklistItem> _checklist;
   final _titleFocus = FocusNode();
   final _dueDateFocus = FocusNode();
   final _notesFocus = FocusNode();
@@ -100,6 +103,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   @override
   void initState() {
     super.initState();
+    _checklist = [...?widget.original?.checklist.items];
     _title = TextEditingController(text: widget.original?.title ?? '');
     _notes = TextEditingController(text: widget.original?.notes ?? '');
     _dueDate = TextEditingController(
@@ -135,6 +139,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   }
 
   bool get _dirty =>
+      !(widget.original?.checklist ?? const TaskChecklist.empty()).sameItems(
+        _checklist,
+      ) ||
       _interval.entries.any(
         (entry) => entry.value.text != _initialInterval[entry.key],
       ) ||
@@ -149,6 +156,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     title: _title.text,
     notes: _notes.text,
     dueDate: _dueDate.text,
+    checklist: _checklist,
     schedule: {
       for (final entry in _interval.entries) entry.key: entry.value.text,
     },
@@ -201,6 +209,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       } else if (field == TaskEditorField.notes) {
         _notesFocus.requestFocus();
         invalidKey = _notesKey;
+      } else if (field == TaskEditorField.checklist) {
+        FocusScope.of(context).unfocus();
+        invalidKey = _checklistKey;
       } else {
         final intervalField = IntervalField.values.byName(field.name);
         _intervalFocus[intervalField]!.requestFocus();
@@ -228,6 +239,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             notes: _notes.text,
             priority: _priority,
             status: _status,
+            checklist: widget.mode == TaskMode.personal
+                ? TaskChecklist(_checklist)
+                : null,
             startsAt: validation.interval.start,
             endsAt: validation.interval.end,
             intervalChanged: _interval.entries.any(
@@ -344,6 +358,18 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               onChanged: (_) => _changed(),
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (widget.mode == TaskMode.personal) ...[
+              TaskChecklistEditor(
+                key: _checklistKey,
+                items: _checklist,
+                enabled: !_saving,
+                onChanged: (items) {
+                  _checklist = items;
+                  _changed();
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
             Text('Priority', style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
@@ -380,6 +406,26 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.lg),
               AppErrorBanner(message: _error!),
+              if (widget.original != null)
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final discard = await showAppConfirmationSheet(
+                            context: context,
+                            title: 'Reload task?',
+                            message: 'Discard this draft and load the latest saved task?',
+                            confirmLabel: 'Reload task',
+                            cancelLabel: 'Keep editing',
+                            destructive: true,
+                          );
+                          if (!discard || !context.mounted) return;
+                          setState(() => _allowExit = true);
+                          ref.invalidate(tasksProvider(widget.mode));
+                          context.go(_returnPath);
+                        },
+                  child: const Text('Reload task'),
+                ),
             ],
             const SizedBox(height: AppSpacing.lg),
             AppButton(

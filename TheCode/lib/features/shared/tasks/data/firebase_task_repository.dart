@@ -73,6 +73,7 @@ class FirebaseTaskRepository implements TaskRepository {
     String? dueDate,
     DateTime? startsAt,
     DateTime? endsAt,
+    TaskChecklist checklist = const TaskChecklist.empty(),
   }) => _run(() async {
     final document = TaskDocument(
       metadata: store.newMetadata(),
@@ -84,12 +85,27 @@ class FirebaseTaskRepository implements TaskRepository {
       dueDate: dueDate,
       startsAt: startsAt,
       endsAt: endsAt,
+      checklist: checklist,
     );
     await store.create(DocumentCodecs.tasks, document);
     return document.toDomain();
   }, writing: true);
   @override
-  Future<Task> updateTask(Task task) => _mutate(task.id, task.mode, edit: task);
+  Future<Task> updateTask(Task task, {TaskChecklist? expectedChecklist}) =>
+      _mutate(
+        task.id,
+        task.mode,
+        edit: task,
+        expectedChecklist: expectedChecklist,
+      );
+
+  @override
+  Future<Task> setChecklistItem({
+    required String id,
+    required String itemId,
+    required bool completed,
+  }) =>
+      _mutate(id, TaskMode.personal, itemId: itemId, itemCompleted: completed);
 
   @override
   Future<Task> setTaskStatus({
@@ -109,6 +125,9 @@ class FirebaseTaskRepository implements TaskRepository {
     Task? edit,
     bool deleting = false,
     TaskStatus? status,
+    TaskChecklist? expectedChecklist,
+    String? itemId,
+    bool? itemCompleted,
   }) => _run(() async {
     validateDocumentId(id);
     final reference = firestore.doc('users/${store.ownerId}/tasks/$id');
@@ -130,6 +149,26 @@ class FirebaseTaskRepository implements TaskRepository {
           if (current.mode != mode || current.archived) {
             return const RepositoryFailure(FailureKind.notFound);
           }
+          if (itemId != null) {
+            final items = current.checklist.items;
+            if (!items.any((item) => item.id == itemId)) {
+              return const RepositoryFailure(FailureKind.notFound);
+            }
+            final checklist = TaskChecklist(
+              items.map(
+                (item) => item.id == itemId
+                    ? item.copyWith(isCompleted: itemCompleted)
+                    : item,
+              ),
+            );
+            if (!current.checklist.sameItems(checklist.items)) {
+              transaction.update(reference, {
+                'checklist': checklist.toFields(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            return current.toDomain().copyWith(checklist: checklist);
+          }
           if (status != null) {
             if (current.status != status) {
               transaction.update(reference, {
@@ -147,6 +186,14 @@ class FirebaseTaskRepository implements TaskRepository {
             return current.toDomain();
           }
           final task = edit!;
+          if (expectedChecklist != null &&
+              !current.checklist.sameItems(expectedChecklist.items) &&
+              !current.checklist.sameItems(task.checklist.items)) {
+            return const RepositoryFailure(FailureKind.conflict);
+          }
+          if (mode != TaskMode.personal && task.checklist.items.isNotEmpty) {
+            return const RepositoryFailure(FailureKind.invalidData);
+          }
           updated = PlanningDocument.fromFields(
             current.metadata,
             DocumentKind.task,
@@ -160,6 +207,8 @@ class FirebaseTaskRepository implements TaskRepository {
               'dueAt': task.dueAt,
               'startsAt': task.startsAt,
               'endsAt': task.endsAt,
+              if (mode == TaskMode.personal && expectedChecklist != null)
+                'checklist': task.checklist.toFields(),
             },
           ) as TaskDocument;
         } on FormatException {
@@ -181,6 +230,8 @@ class FirebaseTaskRepository implements TaskRepository {
           'endsAt': updated.endsAt == null
               ? null
               : Timestamp.fromDate(updated.endsAt!),
+          if (mode == TaskMode.personal && expectedChecklist != null)
+            'checklist': updated.checklist.toFields(),
         });
         return updated.toDomain();
       },

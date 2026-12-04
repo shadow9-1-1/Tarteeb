@@ -178,6 +178,8 @@ Map<String, Object?> _validateFields(
 ) {
   final schema = {
     ..._schemas[kind]!,
+    if (kind == DocumentKind.task && fields.containsKey('checklist'))
+      'checklist': (v) => TaskChecklist.fromFields(v).toFields(),
     // Additive v1 field: legacy profiles must explicitly choose on next login.
     if (kind == DocumentKind.user && fields.containsKey('defaultModeSelected'))
       'defaultModeSelected': _boolean,
@@ -214,6 +216,9 @@ Map<String, Object?> _validateFields(
 
   switch (kind) {
     case DocumentKind.task:
+      if (values.containsKey('checklist') && mode != 'personal') {
+        _invalid('Personal checklist mode');
+      }
       interval('startsAt', 'endsAt', optional: true);
       if (values['dueAt'] != null && values['dueDate'] != null) {
         _invalid('due date alternatives');
