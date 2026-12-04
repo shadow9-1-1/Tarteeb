@@ -4,6 +4,8 @@ Open **Habits** from the Personal dashboard (`/personal/habits`). The protected
 route restores after sign-in and is available only in the Personal workspace.
 Create a habit, edit its schedule, or archive it from the editing form.
 
+Dated completion and scheduled-day streaks are covered by [FR-P07](personal-habit-completion.md).
+
 ## Frequency and dates
 
 The SRS specifies frequency, selected weekdays and reminder time without a

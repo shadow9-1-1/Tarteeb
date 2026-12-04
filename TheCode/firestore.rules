@@ -792,6 +792,27 @@ service cloud.firestore {
         && (d.reminderMinute == null || integer(d.reminderMinute, 0, 1439))
         && zone(d.timeZone) && localDate(d.startDate);
     }
+    // Monday=1 ... Sunday=7, independent of the server's UTC weekday.
+    function habitWeekday(date) {
+      let m = int(date[5:7]);
+      let y = int(date[0:4]) - (m < 3 ? 1 : 0);
+      let offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+      let day = (y + int(y / 4) - int(y / 100) + int(y / 400)
+        + offsets[m - 1] + int(date[8:10])) % 7;
+      return day == 0 ? 7 : day;
+    }
+    function habitCompletion(d, uid, habitId, date) {
+      let parent = getAfter(/databases/$(database)/documents/users/$(uid)/habits/$(habitId)).data;
+      return keys(d, ['mode', 'habitId', 'date', 'timeZone', 'completed'])
+        && d.mode == 'personal' && d.habitId == habitId && d.date == date
+        && localDate(date) && zone(d.timeZone) && d.completed is bool
+        && parent.ownerId == uid && parent.mode == 'personal' && parent.archived == false
+        && (!d.completed || (date >= parent.startDate && habitWeekday(date) in parent.weekdays
+          // IANA local-day validation is performed by the transaction adapter;
+          // the server additionally rejects dates beyond any current local day.
+          && timestamp.date(int(date[0:4]), int(date[5:7]), int(date[8:10]))
+            <= request.time + duration.value(14, 'h')));
+    }
     function focus(d, uid) {
       return keys(d, ['mode', 'archived', 'startedAt', 'endedAt', 'durationSeconds', 'taskId', 'courseId'])
         && interval(d.startedAt, d.endedAt) && integer(d.durationSeconds, 1, 86400)
@@ -830,6 +851,17 @@ service cloud.firestore {
           || request.resource.data.get('defaultModeSelected', false) == true);
       // Hard deletion needs a separately designed trusted cascade/account purge.
       allow delete: if false;
+      match /habits/{habitId}/completions/{date} {
+        allow get, list: if owner(uid);
+        allow create: if owner(uid) && id(habitId) && common(request.resource.data, uid)
+          && auditCreate(request.resource.data) && habitCompletion(request.resource.data, uid, habitId, date)
+          && request.resource.data.completed == true
+          && request.resource.data.timeZone == getAfter(/databases/$(database)/documents/users/$(uid)/habits/$(habitId)).data.timeZone;
+        allow update: if owner(uid) && common(request.resource.data, uid)
+          && auditUpdate(request.resource.data, uid) && habitCompletion(request.resource.data, uid, habitId, date)
+          && request.resource.data.timeZone == resource.data.timeZone;
+        allow delete: if false;
+      }
       match /{collection}/{documentId} {
         allow get, list: if owner(uid) && userCollection(collection);
         allow create: if owner(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)

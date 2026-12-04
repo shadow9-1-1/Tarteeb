@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/habit_providers.dart';
+import '../features/personal/application/habit_completion_providers.dart';
 import '../features/personal/data/in_memory_habit_repository.dart';
+import '../features/personal/data/in_memory_habit_completion_repository.dart';
 
 import '../core/firebase/firebase_clients.dart';
 import '../core/state/app_clock.dart';
@@ -122,6 +124,13 @@ Widget createApp(
       }),
     if (firebase != null)
       planningRepositoriesProvider.overrideWith(composePlanningRepositories),
+    habitCompletionRepositoryProvider.overrideWith(
+      firebase != null
+          ? composeHabitCompletionRepository
+          : (ref) => InMemoryHabitCompletionRepository(
+              ref.watch(personalHabitRepositoryProvider),
+            ),
+    ),
     if (firebase != null)
       persistentTasksEnabledProvider.overrideWithValue(true),
     if (firebase != null) liveDashboardEnabledProvider.overrideWithValue(true),

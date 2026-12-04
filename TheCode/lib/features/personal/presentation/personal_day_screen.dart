@@ -1,3 +1,6 @@
+import '../application/habit_completion_providers.dart';
+import 'habit_progress_control.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,8 +38,10 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
     super.dispose();
   }
 
-  void _refresh() =>
-      ref.invalidate(dashboardRecordsProvider(TaskMode.personal));
+  void _refresh() {
+    ref.invalidate(dashboardRecordsProvider(TaskMode.personal));
+    ref.invalidate(habitCompletionsProvider);
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -212,7 +217,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
                     action.habit.title,
@@ -227,6 +232,11 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                         : 'Any time today · Reminder skipped for daylight saving',
                   ),
                   if (action.habit.notes.isNotEmpty) Text(action.habit.notes),
+                  HabitProgressControl(
+                    habit: action.habit,
+                    now: summary.now,
+                    allowDateSelection: false,
+                  ),
                 ],
               ),
             ),

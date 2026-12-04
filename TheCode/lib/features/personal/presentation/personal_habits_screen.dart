@@ -1,3 +1,6 @@
+import '../application/habit_completion_providers.dart';
+import 'habit_progress_control.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +37,11 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
     super.dispose();
   }
 
-  void _refresh() => ref.invalidate(personalHabitsProvider);
+  void _refresh() {
+    ref.invalidate(personalHabitsProvider);
+    ref.invalidate(habitCompletionsProvider);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _refresh();
@@ -148,6 +155,7 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                                     child: const Text('Edit habit'),
                                   ),
                                 ),
+                                HabitProgressControl(habit: habit, now: now),
                                 ExpansionTile(
                                   key: PageStorageKey(
                                     'habit-days-${habit.metadata.ownerId}-${habit.metadata.id}',

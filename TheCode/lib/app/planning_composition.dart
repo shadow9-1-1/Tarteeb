@@ -1,3 +1,6 @@
+import '../features/personal/data/firebase_habit_completion_repository.dart';
+import '../features/personal/domain/habit_completion.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/habit_providers.dart';
@@ -59,5 +62,18 @@ PlanningRepositories composePlanningRepositories(Ref ref) {
       firestore: clients.firestore,
       sessionIsCurrent: () => session.active && accounts.readyOwnerId == owner,
     ),
+  );
+}
+
+HabitCompletionRepository composeHabitCompletionRepository(Ref ref) {
+  final clients = ref.watch(firebaseClientsProvider);
+  final session = ref.watch(planningSessionProvider);
+  final accounts = ref.watch(registrationRepositoryProvider)!;
+  return FirebaseHabitCompletionRepository(
+    auth: clients.auth,
+    firestore: clients.firestore,
+    ownerId: session.ownerId,
+    sessionIsCurrent: () =>
+        session.active && accounts.readyOwnerId == session.ownerId,
   );
 }
