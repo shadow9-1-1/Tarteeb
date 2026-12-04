@@ -129,11 +129,16 @@ and [test concurrency](https://github.com/dart-lang/test/blob/master/pkgs/test/d
 Run from `TheCode/`:
 
 ```sh
+dart format --output=none --set-exit-if-changed lib test integration_test tool
 flutter analyze
 flutter test
 flutter build apk --debug --flavor development --dart-define-from-file=config/development.json
 flutter build web --dart-define-from-file=config/production.json
 ```
+
+Pull requests run the pinned-SDK **Flutter quality** status check for formatting,
+analysis and unit/widget tests. See [quality checks and required-status setup](docs/quality-checks.md)
+for the exact CI commands, failure behavior and branch-protection instructions.
 
 The tests cover real bootstrap, mode separation, immutable repository results,
 loading/error/retry behavior, stale asynchronous responses, small-screen layout,

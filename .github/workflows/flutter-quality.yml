@@ -1,0 +1,55 @@
+name: Flutter quality checks
+
+on:
+  # No path/branch filters: this check can be required for every pull request.
+  pull_request:
+  push:
+    branches: [main, develop]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    # Keep this name stable; branch protection requires this single check.
+    name: Flutter quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: TheCode
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Flutter SDK
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version-file: TheCode/.fvmrc
+          cache: true
+
+      - name: Show SDK version
+        run: flutter --version
+
+      - name: Install locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test integration_test tool
+
+      - name: Analyze Dart and Flutter
+        run: flutter analyze --no-pub --fatal-infos --fatal-warnings
+
+      - name: Run unit and widget tests
+        run: flutter test --no-pub --reporter expanded
