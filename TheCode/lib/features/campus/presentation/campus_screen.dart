@@ -13,6 +13,7 @@ import '../../../core/widgets/app_loader.dart';
 import '../application/campus_providers.dart';
 import '../domain/campus_data.dart';
 import 'course_management.dart';
+import 'course_detail_screen.dart';
 
 /// Every section scrolls with the workspace, including at large text sizes.
 class CampusScreen extends ConsumerWidget {
@@ -22,14 +23,16 @@ class CampusScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       ref.watch(liveDashboardEnabledProvider) && section != 'resources'
-      ? ModeDashboardScreen(
-          mode: TaskMode.campus,
-          section: section,
-          courseId: courseId,
-          courseManagement: section == 'courses' || section == 'course'
-              ? CourseManagement(courseId: courseId)
-              : null,
-        )
+      ? section == 'course' && courseId != null
+            ? CourseDetailScreen(key: ValueKey(courseId), courseId: courseId!)
+            : ModeDashboardScreen(
+                mode: TaskMode.campus,
+                section: section,
+                courseId: courseId,
+                courseManagement: section == 'courses' || section == 'course'
+                    ? CourseManagement(courseId: courseId)
+                    : null,
+              )
       : SliverToBoxAdapter(
           child: Center(
             child: ConstrainedBox(

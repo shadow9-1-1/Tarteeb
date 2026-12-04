@@ -186,6 +186,8 @@ in infrastructure/data adapters.
 Campus course creation, editing and archiving are documented in
 [course management](docs/course-management.md), including validation, linked-record
 preservation and the manual verification scenario.
+The [course detail page](docs/course-details.md) lists linked assignments and
+upcoming events, with stable-ID filtering and navigation/reload verification.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document
 models, strict converters and an authenticated owner-bound store. The accompanying

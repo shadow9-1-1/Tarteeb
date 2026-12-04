@@ -11,6 +11,7 @@ import 'package:tarteeb/app/firebase_bootstrap.dart';
 import 'package:tarteeb/core/domain/repository_failure.dart';
 import 'package:tarteeb/features/campus/domain/course_form.dart';
 import 'package:tarteeb/features/campus/presentation/course_management.dart';
+import 'package:tarteeb/features/campus/presentation/course_detail_screen.dart';
 import 'package:tarteeb/features/shared/dashboard/presentation/mode_dashboard_screen.dart';
 import 'package:tarteeb/features/shared/planning/data/document_codec.dart';
 import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
@@ -106,7 +107,9 @@ void main() {
         await tester.pumpWidget(createApp(config, firebase: clients));
         await tester.pumpAndSettle();
         await waitFor(
-          () => find.byType(ModeDashboardScreen).evaluate().isNotEmpty,
+          () =>
+              find.byType(ModeDashboardScreen).evaluate().isNotEmpty ||
+              find.byType(CourseDetailScreen).evaluate().isNotEmpty,
         );
       }
 
