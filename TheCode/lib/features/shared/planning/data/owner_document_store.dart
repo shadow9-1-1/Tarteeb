@@ -204,6 +204,15 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.conflict,
             );
           }
+          if (create &&
+              codec.kind == DocumentKind.task &&
+              link.kind == DocumentKind.course &&
+              data['archived'] == true) {
+            return StoreRejection(
+              'New assignments require an active course.',
+              FailureKind.conflict,
+            );
+          }
         }
         if (!isSessionCurrent) {
           return StoreRejection(

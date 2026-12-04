@@ -9,6 +9,7 @@ class TaskDueDateField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.enabled = true,
+    this.isRequired = false,
     this.focusNode,
     super.key,
   });
@@ -16,6 +17,7 @@ class TaskDueDateField extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onChanged;
   final bool enabled;
+  final bool isRequired;
   final FocusNode? focusNode;
 
   @override
@@ -23,12 +25,16 @@ class TaskDueDateField extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppTextField(
-        label: 'Due date (optional)',
+        label: isRequired ? 'Due date' : 'Due date (optional)',
         controller: controller,
         focusNode: focusNode,
         enabled: enabled,
-        helperText: 'Use YYYY-MM-DD, or leave blank. Past dates are allowed.',
-        validator: (value) => validateTaskDueDate(value?.trim()),
+        helperText: isRequired
+            ? 'Use YYYY-MM-DD. Past dates are allowed.'
+            : 'Use YYYY-MM-DD, or leave blank. Past dates are allowed.',
+        validator: (value) => isRequired && (value?.trim().isEmpty ?? true)
+            ? 'Enter a due date.'
+            : validateTaskDueDate(value?.trim()),
         onChanged: (_) => onChanged(),
         textInputAction: TextInputAction.next,
       ),

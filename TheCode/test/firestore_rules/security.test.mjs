@@ -270,6 +270,24 @@ test('links remain same-owner and same-mode; atomic own parent creation works', 
   await assertSucceeds(batch.commit());
 });
 
+test('FR-C05 creates require an own active course; archive preserves existing assignment updates', async () => {
+  const client = db('alice');
+  const assignment = { ...dataFor('tasks', 'alice', { create: true }),
+    title: 'Assignment report', dueAt: null, dueDate: '2027-01-01', status: 'inProgress', priority: 'high' };
+  for (const [index, courseId] of ['bob-only', 'missing', 'users/bob/courses/course-1'].entries()) {
+    const target = doc(client, `users/alice/tasks/rejected-${index}`);
+    await assertFails(setDoc(target, { ...assignment, courseId }));
+    assert.equal((await getDoc(target)).exists(), false);
+  }
+  await assertFails(setDoc(doc(client, 'users/alice/tasks/forged-owner'), { ...assignment, ownerId: 'bob' }));
+  const target = doc(client, 'users/alice/tasks/new-assignment');
+  await assertSucceeds(setDoc(target, assignment));
+  assert.equal((await getDoc(target)).data().courseId, 'course-1');
+  await assertSucceeds(updateDoc(doc(client, 'users/alice/courses/course-1'), { archived: true, updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(client, 'users/alice/tasks/late-assignment'), assignment));
+  await assertSucceeds(updateDoc(target, { status: 'completed', updatedAt: serverTimestamp() }));
+});
+
 test('audit fields and unknown privileged fields cannot be forged', async () => {
   for (const kind of kinds) {
     const existing = doc(db('alice'), pathFor(kind, 'alice'));

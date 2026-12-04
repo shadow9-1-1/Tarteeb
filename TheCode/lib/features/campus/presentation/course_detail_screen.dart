@@ -66,6 +66,10 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                     onPressed: () => context.go('/campus'),
                     child: const Text('Campus dashboard'),
                   ),
+                  TextButton(
+                    onPressed: () => context.go('/campus/tasks'),
+                    child: const Text('Campus tasks'),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
@@ -145,6 +149,17 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
         const SizedBox(height: 12),
         CourseManagement(courseId: widget.courseId),
         _heading(context, 'Assignments'),
+        if (!course.archived)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.icon(
+              onPressed: () => context.go(
+                '/campus/courses/${Uri.encodeComponent(course.metadata.id)}/assignments/new',
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Add assignment'),
+            ),
+          ),
         Text(
           '${detail.assignments.length} assignments · All statuses · Due date order',
         ),

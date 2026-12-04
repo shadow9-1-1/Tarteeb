@@ -64,6 +64,11 @@ abstract final class AppRoutes {
   static String? destination(String? value) {
     final uri = value == null ? null : Uri.tryParse(value);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+    if (uri.path == '/campus/assignments/new' ||
+        RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}/assignments/new$')
+            .hasMatch(uri.path)) {
+      return uri.path;
+    }
     if (!uri.path.endsWith('/new/edit') &&
         RegExp(r'^/(campus|personal)/tasks/[A-Za-z0-9_-]{1,128}(/edit)?$')
             .hasMatch(uri.path)) {

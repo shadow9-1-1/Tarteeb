@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
 import '../../features/campus/presentation/campus_tasks_screen.dart';
+import '../../features/campus/presentation/assignment_editor_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -353,6 +354,14 @@ GoRouter createAppRouter({
               name: AppRoutes.campus,
               path: AppRoutes.campusPath,
               routes: [
+                GoRoute(
+                  path: 'assignments/new',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'campus-assignment-new',
+                    child: const AssignmentEditorScreen(),
+                  ),
+                ),
                 for (final section in [
                   'classes',
                   'upcoming',
@@ -382,6 +391,19 @@ GoRouter createAppRouter({
                             GoRoute(
                               name: 'campus-course',
                               path: ':courseId',
+                              routes: [
+                                GoRoute(
+                                  path: 'assignments/new',
+                                  builder: (context, state) => ModeWorkspace(
+                                    workspaceLabel: workspaceLabel,
+                                    mode: 'campus-course-assignment-new',
+                                    child: AssignmentEditorScreen(
+                                      courseId:
+                                          state.pathParameters['courseId'],
+                                    ),
+                                  ),
+                                ),
+                              ],
                               builder: (context, state) => ModeWorkspace(
                                 workspaceLabel: workspaceLabel,
                                 mode:

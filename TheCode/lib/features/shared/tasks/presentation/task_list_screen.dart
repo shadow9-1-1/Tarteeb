@@ -10,8 +10,9 @@ import 'task_list.dart';
 import 'task_navigation.dart';
 
 class TaskListScreen extends ConsumerWidget {
-  const TaskListScreen({required this.mode, super.key});
+  const TaskListScreen({required this.mode, this.additionalAction, super.key});
   final TaskMode mode;
+  final Widget? additionalAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,10 +44,17 @@ class TaskListScreen extends ConsumerWidget {
                       : 'Mock workspace · Changes last until the app restarts.',
                 ),
                 const SizedBox(height: AppSpacing.md),
-                AppButton(
-                  label: 'New task',
-                  icon: Icons.add,
-                  onPressed: () => context.go(TaskNavigation.create(mode)),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    AppButton(
+                      label: 'New task',
+                      icon: Icons.add,
+                      onPressed: () => context.go(TaskNavigation.create(mode)),
+                    ),
+                    ?additionalAction,
+                  ],
                 ),
               ],
             ),

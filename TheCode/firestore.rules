@@ -793,7 +793,9 @@ service cloud.firestore {
       match /{collection}/{documentId} {
         allow get, list: if owner(uid) && userCollection(collection);
         allow create: if owner(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)
-          && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid);
+          && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid)
+          && (collection != 'tasks' || request.resource.data.courseId == null
+            || getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(request.resource.data.courseId)).data.archived == false);
         allow update: if owner(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
           && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid);
         allow delete: if false;

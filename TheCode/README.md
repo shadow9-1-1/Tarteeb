@@ -188,6 +188,8 @@ Campus course creation, editing and archiving are documented in
 preservation and the manual verification scenario.
 The [course detail page](docs/course-details.md) lists linked assignments and
 upcoming events, with stable-ID filtering and navigation/reload verification.
+[Assignment creation](docs/assignments.md) adds course-linked tasks with a required
+due date, status and priority, including ownership checks and verification steps.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document
 models, strict converters and an authenticated owner-bound store. The accompanying
