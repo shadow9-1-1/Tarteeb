@@ -1,3 +1,5 @@
+import '../../features/personal/presentation/personal_focus_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -464,7 +466,9 @@ GoRouter createAppRouter({
                   builder: (context, state) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-focus',
-                    child: const FocusScreen(mode: TaskMode.personal),
+                    child: PersonalFocusScreen(
+                      initialTaskId: state.uri.queryParameters['task'],
+                    ),
                   ),
                 ),
                 GoRoute(

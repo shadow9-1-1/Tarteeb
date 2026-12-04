@@ -12,6 +12,10 @@ Both workspaces show that same timer and its owning mode; navigating cannot star
 another simultaneous timer. Each focus/break is started explicitly. This feature
 does not add automatic Pomodoro cycles, session history or completion alarms.
 
+Personal task-linked sessions extend this timer in [FR-P13](personal-focus.md),
+including saved session history and retryable pending receipts. The original
+unlinked focus/break behavior described here remains available.
+
 ## State and persistence
 
 - Running: UTC deadline plus the configured duration and remaining milliseconds

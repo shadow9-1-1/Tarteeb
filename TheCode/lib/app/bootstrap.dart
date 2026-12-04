@@ -1,3 +1,6 @@
+import '../features/personal/application/personal_focus_providers.dart';
+import '../features/personal/data/preferences_personal_focus_repository.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -137,10 +140,21 @@ Widget createApp(
     if (firebase != null)
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),
     calendarRepositoryProvider.overrideWith(composeCalendarRepository),
+    if (firebase == null)
+      personalFocusRepositoryProvider.overrideWith(
+        (ref) => PreferencesPersonalFocusRepository(
+          ownerId: 'demo',
+          namespace: config.environment.name,
+        ),
+      ),
     focusTimerViewModelProvider.overrideWith((ref) {
       final model = FocusTimerViewModel(
         PreferencesFocusTimerRepository(namespace: config.environment.name),
         clock: ref.watch(appClockProvider),
+        linkTask: (owner, id) =>
+            ref.read(personalFocusActionsProvider).link(owner, id),
+        saveSession: (timer) =>
+            ref.read(personalFocusActionsProvider).save(timer),
       );
       ref.onDispose(model.dispose);
       return model;

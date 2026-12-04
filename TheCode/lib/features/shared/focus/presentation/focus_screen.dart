@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,14 +10,22 @@ import '../domain/focus_timer.dart';
 import 'focus_duration_form.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
-  const FocusScreen({required this.mode, super.key});
+  const FocusScreen({
+    required this.mode,
+    this.taskId,
+    this.canStart = true,
+    super.key,
+  });
   final TaskMode mode;
+  final String? taskId;
+  final bool canStart;
   @override
   ConsumerState<FocusScreen> createState() => _FocusScreenState();
 }
 
 class _FocusScreenState extends ConsumerState<FocusScreen> {
   FocusPhase _phase = FocusPhase.focus;
+  final _durationStorage = PageStorageBucket();
   @override
   Widget build(BuildContext context) {
     final model = ref.watch(focusTimerViewModelProvider);
@@ -32,7 +41,28 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
           initialData: model.state,
           builder: (context, _) {
             final state = model.state;
-            final timer = state.timer;
+            final savedTimer = state.timer;
+            final timer =
+                widget.mode != TaskMode.personal &&
+                    savedTimer?.taskLink != null &&
+                    savedTimer!.status == TimerStatus.finished &&
+                    !savedTimer.pendingRecord
+                ? null
+                : savedTimer;
+            if (timer?.taskLink != null && widget.mode != TaskMode.personal) {
+              return Column(
+                children: [
+                  const Text(
+                    'A Personal task focus session is active or waiting to save.',
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/personal/focus'),
+                    child: const Text('Open Personal focus'),
+                  ),
+                ],
+              );
+            }
+            final pending = timer?.pendingRecord == true;
             final active =
                 timer != null && timer.status != TimerStatus.finished;
             final enabled = state.ready && !state.busy;
@@ -56,7 +86,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   const LinearProgressIndicator(
                     semanticsLabel: 'Saving or restoring timer',
                   ),
-                if (state.message != null) ...[
+                if (state.message != null &&
+                    !(savedTimer?.taskLink != null &&
+                        widget.mode != TaskMode.personal)) ...[
                   Semantics(liveRegion: true, child: Text(state.message!)),
                   if (!state.ready && !state.busy)
                     Wrap(
@@ -79,6 +111,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   Text(
                     '${timer.mode == TaskMode.campus ? 'Campus' : 'Personal'} · $label',
                   ),
+                if (timer?.taskLink != null)
+                  Text('Linked task: ${timer!.taskLink!.title}'),
                 Semantics(liveRegion: true, child: Text('$label $status')),
                 Semantics(
                   label:
@@ -91,7 +125,12 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (active)
+                if (pending)
+                  AppButton(
+                    label: 'Retry saving session',
+                    onPressed: enabled ? model.retrySession : null,
+                  )
+                else if (active)
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -135,8 +174,18 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   const SizedBox(height: 12),
                   AppButton(
                     label: 'Start ${_phase.label.toLowerCase()}',
-                    onPressed: enabled && preferences != null
-                        ? () => model.start(widget.mode, _phase, preferences)
+                    onPressed:
+                        enabled &&
+                            preferences != null &&
+                            (_phase != FocusPhase.focus || widget.canStart)
+                        ? () => model.start(
+                            widget.mode,
+                            _phase,
+                            preferences,
+                            taskId: _phase == FocusPhase.focus
+                                ? widget.taskId
+                                : null,
+                          )
                         : null,
                   ),
                 ],
@@ -147,13 +196,17 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 const SizedBox(height: 16),
                 if (preferences != null)
                   ExpansionTile(
+                    key: const PageStorageKey('focus-durations'),
                     title: const Text('Configure durations'),
                     children: [
-                      FocusDurationForm(
-                        key: ValueKey(state.owner),
-                        settings: preferences,
-                        onSave: (value) =>
-                            ref.read(settingsActionsProvider).setFocus(value),
+                      PageStorage(
+                        bucket: _durationStorage,
+                        child: FocusDurationForm(
+                          key: ValueKey(state.owner),
+                          settings: preferences,
+                          onSave: (value) =>
+                              ref.read(settingsActionsProvider).setFocus(value),
+                        ),
                       ),
                     ],
                   )

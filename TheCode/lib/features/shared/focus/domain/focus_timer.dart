@@ -1,3 +1,4 @@
+import '../../planning/domain/planning_document.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../tasks/domain/task_mode.dart';
 
@@ -29,6 +30,11 @@ class FocusTimer {
     required this.durationMilliseconds,
     required this.remainingMilliseconds,
     this.deadline,
+    this.taskLink,
+    this.startedAt,
+    this.endedAt,
+    this.focusedMilliseconds,
+    this.recorded = false,
   });
 
   factory FocusTimer.start({
@@ -37,8 +43,13 @@ class FocusTimer {
     required FocusPhase phase,
     required FocusSettings settings,
     required DateTime now,
+    FocusTaskLink? taskLink,
   }) {
     if (owner.trim().isEmpty) throw ArgumentError('An owner is required.');
+    if (taskLink != null &&
+        (mode != TaskMode.personal || phase != FocusPhase.focus)) {
+      throw ArgumentError('Task focus is Personal-only.');
+    }
     final duration = Duration(minutes: phase.minutes(settings));
     return FocusTimer._(
       owner: owner,
@@ -48,6 +59,8 @@ class FocusTimer {
       durationMilliseconds: duration.inMilliseconds,
       remainingMilliseconds: duration.inMilliseconds,
       deadline: now.toUtc().add(duration),
+      taskLink: taskLink,
+      startedAt: taskLink == null ? null : now.toUtc(),
     );
   }
 
@@ -57,6 +70,12 @@ class FocusTimer {
   final TimerStatus status;
   final int durationMilliseconds, remainingMilliseconds;
   final DateTime? deadline;
+  final FocusTaskLink? taskLink;
+  final DateTime? startedAt, endedAt;
+  final int? focusedMilliseconds;
+  final bool recorded;
+  bool get pendingRecord =>
+      taskLink != null && status == TimerStatus.finished && !recorded;
 
   Duration remainingAt(DateTime now) => Duration(
     milliseconds: status == TimerStatus.running
@@ -69,7 +88,7 @@ class FocusTimer {
 
   FocusTimer at(DateTime now) =>
       status == TimerStatus.running && remainingAt(now) == Duration.zero
-      ? finish()
+      ? finish(deadline)
       : this;
 
   FocusTimer pause(DateTime now) {
@@ -91,12 +110,42 @@ class FocusTimer {
           ),
         );
 
-  FocusTimer finish() => _copy(status: TimerStatus.finished, remaining: 0);
+  FocusTimer finish([DateTime? now]) {
+    if (status == TimerStatus.finished) return this;
+    if (taskLink == null) {
+      return _copy(status: TimerStatus.finished, remaining: 0);
+    }
+    if (now == null) {
+      throw ArgumentError('Linked sessions require an end time.');
+    }
+    final end = status == TimerStatus.running && !now.isBefore(deadline!)
+        ? deadline!
+        : now.toUtc();
+    final safeEnd = end.isBefore(startedAt!) ? startedAt! : end;
+    final elapsed = (durationMilliseconds - remainingAt(safeEnd).inMilliseconds)
+        .clamp(0, safeEnd.difference(startedAt!).inMilliseconds);
+    return _copy(
+      status: TimerStatus.finished,
+      remaining: 0,
+      endedAt: safeEnd,
+      focusedMilliseconds: elapsed,
+    );
+  }
+
+  FocusTimer markRecorded() => _copy(
+    status: status,
+    remaining: remainingMilliseconds,
+    deadline: deadline,
+    recorded: true,
+  );
 
   FocusTimer _copy({
     required TimerStatus status,
     required int remaining,
     DateTime? deadline,
+    DateTime? endedAt,
+    int? focusedMilliseconds,
+    bool? recorded,
   }) => FocusTimer._(
     owner: owner,
     mode: mode,
@@ -105,6 +154,11 @@ class FocusTimer {
     durationMilliseconds: durationMilliseconds,
     remainingMilliseconds: remaining,
     deadline: deadline,
+    taskLink: taskLink,
+    startedAt: startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    focusedMilliseconds: focusedMilliseconds ?? this.focusedMilliseconds,
+    recorded: recorded ?? this.recorded,
   );
 
   Map<String, Object?> toJson() => {
@@ -115,6 +169,16 @@ class FocusTimer {
     'durationMs': durationMilliseconds,
     'remainingMs': remainingMilliseconds,
     'deadline': deadline?.toIso8601String(),
+    if (taskLink != null)
+      'taskSession': {
+        'id': taskLink!.sessionId,
+        'taskId': taskLink!.taskId,
+        'title': taskLink!.title,
+        'startedAt': startedAt!.toIso8601String(),
+        'endedAt': endedAt?.toIso8601String(),
+        'focusedMs': focusedMilliseconds,
+        'recorded': recorded,
+      },
   };
 
   factory FocusTimer.fromJson(Map<String, dynamic> json) {
@@ -138,6 +202,41 @@ class FocusTimer {
             : deadline != null)) {
       throw const FormatException('Invalid saved focus timer.');
     }
+    final raw = json['taskSession'] as Map<String, dynamic>?;
+    final link = raw == null
+        ? null
+        : FocusTaskLink(
+            sessionId: raw['id'] as String,
+            taskId: raw['taskId'] as String,
+            title: raw['title'] as String,
+          );
+    final started = raw == null
+        ? null
+        : DateTime.parse(raw['startedAt'] as String);
+    final ended = raw?['endedAt'] == null
+        ? null
+        : DateTime.parse(raw!['endedAt'] as String);
+    final focused = raw?['focusedMs'] as int?;
+    final recorded = raw?['recorded'] as bool? ?? false;
+    if (link != null &&
+        (mode != TaskMode.personal ||
+            phase != FocusPhase.focus ||
+            started == null ||
+            !started.isUtc ||
+            started.year < 1 ||
+            started.year > 9999 ||
+            (status == TimerStatus.finished
+                ? ended == null ||
+                      !ended.isUtc ||
+                      ended.isBefore(started) ||
+                      ended.year > 9999 ||
+                      focused == null ||
+                      focused < 0 ||
+                      focused > duration ||
+                      focused > ended.difference(started).inMilliseconds
+                : ended != null || focused != null || recorded))) {
+      throw const FormatException('Invalid linked focus session.');
+    }
     return FocusTimer._(
       owner: owner,
       mode: mode,
@@ -146,6 +245,11 @@ class FocusTimer {
       durationMilliseconds: duration,
       remainingMilliseconds: remaining,
       deadline: deadline,
+      taskLink: link,
+      startedAt: started,
+      endedAt: ended,
+      focusedMilliseconds: focused,
+      recorded: recorded,
     );
   }
 }
@@ -154,4 +258,19 @@ abstract interface class FocusTimerRepository {
   Future<FocusTimer?> read(String owner);
   Future<void> save(FocusTimer timer);
   Future<void> clear(String owner);
+}
+
+class FocusTaskLink {
+  FocusTaskLink({
+    required this.sessionId,
+    required this.taskId,
+    required this.title,
+  }) {
+    validateDocumentId(sessionId);
+    validateDocumentId(taskId);
+    if (title.trim().isEmpty || title.length > 160) {
+      throw const FormatException('Invalid task title.');
+    }
+  }
+  final String sessionId, taskId, title;
 }

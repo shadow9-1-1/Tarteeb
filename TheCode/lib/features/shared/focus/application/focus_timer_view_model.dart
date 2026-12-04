@@ -25,9 +25,15 @@ class FocusTimerState {
 }
 
 class FocusTimerViewModel {
-  FocusTimerViewModel(this._repository, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  FocusTimerViewModel(
+    this._repository, {
+    DateTime Function()? clock,
+    this.linkTask,
+    this.saveSession,
+  }) : _clock = clock ?? DateTime.now;
   final FocusTimerRepository _repository;
+  final Future<FocusTaskLink> Function(String owner, String taskId)? linkTask;
+  final Future<void> Function(FocusTimer timer)? saveSession;
   final DateTime Function() _clock;
   final _changes = StreamController<FocusTimerState>.broadcast(sync: true);
   Stream<FocusTimerState> get changes => _changes.stream;
@@ -63,9 +69,12 @@ class FocusTimerViewModel {
           throw StateError('Wrong owner');
         }
         if (_current(generation)) {
-          _emit(
-            FocusTimerState(owner: owner, ready: true, timer: timer?.at(now)),
-          );
+          final restored = timer?.at(now);
+          if (restored?.pendingRecord == true) {
+            await _record(restored!, generation);
+          } else {
+            _emit(FocusTimerState(owner: owner, ready: true, timer: restored));
+          }
         }
       } catch (_) {
         if (_current(generation)) {
@@ -89,41 +98,101 @@ class FocusTimerViewModel {
         state.timer?.status != TimerStatus.running) {
       return;
     }
+    final sampled = state.timer?.at(now);
+    if (sampled?.pendingRecord == true) {
+      unawaited(_change(() => sampled));
+      return;
+    }
     _emit(
       FocusTimerState(
         owner: state.owner,
         ready: true,
-        timer: state.timer?.at(now),
+        timer: sampled,
         message: state.message,
       ),
     );
   }
 
-  Future<void> start(TaskMode mode, FocusPhase phase, FocusSettings settings) =>
-      _change(() {
-        final current = state.timer?.at(now);
-        if (current != null && current.status != TimerStatus.finished) {
-          return current;
-        }
-        return FocusTimer.start(
-          owner: state.owner!,
-          mode: mode,
-          phase: phase,
-          settings: settings,
-          now: now,
-        );
-      });
+  Future<void> start(
+    TaskMode mode,
+    FocusPhase phase,
+    FocusSettings settings, {
+    String? taskId,
+  }) => _change(() async {
+    final current = state.timer?.at(now);
+    if (current != null &&
+        (current.status != TimerStatus.finished || current.pendingRecord)) {
+      return current;
+    }
+    final owner = state.owner!;
+    FocusTaskLink? link;
+    if (taskId != null) {
+      if (mode != TaskMode.personal ||
+          phase != FocusPhase.focus ||
+          linkTask == null) {
+        throw StateError('Task focus is unavailable.');
+      }
+      link = await linkTask!(owner, taskId);
+    }
+    return FocusTimer.start(
+      owner: owner,
+      mode: mode,
+      phase: phase,
+      settings: settings,
+      now: now,
+      taskLink: link,
+    );
+  });
   Future<void> pause() => _change(() => state.timer?.pause(now));
   Future<void> resume() => _change(() => state.timer?.resume(now));
-  Future<void> finish() => _change(() => state.timer?.finish());
+  Future<void> finish() => _change(() => state.timer?.finish(now));
+  Future<void> retrySession() => _change(() => state.timer);
 
-  Future<void> _change(FocusTimer? Function() transition) {
+  Future<void> _record(FocusTimer timer, int generation) async {
+    try {
+      // Durable pending receipt precedes the remote write. A retry reuses its ID.
+      await _repository.save(timer);
+      if (!_current(generation)) return;
+      if ((timer.focusedMilliseconds ?? 0) >= 1000) {
+        if (saveSession == null) {
+          throw StateError('Session storage unavailable.');
+        }
+        await saveSession!(timer);
+        if (!_current(generation)) return;
+      }
+      final saved = timer.markRecorded();
+      await _repository.save(saved);
+      if (_current(generation)) {
+        _emit(
+          FocusTimerState(
+            owner: timer.owner,
+            ready: true,
+            timer: saved,
+            message: (timer.focusedMilliseconds ?? 0) < 1000
+                ? 'Sessions shorter than one second are not added to history.'
+                : 'Focus session saved.',
+          ),
+        );
+      }
+    } catch (_) {
+      if (_current(generation)) {
+        _emit(
+          FocusTimerState(
+            owner: timer.owner,
+            ready: true,
+            timer: timer,
+            message: 'Your finished session is waiting to save. Reconnect and retry before starting another timer.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _change(FutureOr<FocusTimer?> Function() transition) {
     if (_disposed || state.busy || !state.ready || state.owner == null) {
       return Future.value();
     }
     final previous = state;
-    final timer = transition();
-    if (timer == null) return Future.value();
     final generation = _generation;
     _emit(
       FocusTimerState(
@@ -136,8 +205,17 @@ class FocusTimerViewModel {
     return _serial(() async {
       if (!_current(generation)) return;
       try {
+        final timer = await transition();
+        if (!_current(generation)) return;
+        if (timer == null) {
+          _emit(previous);
+          return;
+        }
         await _repository.save(timer);
-        if (_current(generation)) {
+        if (!_current(generation)) return;
+        if (timer.pendingRecord) {
+          await _record(timer, generation);
+        } else {
           _emit(
             FocusTimerState(
               owner: previous.owner,
@@ -153,8 +231,7 @@ class FocusTimerViewModel {
               owner: previous.owner,
               ready: true,
               timer: previous.timer?.at(now),
-              message:
-                  'The timer change could not be saved. Try the action again.',
+              message: 'The timer change could not be saved. Refresh the task list if the task changed, then try again.',
             ),
           );
         }

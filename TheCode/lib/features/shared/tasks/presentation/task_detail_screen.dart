@@ -254,6 +254,19 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ],
       ),
       const SizedBox(height: AppSpacing.md),
+      if (task.mode == TaskMode.personal && !task.isCompleted)
+        OutlinedButton.icon(
+          onPressed: _saving
+              ? null
+              : () => context.go(
+                  Uri(
+                    path: '/personal/focus',
+                    queryParameters: {'task': task.id},
+                  ).toString(),
+                ),
+          icon: const Icon(Icons.timer_outlined),
+          label: const Text('Focus on this task'),
+        ),
       TaskCompletionControl(task: task, enabled: !_saving),
       TaskStatusFeedback(task: task),
       if (_deleting) const AppLoader(label: 'Deleting task'),

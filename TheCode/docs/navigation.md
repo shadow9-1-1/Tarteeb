@@ -143,3 +143,6 @@ authenticated fake session explicitly; they do not weaken the production guard.
 - [StatefulShellRoute](https://pub.dev/documentation/go_router/latest/go_router/StatefulShellRoute-class.html)
 - [GoRouter state restoration](https://pub.dev/documentation/go_router/latest/topics/State%20restoration-topic.html)
 - [Shared preferences](https://pub.dev/packages/shared_preferences)
+
+Personal task focus: `/personal/focus?task={taskId}` preselects a task after sign-in;
+see [FR-P13](personal-focus.md). Starting always requires an explicit user action.
