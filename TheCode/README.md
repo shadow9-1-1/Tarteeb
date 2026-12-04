@@ -150,6 +150,14 @@ npm test --prefix test/firestore_rules
 
 See [Firestore access policy, prerequisites and emulator verification](docs/firestore-security.md).
 
+Run the [critical Android end-to-end flow](docs/critical-flow-e2e.md) for signup,
+mode selection, task creation/editing/completion, Campus/Personal isolation,
+process-restart persistence, login and logout from a clean Firebase emulator state:
+
+```powershell
+firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell -NoProfile -ExecutionPolicy Bypass -File tool/verify_critical_flow.ps1 -Device emulator-5554"
+```
+
 ## Architecture
 
 - [Shared Platform epic: requirement links, milestone risks, integration paths and demo readiness](docs/shared-platform.md)
