@@ -9,6 +9,7 @@ import '../../features/campus/presentation/assignment_list_screen.dart';
 import '../../features/campus/presentation/campus_reminders_screen.dart';
 import '../../features/campus/domain/assignment_order.dart';
 import '../../features/personal/presentation/personal_screen.dart';
+import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
@@ -482,6 +483,14 @@ GoRouter createAppRouter({
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
                     child: const PersonalTasksScreen(),
+                  ),
+                ),
+                GoRoute(
+                  path: 'habits',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-habits',
+                    child: const PersonalHabitsScreen(),
                   ),
                 ),
                 GoRoute(

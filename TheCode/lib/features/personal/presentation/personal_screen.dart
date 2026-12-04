@@ -62,6 +62,11 @@ class PersonalScreen extends ConsumerWidget {
                       icon: const Icon(Icons.calendar_today_outlined),
                       label: const Text('Open planner'),
                     ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/personal/habits'),
+                      icon: const Icon(Icons.repeat),
+                      label: const Text('Habits'),
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),

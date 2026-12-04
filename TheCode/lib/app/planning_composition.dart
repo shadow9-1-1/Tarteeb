@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/personal/application/habit_providers.dart';
 import '../features/shared/calendar/data/planning_calendar_repository.dart';
 import '../features/shared/calendar/data/task_calendar_repository.dart';
 import '../features/shared/calendar/domain/calendar_repository.dart';
@@ -24,7 +25,10 @@ DashboardRepository composeDashboardRepository(Ref ref) =>
 CalendarRepository composeCalendarRepository(Ref ref) =>
     ref.watch(persistentTasksEnabledProvider)
     ? PlanningCalendarRepository(ref.watch(planningRepositoriesProvider))
-    : TaskCalendarRepository(ref.watch(taskRepositoryProvider));
+    : TaskCalendarRepository(
+        ref.watch(taskRepositoryProvider),
+        habits: ref.watch(personalHabitRepositoryProvider),
+      );
 
 TaskRepository composePersistentTaskRepository(Ref ref) {
   ref.watch(

@@ -179,10 +179,11 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.invalidData,
             );
           }
-          if (codec.kind == DocumentKind.course &&
+          if ((codec.kind == DocumentKind.course ||
+                  codec.kind == DocumentKind.habit) &&
               existing.metadata.updatedAt != document.metadata.updatedAt) {
             return StoreRejection(
-              'Course changed since it was loaded.',
+              'Document changed since it was loaded.',
               FailureKind.conflict,
             );
           }

@@ -9,16 +9,25 @@ class ReminderControl extends ConsumerStatefulWidget {
   const ReminderControl({
     required this.source,
     this.dateOnly = false,
+    this.initialLeadMinutes = 15,
     super.key,
   });
   final ReminderSource source;
   final bool dateOnly;
+  final int initialLeadMinutes;
   @override
   ConsumerState<ReminderControl> createState() => _ReminderControlState();
 }
 
 class _ReminderControlState extends ConsumerState<ReminderControl> {
-  int _lead = 15, _minute = 540;
+  late int _lead;
+  int _minute = 540;
+  @override
+  void initState() {
+    super.initState();
+    _lead = widget.initialLeadMinutes;
+  }
+
   bool _dirty = false, _saving = false;
   String? _error;
   @override

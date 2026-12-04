@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/personal/application/habit_providers.dart';
+import '../features/personal/data/in_memory_habit_repository.dart';
+
 import '../core/firebase/firebase_clients.dart';
 import '../core/state/app_clock.dart';
 import '../features/shared/focus/application/focus_timer_view_model.dart';
@@ -74,6 +77,10 @@ Widget createApp(
   DateTime Function()? dashboardClock,
 }) => ProviderScope(
   overrides: [
+    if (firebase == null)
+      personalHabitRepositoryProvider.overrideWith(
+        (ref) => InMemoryHabitRepository('demo'),
+      ),
     if (dashboardClock != null)
       dashboardClockProvider.overrideWithValue(dashboardClock),
     settingsRepositoryProvider.overrideWith(
