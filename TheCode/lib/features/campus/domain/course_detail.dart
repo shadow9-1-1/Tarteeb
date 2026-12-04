@@ -3,6 +3,7 @@ import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import 'assignment_order.dart';
 
 /// All active linked assignments, independently of the upcoming event window.
 class CourseDetail {
@@ -47,26 +48,8 @@ abstract final class CourseDetailCalculator {
               task.courseId == id,
         )
         .toList();
-    String? dueDay(TaskDocument task) =>
-        task.dueDate ??
-        (task.dueAt == null
-            ? null
-            : DashboardCalculator.dateKey(
-                DashboardCalculator.local(task.dueAt!, zone),
-              ));
     assignments.sort((a, b) {
-      final left = dueDay(a), right = dueDay(b);
-      if (left == null && right != null) return 1;
-      if (left != null && right == null) return -1;
-      var order = left == null ? 0 : left.compareTo(right!);
-      if (order == 0 && left != null) {
-        // A date-only deadline remains due throughout its local calendar day.
-        order = a.dueAt == null
-            ? (b.dueAt == null ? 0 : 1)
-            : b.dueAt == null
-            ? -1
-            : a.dueAt!.compareTo(b.dueAt!);
-      }
+      final order = compareAssignmentDeadlines(a, b, zone);
       return order == 0 ? a.metadata.id.compareTo(b.metadata.id) : order;
     });
     final meetings = records.meetings

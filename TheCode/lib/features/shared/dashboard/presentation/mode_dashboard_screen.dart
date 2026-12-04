@@ -95,6 +95,11 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                         onPressed: () => context.go('/campus/courses'),
                         child: const Text('Courses'),
                       ),
+                    if (mode == TaskMode.campus)
+                      OutlinedButton(
+                        onPressed: () => context.go('/campus/assignments'),
+                        child: const Text('View assignments'),
+                      ),
                     OutlinedButton.icon(
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh),

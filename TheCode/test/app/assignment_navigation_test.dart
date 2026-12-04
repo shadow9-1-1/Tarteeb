@@ -5,6 +5,7 @@ import 'campus_test.dart' as campus;
 
 void main() {
   for (final path in [
+    '/campus/assignments?sort=course',
     '/campus/assignments/new',
     '/campus/courses/course-1/assignments/new',
   ]) {
@@ -17,7 +18,7 @@ void main() {
         expect(find.text('Assignment title'), findsNothing);
         await tapVisible(tester, find.text('Enter demo workspace'));
         expect(
-          campus.router(tester).routeInformationProvider.value.uri.path,
+          campus.router(tester).routeInformationProvider.value.uri.toString(),
           path,
         );
         expect(

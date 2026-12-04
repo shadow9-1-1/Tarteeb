@@ -13,10 +13,21 @@ class CampusTasksScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => TaskListScreen(
     mode: TaskMode.campus,
     additionalAction: ref.watch(persistentTasksEnabledProvider)
-        ? OutlinedButton.icon(
-            onPressed: () => context.go('/campus/assignments/new'),
-            icon: const Icon(Icons.assignment_outlined),
-            label: const Text('New assignment'),
+        ? Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.go('/campus/assignments'),
+                icon: const Icon(Icons.sort),
+                label: const Text('View assignments'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/campus/assignments/new'),
+                icon: const Icon(Icons.assignment_outlined),
+                label: const Text('New assignment'),
+              ),
+            ],
           )
         : null,
   );

@@ -70,6 +70,10 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                     onPressed: () => context.go('/campus/tasks'),
                     child: const Text('Campus tasks'),
                   ),
+                  TextButton(
+                    onPressed: () => context.go('/campus/assignments'),
+                    child: const Text('View assignments'),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),

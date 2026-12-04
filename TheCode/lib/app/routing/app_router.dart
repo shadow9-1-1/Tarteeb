@@ -5,6 +5,8 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
 import '../../features/campus/presentation/campus_tasks_screen.dart';
 import '../../features/campus/presentation/assignment_editor_screen.dart';
+import '../../features/campus/presentation/assignment_list_screen.dart';
+import '../../features/campus/domain/assignment_order.dart';
 import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -354,6 +356,18 @@ GoRouter createAppRouter({
               name: AppRoutes.campus,
               path: AppRoutes.campusPath,
               routes: [
+                GoRoute(
+                  path: 'assignments',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'campus-assignments',
+                    child: AssignmentListScreen(
+                      sort: AssignmentSort.parse(
+                        state.uri.queryParameters['sort'],
+                      ),
+                    ),
+                  ),
+                ),
                 GoRoute(
                   path: 'assignments/new',
                   builder: (context, state) => ModeWorkspace(
