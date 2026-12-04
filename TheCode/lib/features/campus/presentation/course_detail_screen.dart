@@ -11,6 +11,8 @@ import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/course_detail_providers.dart';
 import '../domain/course_detail.dart';
 import 'course_management.dart';
+import '../../shared/reminders/domain/reminder.dart';
+import '../../shared/reminders/presentation/reminder_control.dart';
 
 class CourseDetailScreen extends ConsumerStatefulWidget {
   const CourseDetailScreen({required this.courseId, super.key});
@@ -73,6 +75,10 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   TextButton(
                     onPressed: () => context.go('/campus/assignments'),
                     child: const Text('View assignments'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/campus/reminders'),
+                    child: const Text('Campus reminders'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
@@ -200,6 +206,16 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                           : 'No due date',
                     ),
                     const Text('Open assignment'),
+                    if (!course.archived)
+                      if (ReminderTargets.task(task.toDomain())
+                          case final target?)
+                        ReminderControl(
+                          key: ValueKey(
+                            '${course.metadata.ownerId}/${target.source.key}',
+                          ),
+                          source: target.source,
+                          dateOnly: target.date != null,
+                        ),
                   ],
                 ),
               ),
@@ -238,6 +254,14 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                       (event.until?.isAfter(detail.now) ?? false))
                     const Text('Ongoing'),
                   if (event.detail.isNotEmpty) Text(event.detail),
+                  if (detail.eventReminders[event.identity] case final target?)
+                    ReminderControl(
+                      key: ValueKey(
+                        '${course.metadata.ownerId}/${target.source.key}',
+                      ),
+                      source: target.source,
+                      dateOnly: target.date != null,
+                    ),
                   if ((event.sourceKind ?? event.kind) == ActivityKind.task)
                     TextButton(
                       onPressed: () => _openTask(event.sourceId ?? event.id),

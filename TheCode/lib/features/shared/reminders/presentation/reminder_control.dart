@@ -80,6 +80,7 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
             DropdownButtonFormField<int>(
               initialValue: _lead,
               isExpanded: true,
+              itemHeight: null,
               decoration: const InputDecoration(labelText: 'Remind me'),
               items: [
                 for (final (value, label) in [

@@ -192,6 +192,8 @@ upcoming events, with stable-ID filtering and navigation/reload verification.
 due date, status and priority, including ownership checks and verification steps.
 [Assignment sorting](docs/assignment-sorting.md) provides a Campus-only list ordered
 by due date or course, with deterministic ties and URL-based sort restoration.
+[Campus reminders](docs/campus-reminders.md) schedule local assignment, exam/course
+event and class-occurrence alerts, with source edit/archive reconciliation.
 
 The [schema contract](docs/schema/firestore-schema.md) now defines typed document
 models, strict converters and an authenticated owner-bound store. The accompanying

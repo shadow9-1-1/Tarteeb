@@ -18,6 +18,11 @@ class CampusTasksScreen extends ConsumerWidget {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
+                onPressed: () => context.go('/campus/reminders'),
+                icon: const Icon(Icons.notifications_outlined),
+                label: const Text('Campus reminders'),
+              ),
+              OutlinedButton.icon(
                 onPressed: () => context.go('/campus/assignments'),
                 icon: const Icon(Icons.sort),
                 label: const Text('View assignments'),

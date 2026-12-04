@@ -145,6 +145,15 @@ abstract final class ReminderTargets {
         if (t.metadata.id == source.id &&
             t.mode == source.mode &&
             !t.archived) {
+          // Historical assignments remain viewable after course archival, but
+          // their academic alerts must no longer fire.
+          if (t.mode == TaskMode.campus &&
+              t.courseId != null &&
+              !records.courses.any(
+                (c) => c.metadata.id == t.courseId && !c.archived,
+              )) {
+            return null;
+          }
           return task(t.toDomain());
         }
       }
@@ -154,6 +163,17 @@ abstract final class ReminderTargets {
       for (final e in records.calendar) {
         if (e.metadata.id != source.id || e.mode != source.mode || e.archived) {
           continue;
+        }
+        if (e.mode == TaskMode.campus && e.sourceType == CalendarSource.task) {
+          final task = records.tasks
+              .where((t) => t.metadata.id == e.sourceId)
+              .firstOrNull;
+          if (task?.courseId != null &&
+              !records.courses.any(
+                (c) => c.metadata.id == task!.courseId && !c.archived,
+              )) {
+            return null;
+          }
         }
         final page = CalendarCalculator.compute(
           records,

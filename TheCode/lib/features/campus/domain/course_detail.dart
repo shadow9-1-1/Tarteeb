@@ -4,6 +4,8 @@ import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import 'assignment_order.dart';
+import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/reminders/domain/reminder.dart';
 
 /// All active linked assignments, independently of the upcoming event window.
 class CourseDetail {
@@ -13,14 +15,17 @@ class CourseDetail {
     required this.timeZone,
     required List<TaskDocument> assignments,
     required List<UpcomingActivity> events,
+    Map<String, ReminderTarget> eventReminders = const {},
   }) : assignments = List.unmodifiable(assignments),
-       events = List.unmodifiable(events);
+       events = List.unmodifiable(events),
+       eventReminders = Map.unmodifiable(eventReminders);
 
   final CourseDocument course;
   final DateTime now;
   final String timeZone;
   final List<TaskDocument> assignments;
   final List<UpcomingActivity> events;
+  final Map<String, ReminderTarget> eventReminders;
 
   bool isOverdue(TaskDocument task) => TaskDeadline.isOverdue(
     task.toDomain(),
@@ -78,14 +83,40 @@ abstract final class CourseDetailCalculator {
       meetings: meetings,
       calendar: calendar,
     );
+    final events = course.archived
+        ? <UpcomingActivity>[]
+        : DashboardCalculator.compute(scoped, TaskMode.campus, now).upcoming;
+    final reminderTargets = <String, ReminderTarget>{};
+    for (final event in events) {
+      if (!event.at.isAfter(now) || event.kind == ActivityKind.task) continue;
+      String? occurrence;
+      if (event.kind == ActivityKind.meeting) {
+        final meeting = meetings
+            .where((m) => m.metadata.id == event.id)
+            .firstOrNull;
+        if (meeting == null) continue;
+        occurrence = DashboardCalculator.dateKey(
+          DashboardCalculator.local(event.at, meeting.timeZone),
+        );
+      }
+      final source = ReminderSource(
+        mode: TaskMode.campus,
+        kind: event.kind == ActivityKind.meeting
+            ? CalendarEntryKind.meeting
+            : CalendarEntryKind.calendar,
+        id: event.id,
+        occurrenceDate: occurrence,
+      );
+      final target = ReminderTargets.resolve(source, scoped);
+      if (target != null) reminderTargets[event.identity] = target;
+    }
     return CourseDetail(
       course: course,
       now: now.toUtc(),
       timeZone: zone,
       assignments: assignments,
-      events: course.archived
-          ? []
-          : DashboardCalculator.compute(scoped, TaskMode.campus, now).upcoming,
+      events: events,
+      eventReminders: reminderTargets,
     );
   }
 }
