@@ -70,6 +70,11 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                     label: const Text('Add task'),
                   ),
                   OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/planner'),
+                    icon: const Icon(Icons.view_week_outlined),
+                    label: const Text('Open planner'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: () => context.go('/personal/calendar'),
                     icon: const Icon(Icons.calendar_today_outlined),
                     label: const Text('Calendar'),

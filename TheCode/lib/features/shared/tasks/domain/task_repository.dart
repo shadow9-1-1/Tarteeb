@@ -5,6 +5,13 @@ import 'task_mode.dart';
 /// Resolve a mutation only after its adapter accepts it. The demo adapter is
 /// session-only; the Firebase adapter awaits server acknowledgment.
 abstract interface class TaskRepository {
+  /// Personal-only schedule patch. Null endpoints remove the block; deadlines,
+  /// checklist and other task fields must retain their latest saved values.
+  Future<Task> setPersonalSchedule({
+    required String id,
+    required DateTime? start,
+    required DateTime? end,
+  });
   Future<List<Task>> fetchTasks(TaskMode mode);
 
   Future<Task> createTask({

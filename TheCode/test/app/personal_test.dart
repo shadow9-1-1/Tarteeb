@@ -105,8 +105,8 @@ void main() {
           router(tester).routeInformationProvider.value.uri.path,
           '/personal/planner',
         );
-        expect(find.text('Your daily planner'), findsOneWidget);
-        expect(find.text('15:00–15:35'), findsOneWidget);
+        expect(find.text('Personal planner'), findsOneWidget);
+        expect(find.text('Unplanned tasks'), findsOneWidget);
         await tapVisible(tester, find.text('Personal dashboard'));
       }
       expect(tester.takeException(), isNull);
@@ -166,7 +166,7 @@ void main() {
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('Your daily habits will appear here.'), findsOneWidget);
     await tapVisible(tester, find.text('Open planner'));
-    expect(find.text('Room for what matters'), findsOneWidget);
+    expect(find.text('No tasks scheduled'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

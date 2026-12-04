@@ -27,7 +27,7 @@ owns the router for its widget lifetime and renders `MaterialApp.router`.
 | `campus-tasks`, `campus-resources` | `/campus/tasks`, `/campus/resources` | Task list and resource placeholder |
 | `personal` | `/personal` | Protected Personal dashboard |
 | `personal-tasks` | `/personal/tasks` | Personal task list |
-| `personal-planner` | `/personal/planner` | Daily plan and focus blocks |
+| `personal-planner` | `/personal/planner` | Interactive daily/weekly task scheduling; see [FR-P03](personal-planner.md) |
 | Upcoming activity | `/campus/upcoming`, `/personal/upcoming` | Full upcoming window in Firebase builds; offline demo content otherwise |
 | `campus-task-new`, `personal-task-new` | `/{mode}/tasks/new` | Shared new-task editor |
 | `campus-task-detail`, `personal-task-detail` | `/{mode}/tasks/:taskId` | Shared task detail and status controls |

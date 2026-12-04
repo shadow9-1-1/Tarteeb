@@ -32,6 +32,20 @@ class TaskActions {
   final TaskRepository _repository;
   final void Function(TaskMode) _onChanged;
 
+  Future<Task> schedule(Task task, DateTime? start, DateTime? end) async {
+    if (task.mode != TaskMode.personal) {
+      throw ArgumentError('Personal tasks only.');
+    }
+    final updated = await _repository.setPersonalSchedule(
+      id: task.id,
+      start: start,
+      end: end,
+    );
+    await onReminderChange?.call(TaskMode.personal);
+    _onChanged(TaskMode.personal);
+    return updated;
+  }
+
   Future<Task> save({
     required TaskMode mode,
     required String title,

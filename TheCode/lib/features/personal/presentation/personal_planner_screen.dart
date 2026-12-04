@@ -12,14 +12,16 @@ import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../application/personal_providers.dart';
 import 'personal_widgets.dart';
+import 'personal_task_planner_screen.dart';
 
 class PersonalPlannerScreen extends ConsumerWidget {
   const PersonalPlannerScreen({this.section = 'planner', super.key});
   final String section;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(liveDashboardEnabledProvider)
+  Widget build(BuildContext context, WidgetRef ref) => section == 'planner'
+      ? const PersonalTaskPlannerScreen()
+      : ref.watch(liveDashboardEnabledProvider)
       ? ModeDashboardScreen(mode: TaskMode.personal, section: section)
       : SliverToBoxAdapter(
           child: Center(

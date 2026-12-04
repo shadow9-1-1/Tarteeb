@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../core/domain/field_validation.dart';
+
 import '../../../../core/domain/repository_failure.dart';
 import '../../../../core/firebase/repository_error_mapping.dart';
 import '../../planning/data/document_codec.dart';
@@ -108,6 +110,13 @@ class FirebaseTaskRepository implements TaskRepository {
       _mutate(id, TaskMode.personal, itemId: itemId, itemCompleted: completed);
 
   @override
+  Future<Task> setPersonalSchedule({
+    required String id,
+    required DateTime? start,
+    required DateTime? end,
+  }) => _mutate(id, TaskMode.personal, schedule: (start, end));
+
+  @override
   Future<Task> setTaskStatus({
     required String id,
     required TaskMode mode,
@@ -128,6 +137,7 @@ class FirebaseTaskRepository implements TaskRepository {
     TaskChecklist? expectedChecklist,
     String? itemId,
     bool? itemCompleted,
+    (DateTime?, DateTime?)? schedule,
   }) => _run(() async {
     validateDocumentId(id);
     final reference = firestore.doc('users/${store.ownerId}/tasks/$id');
@@ -148,6 +158,24 @@ class FirebaseTaskRepository implements TaskRepository {
           final current = DocumentCodecs.tasks.fromSnapshot(snapshot, null);
           if (current.mode != mode || current.archived) {
             return const RepositoryFailure(FailureKind.notFound);
+          }
+          if (schedule != null) {
+            final (start, end) = schedule;
+            if (validateTimeInterval(start, end) != null) {
+              return const RepositoryFailure(FailureKind.invalidData);
+            }
+            if (current.startsAt != start || current.endsAt != end) {
+              transaction.update(reference, {
+                'startsAt': start == null ? null : Timestamp.fromDate(start),
+                'endsAt': end == null ? null : Timestamp.fromDate(end),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            return current.toDomain().copyWith(
+              startsAt: start?.toUtc(),
+              endsAt: end?.toUtc(),
+              clearInterval: start == null,
+            );
           }
           if (itemId != null) {
             final items = current.checklist.items;

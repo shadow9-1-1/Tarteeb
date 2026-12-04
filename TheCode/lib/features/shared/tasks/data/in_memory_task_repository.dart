@@ -12,6 +12,28 @@ class InMemoryTaskRepository implements TaskRepository {
   int _nextId = 1;
 
   @override
+  Future<Task> setPersonalSchedule({
+    required String id,
+    required DateTime? start,
+    required DateTime? end,
+  }) async {
+    final error = validateTimeInterval(start, end);
+    if (error != null) throw ArgumentError(error);
+    final index = _tasks.indexWhere(
+      (t) => t.id == id && t.mode == TaskMode.personal,
+    );
+    if (index < 0) throw const RepositoryFailure(FailureKind.notFound);
+    final current = _tasks[index];
+    final updated = current.copyWith(
+      startsAt: start?.toUtc(),
+      endsAt: end?.toUtc(),
+      clearInterval: start == null,
+    );
+    _tasks[index] = updated;
+    return updated;
+  }
+
+  @override
   Future<List<Task>> fetchTasks(TaskMode mode) async =>
       List.unmodifiable(_tasks.where((task) => task.mode == mode));
 
