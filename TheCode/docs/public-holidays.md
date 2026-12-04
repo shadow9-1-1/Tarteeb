@@ -11,6 +11,10 @@ change schedules, or require account data.
 Provider: Nager.Date / Nager.Holidays, [v4 API documentation](https://nagerholidays.com/api)
 and [official repository](https://github.com/nager/Nager.Date).
 
+The provider's v4 route and consumed response fields were checked against its
+official documentation again on 2026-12-04. Robustness tests mock transport;
+they never depend on the public service being reachable or returning fixed counts.
+
 ```text
 GET https://date.nager.at/api/v4/Holidays/{CountryCode}/{Year}
 Example: https://date.nager.at/api/v4/Holidays/US/2026
@@ -100,8 +104,51 @@ isolation, cache eviction, duplicate requests, valid empty arrays and leap days.
 Widget tests exercise validation, loading, selection changes, stale responses,
 cached freshness, retries, disposal and a narrow layout at 2× text size.
 App-flow tests run the real router, holiday service, forms and task actions with
-fake HTTP and in-memory task storage for both modes. They save and read back a
-task during loading and after success, timeout, malformed JSON and offline errors.
+fake HTTP and in-memory task storage for both modes. Each starts with a dated
+local task and an other-mode sentinel. They verify calendar visibility, create
+a second task, open/edit/complete the original, preserve its notes/deadline and
+leave the other mode unchanged. The HTTP call count must not increase during
+task reads/writes. Loading remains unresolved throughout these operations;
+the timeout case expires a real unresolved request through the adapter deadline.
+
+### Holiday robustness acceptance matrix
+
+Run the focused suite without network access:
+
+```sh
+flutter test --no-pub test/features/shared/holidays test/app/holiday_task_flow_test.dart --reporter expanded
+```
+
+| Response/scenario | Holiday behavior | Planner acceptance |
+| --- | --- | --- |
+| Valid HTTP 200 | Parsed dates, provider attribution and UTC retrieval time | Existing calendar task remains visible; create/edit/complete work |
+| Malformed JSON or mixed-country schema | Reject the whole response, including otherwise valid rows | Same operations work, both with and without a saved snapshot |
+| Response deadline expires | Close request client; exact-query cache or unavailable | No wait on holiday completion before task operations |
+| No network / client connection exception | Exact-query cache or unavailable; no automatic HTTP retry loop | Local tasks remain readable and editable |
+| HTTP 503 | Same typed fallback | Task operations work with warm and cold caches |
+| HTTP 404/429, invalid UTF-8 | Same typed fallback; no cache poisoning | Adapter regression coverage; task actions use the same independent path |
+| Headers arrive but body stalls/disconnects | Total-response timeout/connection fallback; close transport | Adapter regression coverage for failures after headers |
+| Refresh fails days after success | Original retrieval timestamp and “may be out of date” warning | Cached holiday status does not change task availability |
+| Retry succeeds later | Replace snapshot and retrieval time; remove stale warning | Planner state is preserved |
+| Valid empty response then offline | Cached-empty success retains original retrieval time | Never fabricate holiday dates or imply that a cold failure means no holidays |
+| New service instance starts offline | Explicit unavailable state: session cache is not disk persistence | Local task availability is independent of that cache |
+
+Freshness checks advance an injected clock by several days. A failed refresh
+must not relabel old data with the attempt time, and recovery must use the new
+successful retrieval time. Cache entries remain isolated by country **and** year.
+All fixtures are fictional and all failure responses are deterministic.
+
+These checks cover **local planner availability during a holiday-service
+failure**. They do not add offline Firebase writes: a Firebase task save still
+needs its own server acknowledgement. Blocking only the holiday host isolates
+that distinction in a connected-device manual test.
+
+Robustness verification on **2026-12-04 (Africa/Cairo)**: **58 focused host
+tests passed** (29 adapter, 24 Campus/Personal planner flows, 5 holiday UI).
+The checks used mocked HTTP and local task fixtures; no live provider request
+or native-device run is claimed for this regression pass. The existing
+deadline, typed fallback, session cache and freshness UI satisfied these checks
+without requiring a production behavior change.
 
 The same app-flow scenarios also have a device integration entry point:
 

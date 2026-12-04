@@ -18,15 +18,16 @@ final yearField = find.byKey(const PageStorageKey('holiday-year'));
 
 Future<void> mount(
   WidgetTester tester,
-  Future<http.Response> Function(http.Request) handler,
-) async {
+  Future<http.Response> Function(http.Request) handler, {
+  DateTime Function()? clock,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         holidayServiceProvider.overrideWithValue(
           NagerHolidayService(
             clientFactory: () => TrackingHolidayClient(handler),
-            clock: () => DateTime.utc(2026, 12, 4),
+            clock: clock ?? () => DateTime.utc(2026, 12, 4),
           ),
         ),
         appClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 4)),
@@ -117,11 +118,13 @@ void main() {
     'fallback freshness, country isolation and retry recovery are visible',
     (tester) async {
       var fail = false;
+      var now = DateTime.utc(2026, 12, 4);
       await mount(tester, (_) async {
         if (fail) throw http.ClientException('Offline');
         return holidayResponse();
-      });
+      }, clock: () => now);
       await select(tester, 'US', '2026');
+      now = now.add(const Duration(days: 7));
       fail = true;
       await tapVisible(tester, find.text('Show holidays'));
       expect(
@@ -131,6 +134,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('2026-01-01 — New Year'), findsOneWidget);
+      expect(find.textContaining(now.toIso8601String()), findsNothing);
       await select(tester, 'EG', '2026');
       expect(find.textContaining('No saved dates'), findsOneWidget);
       expect(find.textContaining('2026-01-01 — New Year'), findsNothing);
@@ -138,6 +142,7 @@ void main() {
       fail = false;
       await tapVisible(tester, find.text('Retry holidays'));
       expect(find.textContaining('Provider dates retrieved'), findsOneWidget);
+      expect(find.textContaining(now.toIso8601String()), findsOneWidget);
       expect(find.text('Retry holidays'), findsNothing);
     },
   );

@@ -82,14 +82,17 @@ void main() {
     'bad JSON',
     'HTTP 503',
     'HTTP 404',
+    'HTTP 429',
+    'invalid UTF-8',
   ]) {
     test(
       '$failure returns unavailable, or exact-key saved dates and original age',
       () async {
         var fail = false;
         final clients = <TrackingHolidayClient>[];
+        var clock = now;
         final service = NagerHolidayService(
-          clock: () => now,
+          clock: () => clock,
           timeout: const Duration(milliseconds: 5),
           clientFactory: () {
             final client = TrackingHolidayClient((_) async {
@@ -99,6 +102,8 @@ void main() {
                 'timeout' => Completer<http.Response>().future,
                 'bad JSON' => http.Response('{broken', 200),
                 'HTTP 503' => http.Response('Down', 503),
+                'HTTP 429' => http.Response('Rate limited', 429),
+                'invalid UTF-8' => http.Response.bytes([0xc3, 0x28], 200),
                 _ => http.Response('Unsupported country', 404),
               };
             });
@@ -107,6 +112,7 @@ void main() {
           },
         );
         await service.load(query);
+        clock = now.add(const Duration(days: 3));
         fail = true;
         final saved = await service.load(query);
         expect(saved.source, HolidaySource.cached);
@@ -123,7 +129,9 @@ void main() {
         }
         expect(clients.every((client) => client.closed), isTrue);
         fail = false;
-        expect((await service.load(query)).source, HolidaySource.provider);
+        final recovered = await service.load(query);
+        expect(recovered.source, HolidaySource.provider);
+        expect(recovered.fetchedAt, clock);
       },
     );
   }
@@ -246,4 +254,86 @@ void main() {
       HolidaySource.cached,
     );
   });
+
+  for (final cached in [false, true]) {
+    for (final failure in ['body timeout', 'body disconnect']) {
+      test(
+        '$failure falls back with cached=$cached and closes transport',
+        () async {
+          final clients = <TrackingHolidayStreamClient>[];
+          final body = StreamController<List<int>>();
+          var seed = cached;
+          final service = NagerHolidayService(
+            timeout: const Duration(milliseconds: 10),
+            clock: () => now,
+            clientFactory: () {
+              final client = TrackingHolidayStreamClient((_) async {
+                if (seed) {
+                  return http.StreamedResponse(
+                    Stream.value(utf8.encode(jsonEncode([holidayJson()]))),
+                    200,
+                  );
+                }
+                return http.StreamedResponse(body.stream, 200);
+              });
+              clients.add(client);
+              return client;
+            },
+          );
+          if (seed) await service.load(query);
+          seed = false;
+          final request = service.load(query);
+          body.add(utf8.encode('[{"date":'));
+          if (failure == 'body disconnect') {
+            body.addError(
+              http.ClientException('Connection closed during body'),
+            );
+          }
+          final result = await request;
+          expect(
+            result.source,
+            cached ? HolidaySource.cached : HolidaySource.unavailable,
+          );
+          expect(result.fetchedAt, cached ? now : isNull);
+          expect(
+            result.holidays.map((holiday) => holiday.name),
+            cached ? ['New Year'] : isEmpty,
+          );
+          expect(clients.every((client) => client.closed), isTrue);
+          // Release the synthetic stream after timeout; a late body completion
+          // must not create an unhandled error or replace the validated cache.
+          await body.close();
+        },
+      );
+    }
+  }
+
+  test(
+    'cached empty success stays distinguishable from cold failure and restart',
+    () async {
+      var offline = false;
+      final service = NagerHolidayService(
+        clock: () => now,
+        clientFactory: () => TrackingHolidayClient((_) async {
+          if (offline) throw http.ClientException('Offline');
+          return holidayResponse([]);
+        }),
+      );
+      expect((await service.load(query)).source, HolidaySource.provider);
+      offline = true;
+      final cached = await service.load(query);
+      expect(cached.source, HolidaySource.cached);
+      expect(cached.holidays, isEmpty);
+      expect(cached.fetchedAt, now);
+      final restarted = NagerHolidayService(
+        clientFactory: () => TrackingHolidayClient(
+          (_) async => throw http.ClientException('Offline'),
+        ),
+      );
+      final cold = await restarted.load(query);
+      expect(cold.source, HolidaySource.unavailable);
+      expect(cold.holidays, isEmpty);
+      expect(cold.fetchedAt, isNull);
+    },
+  );
 }
