@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../domain/repository_failure.dart';
+import '../diagnostics/app_diagnostics.dart';
 
 RepositoryFailure repositoryFailure(Object error) {
   while (error is ProviderException) {
@@ -15,7 +16,12 @@ Future<T> loadRepository<T>(FutureOr<T> Function() load) async {
   try {
     return await load();
   } catch (error) {
-    throw repositoryFailure(error);
+    final failure = repositoryFailure(error);
+    AppDiagnostics.record(
+      DiagnosticEvent.repositoryRead,
+      failure: failure.kind,
+    );
+    throw failure;
   }
 }
 

@@ -1,3 +1,5 @@
+import '../../../../core/domain/failure_messages.dart';
+
 abstract interface class PasswordResetRepository {
   /// Requests the provider workflow without returning whether an account exists.
   Future<void> sendResetEmail(String email);
@@ -17,7 +19,7 @@ class PasswordResetFailure implements Exception {
   final PasswordResetFailureKind kind;
 
   String get message => switch (kind) {
-    PasswordResetFailureKind.invalidAddress => 'Enter a valid email address.',
+    PasswordResetFailureKind.invalidAddress => FailureMessages.invalidEmail,
     PasswordResetFailureKind.throttled =>
       'Too many requests. Please wait before trying again.',
     PasswordResetFailureKind.network => 'The request could not be confirmed. Check your connection and inbox before trying again.',

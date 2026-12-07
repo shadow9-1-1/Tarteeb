@@ -12,6 +12,9 @@ import '../features/personal/data/in_memory_habit_repository.dart';
 import '../features/personal/data/in_memory_habit_completion_repository.dart';
 
 import '../core/firebase/firebase_clients.dart';
+import '../core/diagnostics/app_diagnostics.dart';
+import '../core/diagnostics/runtime_error_boundary.dart';
+import '../core/domain/repository_failure.dart';
 import '../core/state/app_clock.dart';
 import '../features/shared/holidays/application/holiday_providers.dart';
 import '../features/shared/holidays/data/nager_holiday_service.dart';
@@ -55,6 +58,7 @@ import 'tarteeb_app.dart';
 /// The composition root selects infrastructure. Features only see contracts.
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installRuntimeErrorHandlers();
   try {
     final config = AppConfig.parse(
       environment: const String.fromEnvironment('APP_ENV'),
@@ -70,8 +74,14 @@ Future<void> bootstrap() async {
     final firebase = await initializeFirebase(firebaseConfig)
         .timeout(const Duration(seconds: 20));
     runApp(createApp(config, firebase: firebase));
-  } on Exception {
-    runApp(const ConfigurationErrorApp());
+  } catch (error) {
+    AppDiagnostics.record(
+      DiagnosticEvent.startup,
+      failure: RepositoryFailure.from(error).kind,
+    );
+    runApp(
+      ConfigurationErrorApp(configurationFailure: error is FormatException),
+    );
   }
 }
 
@@ -227,7 +237,8 @@ class _ConfiguredApp extends ConsumerWidget {
 }
 
 class ConfigurationErrorApp extends StatelessWidget {
-  const ConfigurationErrorApp({super.key});
+  const ConfigurationErrorApp({this.configurationFailure = true, super.key});
+  final bool configurationFailure;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -235,13 +246,15 @@ class ConfigurationErrorApp extends StatelessWidget {
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: ThemeMode.system,
-    home: const Scaffold(
+    home: Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(AppSpacing.page),
+            padding: const EdgeInsets.all(AppSpacing.page),
             child: Text(
-              'This build is not configured correctly. Please contact the app team.',
+              configurationFailure
+                  ? 'This build is not configured correctly. Please contact the app team.'
+                  : 'The app could not start. Check your connection and restart the app. If the problem continues, contact support.',
             ),
           ),
         ),

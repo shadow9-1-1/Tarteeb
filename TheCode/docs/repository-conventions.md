@@ -1,5 +1,9 @@
 # Repository, loading and error conventions
 
+For development logging, runtime error surfaces and the recovery matrix, see
+[privacy-safe diagnostics](privacy-safe-diagnostics.md). Pass only reviewed
+event/failure enums to diagnostics; never log a record, exception or stack.
+
 The planning layer exposes a `ProfileRepository` and typed `ModeRepository<T>`
 contracts for tasks, courses, meetings, habits, focus sessions and calendar events.
 `PlanningRepositories` groups one authenticated owner's adapters. The existing

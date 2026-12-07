@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../../core/diagnostics/app_diagnostics.dart';
+import '../../../../core/domain/repository_failure.dart';
+
 import '../domain/holiday_service.dart';
 
 /// Nager.Date REST v4. Transport, time and deadline are injectable for tests.
@@ -54,7 +57,11 @@ final class NagerHolidayService implements HolidayService {
       _cache[query] = result;
       if (_cache.length > 12) _cache.remove(_cache.keys.first);
       return result;
-    } on Exception {
+    } on Exception catch (error) {
+      AppDiagnostics.record(
+        DiagnosticEvent.holidays,
+        failure: RepositoryFailure.from(error).kind,
+      );
       final previous = _cache[query];
       return HolidayResult(
         query: query,

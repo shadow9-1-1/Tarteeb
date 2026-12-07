@@ -48,11 +48,10 @@ class FirebaseTaskRepository implements TaskRepository {
       _check(afterWrite: writing);
       return result;
     } catch (error) {
-      throw error is RepositoryFailure
-          ? error
-          : error is StoreRejection
-          ? error.failure
-          : mapRepositoryError(error, writing: writing);
+      throw mapRepositoryError(
+        error is StoreRejection ? error.failure : error,
+        writing: writing,
+      );
     }
   }
 

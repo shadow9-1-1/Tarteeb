@@ -175,6 +175,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Smart Planning and Integrations epic: requirement links, milestone risks, integration paths and demo readiness](docs/smart-planning-integrations.md)
 - [Quality, Security and Release epic: verification issues, CI evidence, milestone risks and release gates](docs/quality-security-release.md)
 - [Repository contracts, loading, offline feedback and acknowledged writes](docs/repository-conventions.md)
+- [Privacy-safe diagnostics, standard failures and recovery](docs/privacy-safe-diagnostics.md)
 - [Local theme, mode and focus preferences](docs/settings.md)
 - [Firestore schema v1, models, owner-bound writes and JSON examples](docs/schema/firestore-schema.md)
 - [Firestore security rules, emulator tests and CI](docs/firestore-security.md)

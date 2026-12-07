@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../core/diagnostics/app_diagnostics.dart';
+import '../../../../core/domain/failure_messages.dart';
+import '../../../../core/firebase/repository_error_mapping.dart';
+
 import '../../planning/data/document_codec.dart';
 import '../../planning/data/owner_document_store.dart';
 import '../../planning/domain/planning_document.dart';
@@ -31,6 +35,10 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
       );
       return result.user!.uid;
     } on FirebaseAuthException catch (error) {
+      AppDiagnostics.record(
+        DiagnosticEvent.signIn,
+        failure: classifyServiceFailure(error),
+      );
       throw RegistrationFailure(signInErrorMessage(error.code));
     }
   }
@@ -40,15 +48,14 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
     'invalid-login-credentials' ||
     'user-not-found' ||
     'wrong-password' => 'Email or password is incorrect. Please try again.',
-    'invalid-email' => 'Enter a valid email address.',
+    'invalid-email' => FailureMessages.invalidEmail,
     'user-disabled' => 'This account is disabled. Contact support for help.',
-    'network-request-failed' ||
-    'timeout' => 'Check your connection and try again.',
-    'too-many-requests' => 'Too many attempts. Please wait and try again.',
+    'network-request-failed' || 'timeout' => FailureMessages.network,
+    'too-many-requests' => FailureMessages.throttled,
     'operation-not-allowed' =>
       'Sign-in is currently unavailable. Please try again later.',
     'user-token-expired' ||
-    'invalid-user-token' => 'Your session expired. Please sign in again.',
+    'invalid-user-token' => FailureMessages.sessionExpired,
     _ => 'Sign-in could not be completed. Please try again.',
   };
 
@@ -61,6 +68,10 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
       await user.getIdToken(true).timeout(const Duration(seconds: 20));
       return auth.currentUser?.uid == user.uid;
     } on FirebaseAuthException catch (error) {
+      AppDiagnostics.record(
+        DiagnosticEvent.sessionRestore,
+        failure: classifyServiceFailure(error),
+      );
       if (const [
         'user-disabled',
         'user-not-found',
@@ -83,14 +94,18 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
       );
       return result.user!.uid;
     } on FirebaseAuthException catch (error) {
+      AppDiagnostics.record(
+        DiagnosticEvent.registration,
+        failure: classifyServiceFailure(error),
+      );
       throw RegistrationFailure(switch (error.code) {
         'email-already-in-use' =>
           'This email is already registered. Sign in to your account.',
-        'invalid-email' => 'Enter a valid email address.',
+        'invalid-email' => FailureMessages.invalidEmail,
         'weak-password' || 'password-does-not-meet-requirements' =>
           'Choose a stronger password that meets the account password policy.',
-        'network-request-failed' => 'Check your connection and try again.',
-        'too-many-requests' => 'Too many attempts. Please wait and try again.',
+        'network-request-failed' || 'timeout' => FailureMessages.network,
+        'too-many-requests' => FailureMessages.throttled,
         'operation-not-allowed' =>
           'Registration is currently unavailable. Please try again later.',
         _ => 'Your account could not be created. Please try again.',

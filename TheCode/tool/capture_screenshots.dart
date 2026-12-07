@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/app/bootstrap.dart';
+import 'package:tarteeb/core/diagnostics/runtime_error_boundary.dart';
 import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/demo_tasks.dart';
 import 'package:tarteeb/app/tarteeb_app.dart';
@@ -101,6 +102,24 @@ void main() {
           image.dispose();
         }
       });
+    }
+
+    if (const bool.fromEnvironment('DIAGNOSTICS_SCREENSHOTS')) {
+      await mount(InMemoryTaskRepository(demoTasks));
+      await tester.pumpAndSettle();
+      runtimeErrorVisible.value = true;
+      await tester.pumpAndSettle();
+      await capture('diagnostics-runtime-recovery');
+      runtimeErrorVisible.value = false;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundaryKey,
+          child: const ConfigurationErrorApp(configurationFailure: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capture('diagnostics-startup-recovery');
+      return;
     }
 
     if (const bool.fromEnvironment('TASK_SCREENSHOTS')) {

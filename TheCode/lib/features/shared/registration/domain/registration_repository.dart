@@ -1,3 +1,5 @@
+import '../../../../core/domain/failure_messages.dart';
+
 abstract interface class RegistrationRepository {
   String? get readyOwnerId;
   bool get needsProfile;
@@ -30,7 +32,7 @@ abstract final class RegistrationValidation {
         !RegExp(
           r'^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$',
         ).hasMatch(parts.last)) {
-      return 'Enter a valid email address.';
+      return FailureMessages.invalidEmail;
     }
     return null;
   }

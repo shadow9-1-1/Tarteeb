@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,18 @@ void main() {
   testWidgets('default entry starts without Firebase and switches modes', (
     tester,
   ) async {
-    entry.main();
+    final frameworkHandler = FlutterError.onError;
+    final platformHandler = PlatformDispatcher.instance.onError;
+    final errorBuilder = ErrorWidget.builder;
+    try {
+      await entry.main();
+    } finally {
+      // Startup installs production handlers. Restore the test harness before
+      // pumping so widget errors still fail this test and do not leak to others.
+      FlutterError.onError = frameworkHandler;
+      PlatformDispatcher.instance.onError = platformHandler;
+      ErrorWidget.builder = errorBuilder;
+    }
     await enterDemo(tester);
     expect(find.text('Your campus day'), findsOneWidget);
     await tapVisible(tester, find.text('Campus tasks'));

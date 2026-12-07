@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/diagnostics/runtime_error_boundary.dart';
 import '../features/onboarding/domain/default_mode_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
 import '../features/shared/settings/application/account_settings_view_model.dart';
@@ -125,7 +126,7 @@ class _TarteebAppState extends State<TarteebApp> {
               (_navigation.auth.isAuthenticated && widget.demoAccessEnabled
                   ? 'demo'
                   : null),
-          child: child!,
+          child: RuntimeErrorSurface(child: child!),
         ),
       ),
     ),

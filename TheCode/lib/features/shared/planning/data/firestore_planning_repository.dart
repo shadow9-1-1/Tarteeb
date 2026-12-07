@@ -9,7 +9,7 @@ Future<R> _read<R>(Future<R> Function() operation) async {
   try {
     return await operation().timeout(const Duration(seconds: 20));
   } catch (error) {
-    throw error is StoreRejection ? error.failure : mapRepositoryError(error);
+    throw mapRepositoryError(error is StoreRejection ? error.failure : error);
   }
 }
 
@@ -22,9 +22,10 @@ Future<WriteAcknowledgement> _write(
     await operation();
     return WriteAcknowledgement(id);
   } catch (error) {
-    throw error is StoreRejection
-        ? error.failure
-        : mapRepositoryError(error, writing: true);
+    throw mapRepositoryError(
+      error is StoreRejection ? error.failure : error,
+      writing: true,
+    );
   }
 }
 
@@ -92,6 +93,6 @@ DocumentMetadata _metadata(DocumentMetadata Function() create) {
   try {
     return create();
   } catch (error) {
-    throw error is StoreRejection ? error.failure : mapRepositoryError(error);
+    throw mapRepositoryError(error is StoreRejection ? error.failure : error);
   }
 }

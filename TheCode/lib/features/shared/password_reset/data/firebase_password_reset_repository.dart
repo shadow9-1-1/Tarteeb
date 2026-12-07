@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../../../core/diagnostics/app_diagnostics.dart';
+import '../../../../core/domain/repository_failure.dart';
+import '../../../../core/firebase/repository_error_mapping.dart';
 
 import '../../registration/domain/registration_repository.dart';
 import '../domain/password_reset_repository.dart';
@@ -33,6 +39,10 @@ class FirebasePasswordResetRepository implements PasswordResetRepository {
       ].contains(error.code)) {
         return;
       }
+      AppDiagnostics.record(
+        DiagnosticEvent.passwordReset,
+        failure: classifyServiceFailure(error),
+      );
       throw PasswordResetFailure(switch (error.code) {
         'invalid-email' ||
         'missing-email' => PasswordResetFailureKind.invalidAddress,
@@ -43,7 +53,14 @@ class FirebasePasswordResetRepository implements PasswordResetRepository {
         'operation-not-allowed' => PasswordResetFailureKind.unavailable,
         _ => PasswordResetFailureKind.unknown,
       });
+    } on TimeoutException {
+      AppDiagnostics.record(
+        DiagnosticEvent.passwordReset,
+        failure: FailureKind.timeout,
+      );
+      throw const PasswordResetFailure(PasswordResetFailureKind.network);
     } catch (_) {
+      AppDiagnostics.record(DiagnosticEvent.passwordReset);
       throw const PasswordResetFailure(PasswordResetFailureKind.unknown);
     } finally {
       _sending = false;
