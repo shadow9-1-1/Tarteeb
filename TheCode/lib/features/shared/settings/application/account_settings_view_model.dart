@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/account_settings_repository.dart';
 import '../domain/app_settings.dart';
 import '../domain/profile_preferences.dart';
+import '../../tasks/domain/task_mode.dart';
 
 final accountSettingsRepositoryProvider = Provider<AccountSettingsRepository?>(
   (ref) => null,
@@ -122,8 +123,18 @@ class AccountSettingsViewModel {
     }
   }
 
+  /// An explicit switch changes only the latest mode, never account identity or
+  /// the initial default. An uncertain write must be confirmed even for a no-op.
+  Future<bool> selectMode(TaskMode mode) async {
+    if (!_current(_generation) || !state.ready || state.saving) return false;
+    if (state.settings.selectedMode == mode && state.message == null) {
+      return true;
+    }
+    return save(PreferencesPatch(mode: mode));
+  }
+
   Future<bool> save(PreferencesPatch patch) async {
-    if (_disposed || !state.ready || state.saving) return false;
+    if (!_current(_generation) || !state.ready || state.saving) return false;
     final generation = _generation;
     final previous = state.settings;
     try {

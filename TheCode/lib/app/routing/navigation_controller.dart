@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import '../../features/onboarding/application/default_mode_view_model.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
 import '../../features/shared/settings/application/account_settings_view_model.dart';
-import '../../features/shared/settings/domain/profile_preferences.dart';
 
 import 'app_routes.dart';
 import 'auth_session.dart';
@@ -18,7 +17,7 @@ class NavigationController extends ChangeNotifier {
     this.defaultMode,
     this.preferences,
   }) {
-    auth.addListener(_changed);
+    auth.addListener(_authChanged);
     _modeChanges = defaultMode?.changes.listen(_modeChanged);
     _preferenceChanges = preferences?.changes.listen((_) => _changed());
   }
@@ -34,6 +33,7 @@ class NavigationController extends ChangeNotifier {
   String? errorMessage;
   NavigationSnapshot _snapshot = const NavigationSnapshot();
   bool _disposed = false;
+  int _authGeneration = 0;
   Future<void>? _initialization;
   Future<void> _writes = Future.value();
 
@@ -137,6 +137,11 @@ class NavigationController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  void _authChanged() {
+    _authGeneration++;
+    _changed();
+  }
+
   void _modeChanged(DefaultModeState state) {
     if (state.ready) unawaited(preferences?.restore());
     if (ready && state.ready && !_snapshot.onboarded) {
@@ -152,19 +157,20 @@ class NavigationController extends ChangeNotifier {
     _changed();
   }
 
+  bool get canSelectMode =>
+      !_disposed &&
+      ready &&
+      onboarded &&
+      !busy &&
+      auth.isAuthenticated &&
+      (preferences == null ||
+          (preferences!.state.ready && !preferences!.state.saving));
+
   Future<bool> selectMode(TaskMode mode) async {
-    if (preferences == null) return true;
-    if (!auth.isAuthenticated ||
-        !preferences!.state.ready ||
-        preferences!.state.saving) {
-      return false;
-    }
-    // After an uncertain write, even choosing the old mode needs confirmation.
-    if (preferences!.state.settings.selectedMode == mode &&
-        preferences!.state.message == null) {
-      return true;
-    }
-    return preferences!.save(PreferencesPatch(mode: mode));
+    if (!canSelectMode) return false;
+    final generation = _authGeneration;
+    final saved = await (preferences?.selectMode(mode) ?? Future.value(true));
+    return saved && canSelectMode && generation == _authGeneration;
   }
 
   @override
@@ -173,7 +179,7 @@ class NavigationController extends ChangeNotifier {
     unawaited(_modeChanges?.cancel());
     unawaited(_preferenceChanges?.cancel());
     defaultMode?.dispose();
-    auth.removeListener(_changed);
+    auth.removeListener(_authChanged);
     super.dispose();
   }
 }

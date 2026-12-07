@@ -13,6 +13,8 @@ Accounts explicitly choose a profile-backed Campus or Personal default during
 onboarding; see [FR-S04 default mode and verification](docs/default-mode.md).
 The latest selected mode and account preferences restore after relaunch; see
 [FR-S05 preference restoration and verification](docs/preference-restoration.md).
+Authenticated users switch Campus/Personal with the same uid and separate lists;
+see [FR-S06 mode switching and verification](docs/mode-switching.md).
 Firebase builds show owner-scoped mode dashboards with upcoming activity and
 summary counts, and persist task creation and edits; see
 [FR-S07 dashboards and verification](docs/dashboards.md).

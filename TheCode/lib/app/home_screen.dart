@@ -13,6 +13,7 @@ import 'routing/navigation_controller.dart';
 import 'routing/app_routes.dart';
 import '../features/shared/tasks/domain/task_mode.dart';
 import '../features/shared/tasks/presentation/task_feedback_banner.dart';
+import '../features/shared/settings/presentation/mode_navigation_bar.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
 class HomeScreen extends ConsumerWidget {
@@ -68,15 +69,13 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        animationDuration: AppMotion.duration(context, AppMotion.navigation),
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: navigation.preferences?.state.saving == true
+      bottomNavigationBar: ModeNavigationBar(
+        selected: shell.currentIndex == 0 ? TaskMode.campus : TaskMode.personal,
+        onSelected: !navigation.canSelectMode
             ? null
-            : (index) async {
-                final saved = await navigation.selectMode(
-                  index == 0 ? TaskMode.campus : TaskMode.personal,
-                );
+            : (mode) async {
+                final index = mode == TaskMode.campus ? 0 : 1;
+                final saved = await navigation.selectMode(mode);
                 if (context.mounted && saved) {
                   ref.invalidate(
                     calendarRecordsProvider(
@@ -96,16 +95,6 @@ class HomeScreen extends ConsumerWidget {
                   );
                 }
               },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            label: 'Campus',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            label: 'Personal',
-          ),
-        ],
       ),
     ),
   );
