@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/brand_mark.dart';
 
 /// A scrollable, bounded layout shared by the public introduction screens.
 class OnboardingFrame extends StatelessWidget {
@@ -42,19 +43,7 @@ class OnboardingFrame extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                         ],
-                        ExcludeSemantics(
-                          child: Container(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: Icon(
-                              Icons.done_all_rounded,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                        ),
+                        const ExcludeSemantics(child: BrandMark(size: 40)),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(

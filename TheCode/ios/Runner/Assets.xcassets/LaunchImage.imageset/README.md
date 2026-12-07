@@ -1,5 +1,8 @@
 # Launch Screen Assets
 
-You can customize the launch screen with your own desired assets by replacing the image files in this directory.
+These Tarteeb assets are generated at 144pt in 1x, 2x and 3x sizes.
 
-You can also do it by opening your Flutter project's Xcode project with `open ios/Runner.xcworkspace`, selecting `Runner/Assets.xcassets` in the Project Navigator and dropping in the desired images.
+Edit the geometry in `TheCode/tool/generate_brand_assets.py` and run it with
+Python/Pillow to keep iOS, Android, web and Flutter artwork consistent.
+The launch storyboard uses the adaptive `LaunchBackground` color asset.
+See `TheCode/docs/branding-motion.md` for regeneration and device checks.

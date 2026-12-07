@@ -27,6 +27,10 @@ void main() {
         'workspace label': (c.onSurfaceVariant, c.surface),
         'task card': (c.onSurface, c.surfaceContainerLow),
         'navigation label': (c.onSurfaceVariant, c.surfaceContainer),
+        'success text and dismiss': (
+          c.onSecondaryContainer,
+          c.secondaryContainer,
+        ),
         'dialog': (c.onSurface, c.surfaceContainerHigh),
         'inverse surface': (c.onInverseSurface, c.inverseSurface),
       };
@@ -44,4 +48,15 @@ void main() {
       expect(contrast(c.error, c.surface), greaterThanOrEqualTo(3));
     });
   }
+  test('launcher and splash mark colors exceed 4.5:1 contrast', () {
+    for (final foreground in [
+      const Color(0xFFF5FAF7),
+      const Color(0xFFBDEBDD),
+    ]) {
+      expect(
+        contrast(foreground, const Color(0xFF22665A)),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+  });
 }

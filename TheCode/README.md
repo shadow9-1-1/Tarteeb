@@ -185,6 +185,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Shared task editor, detail and list mock flows](docs/shared-task-flows.md)
 - [GoRouter routes, access guards and launch restoration](docs/navigation.md)
 - [Material 3 theme, design tokens and reusable style usage](docs/design-system.md)
+- [Launcher icon, native splash, reduced motion and branding checks](docs/branding-motion.md)
 - [Shared input and feedback widgets: variants, validation and accessibility](docs/shared-widgets.md)
 - [Feedback states, recovery and manual verification (FR-S19)](docs/feedback-states.md)
 - [Structure, dependency diagram and naming conventions](docs/architecture.md)

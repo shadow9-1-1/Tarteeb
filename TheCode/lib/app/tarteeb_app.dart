@@ -135,6 +135,7 @@ class _TarteebAppState extends State<TarteebApp> {
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: widget.themeMode,
+    themeAnimationStyle: AnimationStyle.noAnimation,
     restorationScopeId: 'tarteeb',
     routerConfig: _router,
   );

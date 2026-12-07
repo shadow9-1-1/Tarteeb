@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_motion.dart';
 import '../core/widgets/app_error_banner.dart';
 import 'routing/navigation_controller.dart';
 import 'routing/app_routes.dart';
@@ -56,11 +57,19 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: AppErrorBanner(message: navigation.errorMessage!),
               ),
-            Expanded(child: shell),
+            Expanded(
+              child: AppFadeIn(
+                trigger: shell.currentIndex,
+                duration: AppMotion.navigation,
+                animateOnMount: false,
+                child: shell,
+              ),
+            ),
           ],
         ),
       ),
       bottomNavigationBar: NavigationBar(
+        animationDuration: AppMotion.duration(context, AppMotion.navigation),
         selectedIndex: shell.currentIndex,
         onDestinationSelected: navigation.preferences?.state.saving == true
             ? null

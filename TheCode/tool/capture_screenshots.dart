@@ -11,6 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/app/bootstrap.dart';
+import 'package:tarteeb/core/theme/app_theme.dart';
+import 'package:tarteeb/features/onboarding/presentation/welcome_screen.dart';
 import 'package:tarteeb/core/diagnostics/runtime_error_boundary.dart';
 import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/demo_tasks.dart';
@@ -102,6 +104,43 @@ void main() {
           image.dispose();
         }
       });
+    }
+
+    if (const bool.fromEnvironment('BRANDING_SCREENSHOTS')) {
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: mode,
+              home: WelcomeScreen(
+                onStart: () {},
+                onRegister: () {},
+                onSignIn: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => precacheImage(
+            const AssetImage('assets/branding/launcher.png'),
+            tester.element(find.byType(WelcomeScreen)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('brand-welcome-${mode.name}');
+        await mount(InMemoryTaskRepository(demoTasks), themeMode: mode);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byType(Checkbox).first);
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+        await capture('brand-completion-${mode.name}');
+      }
+      return;
     }
 
     if (const bool.fromEnvironment('DIAGNOSTICS_SCREENSHOTS')) {

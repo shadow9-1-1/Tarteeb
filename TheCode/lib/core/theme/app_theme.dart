@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_tokens.dart';
+import 'app_motion.dart';
 
 /// Shared Material 3 foundations. Consume semantic roles via Theme.of(context).
 abstract final class AppTheme {
@@ -18,6 +19,12 @@ abstract final class AppTheme {
     // locale-specific typography. Do not replace the user's text scaler.
     final base = ThemeData(useMaterial3: true, colorScheme: colors);
     return base.copyWith(
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const AppPageTransitionsBuilder(),
+        },
+      ),
       scaffoldBackgroundColor: colors.surface,
       appBarTheme: AppBarThemeData(
         backgroundColor: colors.surface,

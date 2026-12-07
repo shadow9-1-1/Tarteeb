@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/app_error_banner.dart';
 import '../../core/widgets/app_loader.dart';
+import '../../core/widgets/brand_mark.dart';
 import 'navigation_controller.dart';
 
 /// The guarded startup state; public introduction pages are separate routes.
@@ -24,7 +25,14 @@ class AccessScreen extends StatelessWidget {
                     actionLabel: 'Retry',
                     onAction: navigation.retryStartup,
                   )
-                : const AppLoader(label: 'Starting Tarteeb'),
+                : const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BrandMark(size: 96),
+                      SizedBox(height: AppSpacing.lg),
+                      AppLoader(label: 'Starting Tarteeb'),
+                    ],
+                  ),
           ),
         ),
       ),
