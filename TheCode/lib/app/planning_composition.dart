@@ -16,14 +16,24 @@ import '../features/shared/planning/data/owner_document_store.dart';
 import '../features/shared/planning/domain/planning_repository.dart';
 import '../features/shared/registration/application/registration_view_model.dart';
 import '../features/shared/dashboard/data/planning_dashboard_repository.dart';
+import '../features/shared/dashboard/data/cached_dashboard_repository.dart';
+import '../features/shared/planning/application/planning_revision.dart';
 import '../features/shared/dashboard/domain/dashboard_repository.dart';
 import '../features/shared/planning/application/planning_providers.dart';
 import '../features/shared/planning/application/planning_session.dart';
 import '../features/shared/tasks/data/firebase_task_repository.dart';
 import '../features/shared/tasks/domain/task_repository.dart';
 
-DashboardRepository composeDashboardRepository(Ref ref) =>
-    PlanningDashboardRepository(ref.watch(planningRepositoriesProvider));
+DashboardRepository composeDashboardRepository(Ref ref) {
+  final session = ref.watch(planningSessionProvider);
+  final repository = CachedDashboardRepository(
+    PlanningDashboardRepository(ref.watch(planningRepositoriesProvider)),
+    revision: (mode) => ref.read(planningRevisionProvider(mode)),
+    isCurrent: () => session.active,
+  );
+  ref.onDispose(repository.dispose);
+  return repository;
+}
 
 CalendarRepository composeCalendarRepository(Ref ref) =>
     ref.watch(persistentTasksEnabledProvider)

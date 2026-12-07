@@ -52,11 +52,13 @@ feedback; it never becomes a misleading zero total. The UI provides loading,
 empty, error, explicit refresh/retry, and missing-course states.
 
 Acknowledged planning and task mutations invalidate the affected mode. A minute
-clock recalculates time boundaries without rereading storage. Mode selection,
-app resume and **Refresh** reread current records; other-device edits become
-visible on that refresh. There is no background realtime listener or offline
-cache freshness guarantee in this feature. Persistent documents are the source
-of truth after navigation or a fresh app session.
+clock recalculates time boundaries without rereading storage. Mode selection
+can reuse a complete server-confirmed snapshot for up to 60 seconds in the same
+login; the UI labels this “Saved dashboard · Refresh for latest changes.”
+App resume and **Refresh** bypass that cache; other-device edits become visible
+on a fresh read. A failed refresh shows the error, never an older snapshot.
+There is no background realtime listener or persistent offline dashboard cache.
+See [performance measurements and cache policy](dashboard-performance.md).
 
 Repositories are rebuilt at session boundaries. Reads/writes check the bound
 owner, paths remain under `users/{authenticatedUid}`, and Firestore rules enforce

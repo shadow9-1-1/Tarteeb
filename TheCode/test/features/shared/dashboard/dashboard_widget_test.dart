@@ -167,13 +167,15 @@ void main() {
             .count,
         8,
       );
-      expect(find.byType(DashboardActivityCard), findsNWidgets(6));
-      await tester.ensureVisible(find.text('View all 8 activities'));
+      expect(find.byType(DashboardActivityCard).evaluate().length, lessThan(6));
+      await tester.scrollUntilVisible(find.text('AbC_5'), 300);
+      expect(find.text('AbC_6'), findsNothing);
+      await tester.scrollUntilVisible(find.text('View all 8 activities'), 300);
       await tester.pumpAndSettle();
       await tester.tap(find.text('View all 8 activities'));
       await tester.pumpAndSettle();
-      expect(find.byType(DashboardActivityCard), findsNWidgets(8));
-      await tester.ensureVisible(find.text('AbC_7'));
+      expect(find.byType(DashboardActivityCard).evaluate().length, lessThan(8));
+      await tester.scrollUntilVisible(find.text('AbC_7'), 300);
       await tester.pumpAndSettle();
       await tester.tap(find.text('AbC_7'));
       await tester.pumpAndSettle();
@@ -197,6 +199,7 @@ void main() {
             .count,
         1,
       );
+      await tester.scrollUntilVisible(find.text('Personal'), 300);
       expect(find.text('Personal'), findsOneWidget);
       expect(find.text('AbC_0'), findsNothing);
     },
@@ -219,7 +222,11 @@ void main() {
       await mount(tester, repository, scale: 3, dark: dark);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.byType(DashboardActivityCard));
+      await tester.scrollUntilVisible(
+        find.byType(DashboardActivityCard),
+        400,
+        maxScrolls: 40,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/core/domain/repository_failure.dart';
 import 'package:tarteeb/features/shared/dashboard/application/dashboard_view_model.dart';
 import 'package:tarteeb/features/shared/dashboard/data/planning_dashboard_repository.dart';
+import 'package:tarteeb/features/shared/dashboard/data/cached_dashboard_repository.dart';
 import 'package:tarteeb/features/shared/dashboard/domain/dashboard.dart';
 import 'package:tarteeb/features/shared/dashboard/domain/dashboard_repository.dart';
 import 'package:tarteeb/features/shared/planning/application/planning_providers.dart';
+import 'package:tarteeb/features/shared/planning/application/planning_revision.dart';
 import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
@@ -78,11 +80,16 @@ void main() {
         planningRepositoriesProvider.overrideWithValue(
           firestorePlanningRepositories(store),
         ),
-        dashboardRepositoryProvider.overrideWith(
-          (ref) => PlanningDashboardRepository(
-            ref.watch(planningRepositoriesProvider),
-          ),
-        ),
+        dashboardRepositoryProvider.overrideWith((ref) {
+          final cache = CachedDashboardRepository(
+            PlanningDashboardRepository(
+              ref.watch(planningRepositoriesProvider),
+            ),
+            revision: (mode) => ref.read(planningRevisionProvider(mode)),
+          );
+          ref.onDispose(cache.dispose);
+          return cache;
+        }),
         dashboardClockProvider.overrideWithValue(
           () => DateTime.utc(2026, 12, 1, 12),
         ),

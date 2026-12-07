@@ -6,6 +6,7 @@ import 'document_codec.dart';
 import 'planning_document.dart';
 import 'planning_document_store.dart';
 import '../../../../core/domain/repository_failure.dart';
+import '../../../../core/state/paged_read.dart';
 
 /// Owner-bound persistence boundary. Never accepts a destination owner/path.
 /// App composition supplies a revocable login guard; rules remain the authority.
@@ -113,10 +114,22 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
           fromFirestore: codec.fromSnapshot,
           toFirestore: (value, _) => codec.toFirestore(value),
         );
-    final snapshot = await query.get(const GetOptions(source: Source.server));
-    _checkSession();
-    _confirmed(snapshot.metadata);
-    return List.unmodifiable(snapshot.docs.map((doc) => doc.data()));
+    return readAllPages<T, String>(
+      checkSession: _checkSession,
+      fetch: (cursor, limit) async {
+        var page = query.orderBy(FieldPath.documentId).limit(limit);
+        if (cursor != null) page = page.startAfter([cursor]);
+        final snapshot = await page.get(
+          const GetOptions(source: Source.server),
+        );
+        _checkSession();
+        _confirmed(snapshot.metadata);
+        return ReadPage(
+          snapshot.docs.map((doc) => doc.data()).toList(),
+          snapshot.docs.length == limit ? snapshot.docs.last.id : null,
+        );
+      },
+    );
   }
 
   @override

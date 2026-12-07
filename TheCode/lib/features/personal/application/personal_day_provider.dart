@@ -13,10 +13,11 @@ final personalDayProvider = FutureProvider.autoDispose<PersonalDay>((
   final records = ref.watch(dashboardRecordsProvider(TaskMode.personal).future);
   final now =
       ref.watch(appNowProvider).asData?.value ?? ref.read(appClockProvider)();
-  final settings = ref.watch(accountSettingsStateProvider).asData?.value;
-  return PersonalDayCalculator.compute(
-    await records,
-    now,
-    timeZone: settings?.ready == true ? settings!.settings.timeZone : null,
+  final zone = ref.watch(
+    accountSettingsStateProvider.select((state) {
+      final value = state.asData?.value;
+      return value?.ready == true ? value!.settings.timeZone : null;
+    }),
   );
+  return PersonalDayCalculator.compute(await records, now, timeZone: zone);
 }, retry: manualRepositoryRetry);

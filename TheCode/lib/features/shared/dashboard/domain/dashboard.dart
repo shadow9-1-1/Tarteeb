@@ -99,6 +99,19 @@ abstract final class DashboardCalculator {
       return order == 0 ? a.metadata.id.compareTo(b.metadata.id) : order;
     });
     final activeCourses = courses.map((c) => c.metadata.id).toSet();
+    final openById = {for (final task in open) task.metadata.id: task};
+    final meetingsById = {
+      for (final meeting in records.meetings)
+        if (!meeting.archived && activeCourses.contains(meeting.courseId))
+          meeting.metadata.id: meeting,
+    };
+    final habitIds = {
+      for (final habit in records.habits)
+        if (!habit.archived) habit.metadata.id,
+    };
+    final datesByZone = <String, List<tz.TZDateTime>>{};
+    List<tz.TZDateTime> dates(String zone) =>
+        datesByZone.putIfAbsent(zone, () => _dates(now, end, zone).toList());
     final activities = <UpcomingActivity>[];
     int overdue = 0, dueToday = 0, classes = 0, habitsToday = 0;
     bool inWindow(DateTime start, DateTime? finish) =>
@@ -158,7 +171,7 @@ abstract final class DashboardCalculator {
       for (final meeting in records.meetings.where(
         (m) => !m.archived && activeCourses.contains(m.courseId),
       )) {
-        for (final date in _dates(now, end, meeting.timeZone)) {
+        for (final date in dates(meeting.timeZone)) {
           final key = dateKey(date);
           if (date.weekday != meeting.weekday ||
               key.compareTo(meeting.validFrom) < 0 ||
@@ -196,7 +209,7 @@ abstract final class DashboardCalculator {
           habitsToday++;
         }
         if (habit.reminderMinute == null) continue;
-        for (final date in _dates(now, end, habit.timeZone)) {
+        for (final date in dates(habit.timeZone)) {
           if (dateKey(date).compareTo(habit.startDate) < 0 ||
               !habit.weekdays.contains(date.weekday)) {
             continue;
@@ -222,21 +235,12 @@ abstract final class DashboardCalculator {
     )) {
       if (!inWindow(event.startsAt, event.endsAt)) continue;
       final sourceActive = switch (event.sourceType) {
-        CalendarSource.task => open.any((t) => t.metadata.id == event.sourceId),
+        CalendarSource.task => openById.containsKey(event.sourceId),
         CalendarSource.course => activeCourses.contains(event.sourceId),
         CalendarSource.meeting =>
-          mode == TaskMode.campus &&
-              records.meetings.any(
-                (m) =>
-                    !m.archived &&
-                    m.metadata.id == event.sourceId &&
-                    activeCourses.contains(m.courseId),
-              ),
+          mode == TaskMode.campus && meetingsById.containsKey(event.sourceId),
         CalendarSource.habit =>
-          mode == TaskMode.personal &&
-              records.habits.any(
-                (h) => !h.archived && h.metadata.id == event.sourceId,
-              ),
+          mode == TaskMode.personal && habitIds.contains(event.sourceId),
         null => true,
       };
       if (!sourceActive) continue;
@@ -250,12 +254,8 @@ abstract final class DashboardCalculator {
           detail: event.notes,
           courseId: switch (event.sourceType) {
             CalendarSource.course => event.sourceId,
-            CalendarSource.task =>
-              open.firstWhere((t) => t.metadata.id == event.sourceId).courseId,
-            CalendarSource.meeting =>
-              records.meetings
-                  .firstWhere((m) => m.metadata.id == event.sourceId)
-                  .courseId,
+            CalendarSource.task => openById[event.sourceId]!.courseId,
+            CalendarSource.meeting => meetingsById[event.sourceId]!.courseId,
             _ => null,
           },
           sourceKind: switch (event.sourceType) {

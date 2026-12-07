@@ -8,6 +8,7 @@ import '../../planning/application/planning_revision.dart';
 import '../../settings/application/account_settings_view_model.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../domain/dashboard.dart';
+import '../domain/dashboard_cache_control.dart';
 import '../domain/dashboard_repository.dart';
 
 final liveDashboardEnabledProvider = Provider<bool>((ref) => false);
@@ -50,3 +51,18 @@ final dashboardViewModelProvider = FutureProvider.autoDispose
         timeZone: zone,
       );
     }, retry: manualRepositoryRetry);
+
+/// Explicit refresh and resume always request new server-confirmed records.
+void refreshDashboard(WidgetRef ref, TaskMode mode) {
+  final repository = ref.read(dashboardRepositoryProvider);
+  if (repository is DashboardCacheControl) {
+    (repository as DashboardCacheControl).invalidate(mode);
+  }
+  ref.invalidate(dashboardRecordsProvider(mode));
+}
+
+bool dashboardUsedCache(WidgetRef ref, TaskMode mode) {
+  final repository = ref.read(dashboardRepositoryProvider);
+  return repository is DashboardCacheControl &&
+      (repository as DashboardCacheControl).wasCacheHit(mode);
+}

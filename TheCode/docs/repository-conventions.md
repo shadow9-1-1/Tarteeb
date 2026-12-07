@@ -34,7 +34,20 @@ state-management and backend SDK dependencies in domain code.
 
 ## Freshness and offline behavior
 
-The current policy requires server reads. `OwnerDocumentStore` uses
+Storage adapters require server reads. The dashboard composition may reuse a
+complete server-confirmed snapshot in session memory for at most 60 seconds,
+with explicit saved-data feedback. Refresh/resume bypass it, acknowledged
+mutations invalidate it, and logout revokes and clears it. It never provides a
+fallback after a failed read or bypasses authentication; see
+[dashboard performance](dashboard-performance.md).
+
+List adapters use document-ID cursor pages of at most 100 records, preserving
+complete totals. One 20-second deadline covers all pages. A page failure rejects
+the whole read; each page rechecks the login and yields to the event loop before
+the next request. The pagination does not reduce total billed document reads,
+and separate pages/collections are not a transactional snapshot.
+
+The underlying policy requires server reads. `OwnerDocumentStore` uses
 `GetOptions(source: Source.server)` and rejects snapshots with cached or pending
 write metadata. It does not silently present an offline cache as current server
 data. Reads have a 20-second repository deadline; unavailable service and timeout

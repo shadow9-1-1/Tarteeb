@@ -36,6 +36,12 @@ in-memory task data. Active focus timer state and device alarm intentions retain
 their documented device-local, owner-scoped storage; they are not cloud planning
 records or a cross-device timer/alarm synchronization feature.
 
+Within an already confirmed login, dashboards may reuse a complete snapshot in
+memory for 60 seconds and label it as saved data. Refresh/resume and acknowledged
+mutations bypass it; logout clears and revokes it, including for a later login
+with the same UID. This does not add offline login restoration or persistent
+dashboard caching. See [dashboard performance](dashboard-performance.md).
+
 ## Automated verification
 
 Run tests and builds sequentially from `TheCode/`:

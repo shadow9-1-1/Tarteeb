@@ -95,10 +95,19 @@ void main() {
       repository.error = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('No personal events today.'),
+        300,
+      );
       expect(find.text('No personal events today.'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('No habit actions scheduled today.'),
+        300,
+      );
       expect(find.text('No habit actions scheduled today.'), findsOneWidget);
       expect(repository.reads, 2);
       repository.error = const RepositoryFailure(FailureKind.network);
+      await tester.scrollUntilVisible(find.text('Refresh'), -400);
       await tester.tap(find.text('Refresh'));
       await tester.pumpAndSettle();
       expect(find.byType(DashboardCountCard), findsNothing);
@@ -137,15 +146,20 @@ void main() {
     final router = await mount(tester, repository);
     await tester.pumpAndSettle();
     expect(find.text('1 of 9 today’s tasks completed'), findsOneWidget);
+    expect(find.text('daily-7'), findsNothing);
+    await tester.scrollUntilVisible(find.text('daily-7'), 300);
     expect(find.text('daily-7'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('done'), 300);
     expect(find.text('done'), findsOneWidget);
     expect(find.text('future'), findsNothing);
     expect(find.text('campus-only'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Morning event'), 300);
     expect(find.text('Morning event'), findsOneWidget);
     expect(find.text('Ended'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Anytime habit'), 300);
     expect(find.text('Anytime habit'), findsOneWidget);
     expect(find.text('Any time today · No reminder'), findsOneWidget);
-    await tester.ensureVisible(find.text('daily-7'));
+    await tester.scrollUntilVisible(find.text('daily-7'), -300);
     await tester.pumpAndSettle();
     await tester.tap(find.text('daily-7'));
     await tester.pumpAndSettle();
@@ -166,6 +180,7 @@ void main() {
     }
     router.go('/campus');
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('campus-only'), 300);
     expect(find.text('campus-only'), findsOneWidget);
     expect(find.text('Anytime habit'), findsNothing);
     expect(find.text('Morning event'), findsNothing);
@@ -189,6 +204,7 @@ void main() {
       now = DateTime.utc(2026, 12, 2);
       await tester.pump(const Duration(minutes: 1));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('tomorrow'), 300);
       expect(find.text('tomorrow'), findsOneWidget);
       expect(find.text('Earlier overdue tasks'), findsOneWidget);
       expect(repository.reads, reads);
@@ -235,8 +251,10 @@ void main() {
         );
       await mount(tester, repository, scale: 3, dark: dark);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.text('A long personal habit action title'),
+        400,
+        maxScrolls: 60,
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
