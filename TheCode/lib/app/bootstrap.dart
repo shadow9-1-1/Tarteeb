@@ -1,5 +1,6 @@
+import '../features/shared/focus/application/focus_session_records.dart';
 import '../features/personal/application/personal_focus_providers.dart';
-import '../features/personal/data/preferences_personal_focus_repository.dart';
+import '../features/shared/focus/data/preferences_focus_session_repository.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -156,8 +157,8 @@ Widget createApp(
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),
     calendarRepositoryProvider.overrideWith(composeCalendarRepository),
     if (firebase == null)
-      personalFocusRepositoryProvider.overrideWith(
-        (ref) => PreferencesPersonalFocusRepository(
+      focusSessionRepositoryProvider.overrideWith(
+        (ref) => PreferencesFocusSessionRepository(
           ownerId: 'demo',
           namespace: config.environment.name,
         ),
@@ -169,7 +170,7 @@ Widget createApp(
         linkTask: (owner, id) =>
             ref.read(personalFocusActionsProvider).link(owner, id),
         saveSession: (timer) =>
-            ref.read(personalFocusActionsProvider).save(timer),
+            ref.read(focusSessionRecorderProvider).save(timer),
       );
       ref.onDispose(model.dispose);
       return model;

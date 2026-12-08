@@ -211,11 +211,11 @@ class FocusTimerViewModel {
           _emit(previous);
           return;
         }
-        await _repository.save(timer);
-        if (!_current(generation)) return;
         if (timer.pendingRecord) {
           await _record(timer, generation);
         } else {
+          await _repository.save(timer);
+          if (!_current(generation)) return;
           _emit(
             FocusTimerState(
               owner: previous.owner,
@@ -241,7 +241,12 @@ class FocusTimerViewModel {
 
   /// Explicit recovery for corrupt device storage; never clears another owner.
   Future<void> reset() {
-    if (_disposed || state.busy || state.owner == null) return Future.value();
+    if (_disposed ||
+        state.busy ||
+        state.owner == null ||
+        state.timer?.pendingRecord == true) {
+      return Future.value();
+    }
     final owner = state.owner!;
     final previous = state;
     final generation = _generation;

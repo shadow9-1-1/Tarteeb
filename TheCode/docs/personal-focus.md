@@ -22,8 +22,9 @@ After it is saved, Campus can start its own timer normally.
   days later. UI ticks never accumulate seconds. Running timers continue while
   the app is closed, and paused timers remain paused.
 - Completed records contain whole seconds, rounded down. Sessions shorter than
-  one second produce an explanation and no history record. Breaks and unlinked
-  timers retain FR-S14 behavior and do not produce linked task history.
+  one second produce an explanation and no history record. Breaks do not produce
+  focus history. FR-S15 also records unlinked focus in both modes; see
+  [finished session records](focus-session-records.md).
 - The current task title is shown in saved history when available; the running
   timer retains its start-time title snapshot. History links back to the task.
   If a task is later archived, the session remains stored and opening the task

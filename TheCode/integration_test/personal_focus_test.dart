@@ -216,7 +216,7 @@ void main() {
       );
       await mount();
       await go('/personal/focus');
-      await reveal(find.text('Saved task focus sessions'));
+      await reveal(find.text('Saved focus sessions'));
       // The history is a lower sliver; scroll to its task shortcut.
       await tap(find.text('Open linked task'));
       await waitFor(find.text('Read a chapter'));
@@ -230,7 +230,7 @@ void main() {
       expect(tester.widget<DashboardCountCard>(count).count, 1);
       await go('/campus/focus');
       expect(find.text('Linked task: Read a chapter'), findsNothing);
-      expect(find.text('Saved task focus sessions'), findsNothing);
+      expect(find.text('1m 10s focused'), findsNothing);
       await tap(find.text('Start focus'));
       await waitFor(find.text('Focus running'));
       expect(timerModel().state.timer!.mode, TaskMode.campus);
@@ -244,8 +244,8 @@ void main() {
       await account('bob');
       await mount();
       await go('/personal/focus');
-      await reveal(find.text('Saved task focus sessions'));
-      await waitFor(find.text('No saved task focus sessions yet.'));
+      await reveal(find.text('Saved focus sessions'));
+      await waitFor(find.text('No saved focus sessions yet.'));
       expect(timerModel().state.timer, isNull);
       await expectLater(
         reference.get(const GetOptions(source: Source.server)),

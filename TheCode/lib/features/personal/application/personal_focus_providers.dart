@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/repository_async.dart';
 import '../../shared/focus/domain/focus_timer.dart';
-import '../../shared/planning/application/planning_providers.dart';
+import '../../shared/focus/application/focus_session_records.dart';
 import '../../shared/planning/application/planning_revision.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
@@ -12,10 +12,7 @@ import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../../shared/tasks/domain/task_repository.dart';
 
-final personalFocusRepositoryProvider = Provider<ModeRepository<FocusDocument>>(
-  (ref) => ref.watch(focusSessions.repository),
-  retry: manualRepositoryRetry,
-);
+final personalFocusRepositoryProvider = focusSessionRepositoryProvider;
 final personalFocusTasksProvider = FutureProvider.autoDispose<List<Task>>((
   ref,
 ) {
@@ -27,27 +24,9 @@ final personalFocusTasksProvider = FutureProvider.autoDispose<List<Task>>((
     ),
   );
 }, retry: manualRepositoryRetry);
-final personalFocusHistoryProvider =
-    FutureProvider.autoDispose<List<FocusDocument>>((ref) {
-      ref.watch(planningRevisionProvider(TaskMode.personal));
-      final repository = ref.watch(personalFocusRepositoryProvider);
-      return loadRepository(() async {
-        final entries = await repository.list(TaskMode.personal);
-        if (entries.any(
-          (entry) =>
-              entry.metadata.ownerId != repository.ownerId ||
-              entry.mode != TaskMode.personal,
-        )) {
-          throw const RepositoryFailure(FailureKind.forbidden);
-        }
-        final result =
-            entries
-                .where((entry) => !entry.archived && entry.taskId != null)
-                .toList()
-              ..sort((a, b) => b.endedAt.compareTo(a.endedAt));
-        return List.unmodifiable(result);
-      });
-    }, retry: manualRepositoryRetry);
+final personalFocusHistoryProvider = focusSessionHistoryProvider(
+  TaskMode.personal,
+);
 
 class PersonalFocusActions {
   PersonalFocusActions(this.tasks, this.sessions, this.changed);
@@ -74,46 +53,10 @@ class PersonalFocusActions {
   }
 
   Future<void> save(FocusTimer timer) async {
-    if (timer.owner != sessions.ownerId) {
-      throw const RepositoryFailure(FailureKind.unauthenticated);
-    }
-    if (timer.mode != TaskMode.personal ||
-        timer.phase != FocusPhase.focus ||
-        !timer.pendingRecord) {
+    if (timer.mode != TaskMode.personal) {
       throw const RepositoryFailure(FailureKind.invalidData);
     }
-    final document = FocusDocument(
-      metadata: DocumentMetadata(
-        id: timer.taskLink!.sessionId,
-        ownerId: timer.owner,
-      ),
-      mode: TaskMode.personal,
-      taskId: timer.taskLink!.taskId,
-      startedAt: timer.startedAt!,
-      endedAt: timer.endedAt!,
-      durationSeconds: timer.focusedMilliseconds! ~/ 1000,
-    );
-    try {
-      await sessions.create(document);
-    } on RepositoryFailure catch (error) {
-      if (error.kind != FailureKind.conflict && !error.writeMayHaveCommitted) {
-        rethrow;
-      }
-      FocusDocument? saved;
-      try {
-        saved = await sessions.fetch(document.metadata.id, TaskMode.personal);
-      } catch (_) {
-        throw error;
-      }
-      if (saved == null ||
-          saved.taskId != document.taskId ||
-          saved.startedAt != document.startedAt ||
-          saved.endedAt != document.endedAt ||
-          saved.durationSeconds != document.durationSeconds) {
-        rethrow;
-      }
-    }
-    changed();
+    await FocusSessionRecorder(sessions, (_) => changed()).save(timer);
   }
 }
 

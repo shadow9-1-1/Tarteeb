@@ -15,7 +15,11 @@ void main() {
   setUp(() {
     now = DateTime.utc(2026, 12, 3, 12);
     repository = MemoryFocusTimers();
-    model = FocusTimerViewModel(repository, clock: () => now);
+    model = FocusTimerViewModel(
+      repository,
+      clock: () => now,
+      saveSession: (_) async {},
+    );
     addTearDown(model.dispose);
   });
   Future<void> start() => model.start(
@@ -46,7 +50,11 @@ void main() {
       await model.configure('alice');
       await start();
       now = now.add(const Duration(seconds: 20));
-      final next = FocusTimerViewModel(repository, clock: () => now);
+      final next = FocusTimerViewModel(
+        repository,
+        clock: () => now,
+        saveSession: (_) async {},
+      );
       addTearDown(next.dispose);
       await next.configure('bob');
       expect(next.state.timer, isNull);
@@ -89,6 +97,7 @@ void main() {
     await start();
     now = now.add(const Duration(minutes: 2));
     model.refresh();
+    await Future<void>.delayed(Duration.zero);
     expect(model.state.timer!.status, TimerStatus.finished);
     await model.start(
       TaskMode.personal,

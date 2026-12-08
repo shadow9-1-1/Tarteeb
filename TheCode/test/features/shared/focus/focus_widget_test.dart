@@ -20,7 +20,11 @@ void main() {
   setUp(() {
     now = DateTime.utc(2026, 12, 3, 12);
     repository = MemoryFocusTimers();
-    model = FocusTimerViewModel(repository, clock: () => now);
+    model = FocusTimerViewModel(
+      repository,
+      clock: () => now,
+      saveSession: (_) async {},
+    );
     addTearDown(model.dispose);
   });
   Future<void> mount(WidgetTester tester) => tester.pumpWidget(
@@ -94,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('00:00'), findsOneWidget);
     expect(find.text('Focus finished'), findsOneWidget);
-    expect(repository.writes, 1);
+    expect(repository.writes, 3);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('save failure is visible and retry leaves controls usable', (

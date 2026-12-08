@@ -10,11 +10,13 @@ Changes apply to the next timer, never to an active timer.
 One active timer belongs to each account on this device, with an explicit mode.
 Both workspaces show that same timer and its owning mode; navigating cannot start
 another simultaneous timer. Each focus/break is started explicitly. This feature
-does not add automatic Pomodoro cycles, session history or completion alarms.
+does not add automatic Pomodoro cycles or completion alarms. FR-S15 adds saved
+focus history in both modes; see [finished session records](focus-session-records.md).
 
 Personal task-linked sessions extend this timer in [FR-P13](personal-focus.md),
 including saved session history and retryable pending receipts. The original
-unlinked focus/break behavior described here remains available.
+countdown and break behavior described here remains available. New unlinked focus
+timers now record through FR-S15; breaks remain excluded from focus history.
 
 ## State and persistence
 

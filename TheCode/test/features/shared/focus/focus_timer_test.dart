@@ -72,7 +72,7 @@ void main() {
         timer(),
         timer().pause(start.add(const Duration(seconds: 10))),
       ]) {
-        final finished = value.finish();
+        final finished = value.finish(start.add(const Duration(seconds: 20)));
         expect(finished.deadline, isNull);
         expect(finished.remainingAt(start), Duration.zero);
         expect(

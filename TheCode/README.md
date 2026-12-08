@@ -37,6 +37,9 @@ and calendar entries. Permission denial never blocks task creation; see
 Both workspaces offer configurable focus and break timers with timestamp-based
 pause/resume and owner-scoped device restoration; see
 [FR-S14 focus timers and verification](docs/focus-timer.md).
+Finished focus sessions save actual active duration and UTC timestamps once,
+with optional task links and documented restoration; see
+[FR-S15 session records](docs/focus-session-records.md).
 Signed-in users can edit their profile name and time zone, choose a theme, and
 manage notification preferences from either workspace; see
 [FR-S17 profile management and verification](docs/profile-management.md).

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/repository_state_view.dart';
-import '../../shared/calendar/domain/calendar.dart';
+
 import '../../shared/focus/application/focus_timer_view_model.dart';
 import '../../shared/focus/domain/focus_timer.dart';
 import '../../shared/focus/presentation/focus_screen.dart';
-import '../../shared/settings/application/account_settings_view_model.dart';
+
 import '../../shared/tasks/domain/task_mode.dart';
-import '../../shared/tasks/presentation/task_navigation.dart';
+
 import '../application/personal_focus_providers.dart';
 
 class PersonalFocusScreen extends ConsumerStatefulWidget {
@@ -55,10 +54,9 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(personalFocusTasksProvider);
-    final history = ref.watch(personalFocusHistoryProvider);
+
     final model = ref.watch(focusTimerViewModelProvider);
-    final settings = ref.watch(accountSettingsStateProvider).asData?.value;
-    final zone = settings?.ready == true ? settings!.settings.timeZone : 'UTC';
+
     final candidates = (tasks.asData?.value ?? [])
         .where((task) => !task.isCompleted)
         .toList();
@@ -145,73 +143,6 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
               canStart:
                   _selected.isEmpty ||
                   (valid && !tasks.isLoading && !tasks.hasError),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Saved task focus sessions',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    RepositoryStateView(
-                      state: history,
-                      loadingLabel: 'Loading focus history',
-                      errorMessage: 'Focus history could not be loaded.',
-                      retryLabel: 'Retry focus history',
-                      onRetry: () =>
-                          ref.invalidate(personalFocusHistoryProvider),
-                      builder: (entries) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (entries.isEmpty)
-                            const Text('No saved task focus sessions yet.'),
-                          for (final entry in entries.take(20))
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      (tasks.asData?.value ?? [])
-                                              .where(
-                                                (t) => t.id == entry.taskId,
-                                              )
-                                              .firstOrNull
-                                              ?.title ??
-                                          'Linked Personal task',
-                                    ),
-                                    Text(
-                                      '${entry.durationSeconds ~/ 60}m ${entry.durationSeconds % 60}s focused',
-                                    ),
-                                    Text(
-                                      'Ended ${CalendarCalculator.local(entry.endedAt, zone).toIso8601String().substring(0, 16).replaceFirst('T', ' ')} · $zone',
-                                    ),
-                                    TextButton(
-                                      onPressed: () => context.go(
-                                        TaskNavigation.detail(
-                                          TaskMode.personal,
-                                          entry.taskId!,
-                                        ),
-                                      ),
-                                      child: const Text('Open linked task'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          if (entries.length > 20)
-                            const Text('Showing the 20 most recent sessions.'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         );

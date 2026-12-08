@@ -27,7 +27,11 @@ void main() {
       var now = DateTime.utc(2026, 12, 3, 12);
       var repository = PreferencesFocusTimerRepository(namespace: namespace);
       final preferences = PreferencesSettingsRepository(namespace: namespace);
-      var model = FocusTimerViewModel(repository, clock: () => now);
+      var model = FocusTimerViewModel(
+        repository,
+        clock: () => now,
+        saveSession: (_) async {},
+      );
       Future<void> mount(String owner) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -73,7 +77,11 @@ void main() {
           ).read()).focus.sessionMinutes,
           1,
         );
-        model = FocusTimerViewModel(repository, clock: () => now);
+        model = FocusTimerViewModel(
+          repository,
+          clock: () => now,
+          saveSession: (_) async {},
+        );
         await mount('alice');
         expect(find.text('00:48'), findsOneWidget);
         await tap('Resume');

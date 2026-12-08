@@ -8,6 +8,7 @@ import '../../tasks/domain/task_mode.dart';
 import '../application/focus_timer_view_model.dart';
 import '../domain/focus_timer.dart';
 import 'focus_duration_form.dart';
+import 'focus_session_history.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
   const FocusScreen({
@@ -220,6 +221,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   const LinearProgressIndicator(
                     semanticsLabel: 'Loading durations',
                   ),
+                const SizedBox(height: 24),
+                FocusSessionHistory(mode: widget.mode),
               ],
             );
           },
