@@ -197,9 +197,26 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         Text('Ends ${task.endsAt!.toLocal().toString().substring(0, 16)}'),
       ],
       const SizedBox(height: AppSpacing.lg),
-      Text('Notes', style: Theme.of(context).textTheme.titleMedium),
+      if (task.category != null) ...[
+        Text('Category: ${task.category}'),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      if (task.tags.isNotEmpty) ...[
+        Text('Tags', style: Theme.of(context).textTheme.titleMedium),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [for (final tag in task.tags) Chip(label: Text(tag))],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      if (task.estimatedMinutes != null) ...[
+        Text('Estimated effort: ${task.estimatedMinutes} minutes'),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      Text('Description', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),
-      Text(task.notes.isEmpty ? 'No notes yet.' : task.notes),
+      Text(task.description.isEmpty ? 'No description yet.' : task.description),
       if (task.mode == TaskMode.personal) ...[
         const SizedBox(height: AppSpacing.lg),
         Text('Checklist', style: Theme.of(context).textTheme.titleMedium),

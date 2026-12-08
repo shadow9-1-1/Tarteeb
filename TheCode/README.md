@@ -20,6 +20,8 @@ summary counts, and persist task creation and edits; see
 [FR-S07 dashboards and verification](docs/dashboards.md).
 Task CRUD includes validated due dates and confirmed deletion; see
 [FR-S08 task lifecycle and verification](docs/task-crud.md).
+Task descriptions, categories, tags, start/end times and effort estimates are
+editable in both modes; see [FR-S09 extended task fields](docs/task-attributes.md).
 Required fields, dates and optional time intervals show accessible inline
 feedback; see [FR-S10 validation and verification](docs/validation.md).
 Complete/reopen controls persist status and refresh dashboard counts; overdue

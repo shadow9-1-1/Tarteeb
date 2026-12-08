@@ -38,6 +38,7 @@ class NetworkTasks extends InMemoryTaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   }) async {
     creates++;
     await writeGate?.future;
@@ -52,6 +53,7 @@ class NetworkTasks extends InMemoryTaskRepository {
       startsAt: startsAt,
       endsAt: endsAt,
       checklist: checklist,
+      attributes: attributes,
     );
   }
 

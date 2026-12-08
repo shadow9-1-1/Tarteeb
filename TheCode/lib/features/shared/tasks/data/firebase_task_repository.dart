@@ -75,6 +75,7 @@ class FirebaseTaskRepository implements TaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   }) => _run(() async {
     final document = TaskDocument(
       metadata: store.newMetadata(),
@@ -87,6 +88,9 @@ class FirebaseTaskRepository implements TaskRepository {
       startsAt: startsAt,
       endsAt: endsAt,
       checklist: checklist,
+      category: attributes.category,
+      tags: attributes.tags,
+      estimatedMinutes: attributes.estimatedMinutes,
     );
     await store.create(DocumentCodecs.tasks, document);
     return document.toDomain();
@@ -228,6 +232,9 @@ class FirebaseTaskRepository implements TaskRepository {
               ...current.fields,
               'title': task.title.trim(),
               'notes': task.notes.trim(),
+              'category': task.category,
+              'tags': task.tags,
+              'estimatedMinutes': task.estimatedMinutes,
               'priority': task.priority.name,
               'status': task.status.name,
               'dueDate': task.dueDate,
@@ -244,6 +251,9 @@ class FirebaseTaskRepository implements TaskRepository {
         transaction.update(reference, {
           'title': updated.title,
           'notes': updated.notes,
+          'category': updated.category,
+          'tags': updated.tags,
+          'estimatedMinutes': updated.estimatedMinutes,
           'priority': updated.priority.name,
           'status': updated.status.name,
           'dueDate': updated.dueDate,

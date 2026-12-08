@@ -24,6 +24,7 @@ abstract interface class TaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   });
 
   /// Reject missing tasks and IDs belonging to another mode.

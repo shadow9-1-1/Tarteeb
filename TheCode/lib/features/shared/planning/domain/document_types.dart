@@ -99,6 +99,11 @@ final class TaskDocument extends PlanningDocument {
     startsAt: startsAt,
     endsAt: endsAt,
     checklist: checklist,
+    attributes: TaskAttributes(
+      category: category,
+      tags: tags,
+      estimatedMinutes: estimatedMinutes,
+    ),
   );
 }
 

@@ -22,6 +22,7 @@ import 'task_navigation.dart';
 import 'task_page.dart';
 import 'task_due_date_field.dart';
 import 'task_checklist_editor.dart';
+import 'task_attribute_fields.dart';
 
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
@@ -92,6 +93,23 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   bool _submitted = false;
   late final TextEditingController _title;
   late final TextEditingController _notes;
+  late final TextEditingController _category, _effort;
+  late List<String> _tags;
+  final _attributeKeys = {
+    for (final field in [
+      TaskEditorField.category,
+      TaskEditorField.tags,
+      TaskEditorField.estimatedMinutes,
+    ])
+      field: GlobalKey(),
+  };
+  final _attributeFocus = {
+    for (final field in [
+      TaskEditorField.category,
+      TaskEditorField.estimatedMinutes,
+    ])
+      field: FocusNode(),
+  };
   late final TextEditingController _dueDate;
   late TaskPriority _priority;
   late TaskStatus _status;
@@ -106,6 +124,11 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     _checklist = [...?widget.original?.checklist.items];
     _title = TextEditingController(text: widget.original?.title ?? '');
     _notes = TextEditingController(text: widget.original?.notes ?? '');
+    _category = TextEditingController(text: widget.original?.category ?? '');
+    _effort = TextEditingController(
+      text: widget.original?.estimatedMinutes?.toString() ?? '',
+    );
+    _tags = [...?widget.original?.tags];
     _dueDate = TextEditingController(
       text: widget.original?.editableDueDate ?? '',
     );
@@ -125,6 +148,11 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   void dispose() {
     _title.dispose();
     _notes.dispose();
+    _category.dispose();
+    _effort.dispose();
+    for (final focus in _attributeFocus.values) {
+      focus.dispose();
+    }
     _dueDate.dispose();
     _titleFocus.dispose();
     _dueDateFocus.dispose();
@@ -139,6 +167,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   }
 
   bool get _dirty =>
+      _attributesDirty ||
       !(widget.original?.checklist ?? const TaskChecklist.empty()).sameItems(
         _checklist,
       ) ||
@@ -151,10 +180,23 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       _priority != (widget.original?.priority ?? TaskPriority.normal) ||
       _status != (widget.original?.status ?? TaskStatus.toDo);
 
+  bool get _attributesDirty {
+    final originalTags = widget.original?.tags ?? const <String>[];
+    return _category.text != (widget.original?.category ?? '') ||
+        _effort.text != (widget.original?.estimatedMinutes?.toString() ?? '') ||
+        _tags.length != originalTags.length ||
+        _tags.asMap().entries.any(
+          (entry) => entry.value != originalTags[entry.key],
+        );
+  }
+
   TaskValidationState get _validation => const TaskEditorViewModel().validate(
     original: widget.original,
     title: _title.text,
     notes: _notes.text,
+    category: _category.text,
+    tags: _tags,
+    estimatedMinutes: _effort.text,
     dueDate: _dueDate.text,
     checklist: _checklist,
     schedule: {
@@ -212,6 +254,10 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       } else if (field == TaskEditorField.checklist) {
         FocusScope.of(context).unfocus();
         invalidKey = _checklistKey;
+      } else if (_attributeKeys.containsKey(field)) {
+        FocusScope.of(context).unfocus();
+        _attributeFocus[field]?.requestFocus();
+        invalidKey = _attributeKeys[field]!;
       } else {
         final intervalField = IntervalField.values.byName(field.name);
         _intervalFocus[intervalField]!.requestFocus();
@@ -237,6 +283,13 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             original: widget.original,
             title: _title.text,
             notes: _notes.text,
+            attributes: _attributesDirty
+                ? TaskAttributes(
+                    category: _category.text,
+                    tags: _tags,
+                    estimatedMinutes: int.tryParse(_effort.text.trim()),
+                  )
+                : widget.original?.attributes,
             priority: _priority,
             status: _status,
             checklist: widget.mode == TaskMode.personal
@@ -345,9 +398,24 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               enabled: !_saving,
             ),
             const SizedBox(height: AppSpacing.lg),
+            TaskAttributeFields(
+              category: _category,
+              effort: _effort,
+              tags: _tags,
+              onTagsChanged: (tags) {
+                _tags = tags;
+                _changed();
+              },
+              onChanged: _changed,
+              enabled: !_saving,
+              fieldKeys: _attributeKeys,
+              focusNodes: _attributeFocus,
+              validate: (field) => _validation.errors[field],
+            ),
+            const SizedBox(height: AppSpacing.lg),
             AppTextField(
               key: _notesKey,
-              label: 'Notes (optional)',
+              label: 'Description (optional)',
               helperText: 'Add a little context or a next step.',
               controller: _notes,
               focusNode: _notesFocus,

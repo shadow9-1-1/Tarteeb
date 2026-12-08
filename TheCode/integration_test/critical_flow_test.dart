@@ -223,7 +223,7 @@ void main() {
         expect(path(), '/${mode.name}/tasks/${created.key}');
         await tap(action('Edit task'));
         await enter('Task title', CriticalFlowFixtures.editedTitle(mode));
-        await enter('Notes (optional)', CriticalFlowFixtures.notes(mode));
+        await enter('Description (optional)', CriticalFlowFixtures.notes(mode));
         await tap(find.widgetWithText(ChoiceChip, 'High'));
         await tap(action('Save changes'));
         expect(path(), '/${mode.name}/tasks/${created.key}');

@@ -72,6 +72,7 @@ class FailingWrites extends InMemoryTaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   }) async {
     creates++;
     await pending?.future;
@@ -86,6 +87,7 @@ class FailingWrites extends InMemoryTaskRepository {
       startsAt: startsAt,
       endsAt: endsAt,
       checklist: checklist,
+      attributes: attributes,
     );
   }
 

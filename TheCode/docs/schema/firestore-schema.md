@@ -155,8 +155,9 @@ Profiles never store passwords, provider tokens, privileged roles or service key
 
 No deadline is represented by both due fields being null. Completion is the
 single `status` field, not a second potentially contradictory boolean. Scheduled
-bounds do not imply completion. Existing UI mapping intentionally exposes only
-the fields that its current domain model supports.
+bounds do not imply completion. FR-S09 exposes description (`notes`), category,
+tags, scheduled bounds and estimated effort through the shared task model and
+form. See [extended task fields](../task-attributes.md) for validation and verification.
 
 ### Course
 

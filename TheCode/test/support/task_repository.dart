@@ -21,6 +21,7 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   }) async => throw UnsupportedError('This test double only supports reads.');
 
   @override

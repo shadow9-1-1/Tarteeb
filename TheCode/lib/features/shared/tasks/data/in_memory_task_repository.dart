@@ -48,6 +48,7 @@ class InMemoryTaskRepository implements TaskRepository {
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
+    TaskAttributes attributes = const TaskAttributes.empty(),
   }) async {
     _validate(title, notes, dueDate, startsAt, endsAt);
     if (mode != TaskMode.personal && checklist.items.isNotEmpty) {
@@ -68,6 +69,7 @@ class InMemoryTaskRepository implements TaskRepository {
       startsAt: startsAt?.toUtc(),
       endsAt: endsAt?.toUtc(),
       checklist: checklist,
+      attributes: attributes,
     );
     _tasks.insert(0, task);
     return task;

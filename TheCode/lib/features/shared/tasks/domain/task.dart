@@ -1,5 +1,7 @@
 import 'task_mode.dart';
 import 'task_checklist.dart';
+import 'task_attributes.dart';
+export 'task_attributes.dart';
 export 'task_checklist.dart';
 import '../../../../core/domain/field_validation.dart';
 
@@ -50,6 +52,7 @@ class Task {
     this.startsAt,
     this.endsAt,
     this.checklist = const TaskChecklist.empty(),
+    this.attributes = const TaskAttributes.empty(),
     TaskStatus status = TaskStatus.toDo,
     bool isCompleted = false,
   }) : status = isCompleted ? TaskStatus.completed : status;
@@ -62,6 +65,11 @@ class Task {
   final DateTime? dueAt;
   final DateTime? startsAt, endsAt;
   final TaskChecklist checklist;
+  final TaskAttributes attributes;
+  String get description => notes;
+  String? get category => attributes.category;
+  List<String> get tags => attributes.tags;
+  int? get estimatedMinutes => attributes.estimatedMinutes;
 
   String? get editableDueDate =>
       dueDate ?? dueAt?.toLocal().toIso8601String().substring(0, 10);
@@ -81,6 +89,7 @@ class Task {
     DateTime? endsAt,
     bool clearInterval = false,
     TaskChecklist? checklist,
+    TaskAttributes? attributes,
   }) => Task(
     id: id,
     title: title ?? this.title,
@@ -93,5 +102,6 @@ class Task {
     startsAt: clearInterval ? null : startsAt ?? this.startsAt,
     endsAt: clearInterval ? null : endsAt ?? this.endsAt,
     checklist: checklist ?? this.checklist,
+    attributes: attributes ?? this.attributes,
   );
 }

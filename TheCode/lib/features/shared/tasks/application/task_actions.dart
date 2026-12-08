@@ -59,6 +59,7 @@ class TaskActions {
     DateTime? endsAt,
     bool intervalChanged = false,
     TaskChecklist? checklist,
+    TaskAttributes? attributes,
   }) async {
     if (original != null && original.mode != mode) {
       throw ArgumentError('A task cannot move between modes.');
@@ -87,6 +88,7 @@ class TaskActions {
             startsAt: start,
             endsAt: end,
             checklist: checklist ?? const TaskChecklist.empty(),
+            attributes: attributes ?? const TaskAttributes.empty(),
           )
         : await _repository.updateTask(
             original.copyWith(
@@ -101,6 +103,7 @@ class TaskActions {
               endsAt: end,
               clearInterval: intervalChanged && start == null && end == null,
               checklist: checklist,
+              attributes: attributes,
             ),
             expectedChecklist:
                 checklist != null &&
