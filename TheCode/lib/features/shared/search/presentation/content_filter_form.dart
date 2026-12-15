@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/app_error_banner.dart';
+import '../../tasks/domain/task.dart';
+import '../../tasks/domain/task_mode.dart';
+import '../domain/content_query.dart';
+
+/// Reusable draft form: invalid input never replaces the applied results.
+class ContentFilterForm extends StatefulWidget {
+  const ContentFilterForm({
+    required this.query,
+    required this.onApply,
+    required this.onClear,
+    super.key,
+  });
+  final ContentQuery query;
+  final ValueChanged<ContentQuery> onApply;
+  final VoidCallback onClear;
+  @override
+  State<ContentFilterForm> createState() => _ContentFilterFormState();
+}
+
+class _ContentFilterFormState extends State<ContentFilterForm> {
+  late final _text = TextEditingController(text: widget.query.text);
+  late final _from = TextEditingController(text: widget.query.from);
+  late final _until = TextEditingController(text: widget.query.until);
+  late TaskMode? _mode = widget.query.mode;
+  late TaskStatus? _status = widget.query.status;
+  late TaskPriority? _priority = widget.query.priority;
+  String? _error;
+  @override
+  void dispose() {
+    _text.dispose();
+    _from.dispose();
+    _until.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final query = ContentQuery(
+      text: _text.text.trim(),
+      mode: _mode,
+      status: _status,
+      priority: _priority,
+      from: _from.text.trim().isEmpty ? null : _from.text.trim(),
+      until: _until.text.trim().isEmpty ? null : _until.text.trim(),
+    );
+    setState(() => _error = query.error);
+    if (_error == null) {
+      FocusScope.of(context).unfocus();
+      widget.onApply(query);
+    }
+  }
+
+  Widget _select<T>(
+    String label,
+    T? value,
+    List<T> options,
+    String Function(T) text,
+    ValueChanged<T?> onChanged,
+  ) => SizedBox(
+    width: 210,
+    child: DropdownButtonFormField<T>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        const DropdownMenuItem(value: null, child: Text('All')),
+        for (final option in options)
+          DropdownMenuItem(value: option, child: Text(text(option))),
+      ],
+      onChanged: onChanged,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _text,
+        maxLength: 200,
+        decoration: const InputDecoration(
+          labelText: 'Search content',
+          hintText: 'Title, notes, tags or course',
+          prefixIcon: Icon(Icons.search),
+        ),
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _apply(),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          _select(
+            'Mode',
+            _mode,
+            TaskMode.values,
+            (mode) => mode == TaskMode.campus ? 'Campus' : 'Personal',
+            (value) => setState(() => _mode = value),
+          ),
+          _select(
+            'Status',
+            _status,
+            TaskStatus.values,
+            (status) => status.label,
+            (value) => setState(() => _status = value),
+          ),
+          _select(
+            'Priority',
+            _priority,
+            TaskPriority.values,
+            (priority) => priority.label,
+            (value) => setState(() => _priority = value),
+          ),
+          for (final (label, controller) in [
+            ('From date', _from),
+            ('Through date', _until),
+          ])
+            SizedBox(
+              width: 210,
+              child: TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: label,
+                  hintText: 'YYYY-MM-DD',
+                ),
+                keyboardType: TextInputType.datetime,
+                onSubmitted: (_) => _apply(),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        'Status and priority apply to tasks. Dates include deadlines and scheduled activity; undated content is excluded when a date is set.',
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Times use your profile time zone. Recurring meetings and habits use their schedule dates.',
+      ),
+      if (_error ?? widget.query.error case final error?) ...[
+        const SizedBox(height: 8),
+        AppErrorBanner(message: error),
+      ],
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          FilledButton.icon(
+            onPressed: _apply,
+            icon: const Icon(Icons.search),
+            label: const Text('Apply filters'),
+          ),
+          TextButton(
+            onPressed: widget.onClear,
+            child: const Text('Clear filters'),
+          ),
+        ],
+      ),
+    ],
+  );
+}

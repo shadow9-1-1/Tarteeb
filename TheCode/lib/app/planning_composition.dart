@@ -23,6 +23,13 @@ import '../features/shared/planning/application/planning_providers.dart';
 import '../features/shared/planning/application/planning_session.dart';
 import '../features/shared/tasks/data/firebase_task_repository.dart';
 import '../features/shared/tasks/domain/task_repository.dart';
+import '../features/shared/search/domain/content_search_repository.dart';
+import '../features/shared/search/data/task_content_search_repository.dart';
+
+ContentSearchRepository composeContentSearchRepository(Ref ref) =>
+    ref.watch(persistentTasksEnabledProvider)
+    ? PlanningDashboardRepository(ref.watch(planningRepositoriesProvider))
+    : TaskContentSearchRepository(ref.watch(taskRepositoryProvider));
 
 DashboardRepository composeDashboardRepository(Ref ref) {
   final session = ref.watch(planningSessionProvider);

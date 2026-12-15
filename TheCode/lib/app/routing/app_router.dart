@@ -3,6 +3,8 @@ import '../../features/personal/presentation/personal_focus_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/shared/search/domain/content_query.dart';
+import '../../features/shared/search/presentation/content_search_screen.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
 import '../../features/campus/presentation/campus_tasks_screen.dart';
@@ -360,6 +362,7 @@ GoRouter createAppRouter({
               name: AppRoutes.campus,
               path: AppRoutes.campusPath,
               routes: [
+                _searchRoute(workspaceLabel, TaskMode.campus),
                 GoRoute(
                   path: 'reminders',
                   builder: (context, state) => ModeWorkspace(
@@ -461,6 +464,7 @@ GoRouter createAppRouter({
               name: AppRoutes.personal,
               path: AppRoutes.personalPath,
               routes: [
+                _searchRoute(workspaceLabel, TaskMode.personal),
                 GoRoute(
                   path: 'focus',
                   builder: (context, state) => ModeWorkspace(
@@ -538,6 +542,18 @@ GoRouter createAppRouter({
           ),
         ),
       ),
+    ),
+  ),
+);
+
+GoRoute _searchRoute(String workspaceLabel, TaskMode mode) => GoRoute(
+  path: 'search',
+  builder: (context, state) => ModeWorkspace(
+    workspaceLabel: workspaceLabel,
+    mode: '${mode.name}-search',
+    child: ContentSearchScreen(
+      workspace: mode,
+      query: ContentQuery.parse(state.uri.queryParameters, mode),
     ),
   ),
 );

@@ -195,6 +195,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Launcher icon, native splash, reduced motion and branding checks](docs/branding-motion.md)
 - [Shared input and feedback widgets: variants, validation and accessibility](docs/shared-widgets.md)
 - [Feedback states, recovery and manual verification (FR-S19)](docs/feedback-states.md)
+- [Search and filter content, persistence and verification (FR-S16)](docs/content-search.md)
 - [Structure, dependency diagram and naming conventions](docs/architecture.md)
 - [ADR 0001: feature-first layered architecture](docs/adr/0001-feature-first-layered-architecture.md)
 - [Original requirements](../Documents/Tarteeb_SRS_v1.docx)

@@ -1,3 +1,6 @@
+import '../../features/shared/search/domain/content_query.dart';
+import '../../features/shared/tasks/domain/task_mode.dart';
+
 abstract final class AppRoutes {
   static const launch = 'launch';
   static const onboarding = 'onboarding';
@@ -64,6 +67,12 @@ abstract final class AppRoutes {
   static String? destination(String? value) {
     final uri = value == null ? null : Uri.tryParse(value);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+    if (uri.path == '/campus/search' || uri.path == '/personal/search') {
+      final mode = uri.path.startsWith('/personal')
+          ? TaskMode.personal
+          : TaskMode.campus;
+      return ContentQuery.parse(uri.queryParameters, mode).location(mode);
+    }
     if (uri.path == '/personal/focus') {
       final task = uri.queryParameters['task'];
       return task != null && RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(task)

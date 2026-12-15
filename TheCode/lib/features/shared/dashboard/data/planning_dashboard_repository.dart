@@ -4,8 +4,10 @@ import '../../planning/domain/planning_repository.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../domain/dashboard.dart';
 import '../domain/dashboard_repository.dart';
+import '../../search/domain/content_search_repository.dart';
 
-class PlanningDashboardRepository implements DashboardRepository {
+class PlanningDashboardRepository
+    implements DashboardRepository, ContentSearchRepository {
   PlanningDashboardRepository(this.repositories);
   final PlanningRepositories repositories;
   @override

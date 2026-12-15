@@ -147,6 +147,13 @@ class ModeWorkspace extends StatelessWidget {
               ),
               TextButton.icon(
                 onPressed: () => context.go(
+                  '/${mode.startsWith('personal') ? 'personal' : 'campus'}/search',
+                ),
+                icon: const Icon(Icons.search),
+                label: const Text('Search'),
+              ),
+              TextButton.icon(
+                onPressed: () => context.go(
                   '/${mode.startsWith('personal') ? 'personal' : 'campus'}/focus',
                 ),
                 icon: const Icon(Icons.timer_outlined),
