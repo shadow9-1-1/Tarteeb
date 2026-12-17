@@ -86,6 +86,38 @@ after(async () => { await environment?.cleanup(); });
 
 function checklistFor(items, order = Object.keys(items)) { return { items, order }; }
 
+test('FR-S20 completion dates are server recorded, owner scoped and stable through edits', async () => {
+  const target = doc(db('alice'), 'users/alice/tasks/summary-task');
+  await assertSucceeds(setDoc(target, { ...dataFor('tasks', 'alice', { create: true }),
+    status: 'completed', completedAt: serverTimestamp() }));
+  const first = (await getDoc(target)).data().completedAt;
+  await assertSucceeds(updateDoc(target, { title: 'Renamed', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { status: 'completed', updatedAt: serverTimestamp() }));
+  assert.ok((await getDoc(target)).data().completedAt.isEqual(first));
+  await assertFails(updateDoc(target, { completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { completedAt: null, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { status: 'toDo', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('bob'), target.path), { status: 'toDo', completedAt: null, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { status: 'toDo', completedAt: null, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { status: 'completed', completedAt: first, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { status: 'completed', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  assert.ok((await getDoc(target)).data().completedAt.toMillis() > first.toMillis());
+});
+
+test('FR-S20 legacy completed tasks keep unknown dates; new completed tasks need a timestamp', async () => {
+  const target = doc(db('alice'), 'users/alice/tasks/legacy-summary');
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), target.path), { ...dataFor('tasks', 'alice'), status: 'completed' });
+  });
+  await assertSucceeds(updateDoc(target, { title: 'Legacy edit', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db('alice'), 'users/alice/tasks/undated-new'), {
+    ...dataFor('tasks', 'alice', { create: true }), status: 'completed' }));
+  await assertFails(setDoc(doc(db('alice'), 'users/alice/tasks/backdated-new'), {
+    ...dataFor('tasks', 'alice', { create: true }), status: 'completed', completedAt: Timestamp.fromMillis(0) }));
+});
+
 for (const count of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
   test(`FR-P02 accepts ${count} checklist items`, async () => {
     await assertSucceeds(setDoc(doc(db('alice'), `users/alice/tasks/size-${count}`), {
@@ -129,7 +161,12 @@ test('FR-P02 eight steps coexist with maximum tags and scheduled dated task fiel
     startsAt: Timestamp.fromDate(new Date('2026-12-04T08:00:00Z')),
     endsAt: Timestamp.fromDate(new Date('2026-12-04T09:00:00Z')),
   }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  // Exercise every completion branch at the maximum task size as well.
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { title: 'Renamed full task', updatedAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { status: 'completed', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { status: 'inProgress', completedAt: null, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users/alice/tasks/full-checklist'), { status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
 });
 
 test('FR-S17 profile edits preserve owner identity and enforce name and preference validation', async () => {
@@ -333,7 +370,7 @@ test('FR-C05 creates require an own active course; archive preserves existing as
   assert.equal((await getDoc(target)).data().courseId, 'course-1');
   await assertSucceeds(updateDoc(doc(client, 'users/alice/courses/course-1'), { archived: true, updatedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(client, 'users/alice/tasks/late-assignment'), assignment));
-  await assertSucceeds(updateDoc(target, { status: 'completed', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
 });
 
 test('audit fields and unknown privileged fields cannot be forged', async () => {

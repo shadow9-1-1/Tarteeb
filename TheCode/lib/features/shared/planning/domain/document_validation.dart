@@ -178,6 +178,8 @@ Map<String, Object?> _validateFields(
 ) {
   final schema = {
     ..._schemas[kind]!,
+    if (kind == DocumentKind.task && fields.containsKey('completedAt'))
+      'completedAt': (v) => _optional(v, (v) => _instant(v, 'completedAt')),
     if (kind == DocumentKind.task && fields.containsKey('checklist'))
       'checklist': (v) => TaskChecklist.fromFields(v).toFields(),
     // Additive v1 field: legacy profiles must explicitly choose on next login.
@@ -216,6 +218,9 @@ Map<String, Object?> _validateFields(
 
   switch (kind) {
     case DocumentKind.task:
+      if (values['completedAt'] != null && values['status'] != 'completed') {
+        _invalid('completion timestamp');
+      }
       if (values.containsKey('checklist') && mode != 'personal') {
         _invalid('Personal checklist mode');
       }

@@ -144,6 +144,7 @@ Profiles never store passwords, provider tokens, privileged roles or service key
 | `title` | Nonblank string, max 160 |
 | `notes` | String, max 10,000; empty allowed |
 | `status` | `toDo`, `inProgress`, `completed` |
+| `completedAt` | Optional nullable instant; server-recorded on completion, preserved through edits and cleared on reopen. Absent/null on legacy undated completions. See [FR-S20](../productivity-summary.md). |
 | `priority` | `low`, `normal`, `high` |
 | `dueAt` | Nullable instant |
 | `dueDate` | Nullable local date; mutually exclusive with `dueAt` |

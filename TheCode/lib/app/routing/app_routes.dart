@@ -1,4 +1,5 @@
 import '../../features/shared/search/domain/content_query.dart';
+import '../../features/shared/summary/domain/productivity_summary.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
 
 abstract final class AppRoutes {
@@ -67,6 +68,13 @@ abstract final class AppRoutes {
   static String? destination(String? value) {
     final uri = value == null ? null : Uri.tryParse(value);
     if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+    if (uri.path == '/campus/summary' || uri.path == '/personal/summary') {
+      final mode = uri.path.startsWith('/personal')
+          ? TaskMode.personal
+          : TaskMode.campus;
+      return SummaryRange.parse(uri.queryParameters)?.location(mode) ??
+          uri.path;
+    }
     if (uri.path == '/campus/search' || uri.path == '/personal/search') {
       final mode = uri.path.startsWith('/personal')
           ? TaskMode.personal

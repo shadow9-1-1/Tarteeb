@@ -268,7 +268,13 @@ void main() {
           saved.metadata.updatedAt!.isBefore(saved.metadata.createdAt!),
           isFalse,
         );
-        expect(saved.fields, original.fields);
+        expect(saved.fields, {
+          ...original.fields,
+          if (original.kind == DocumentKind.task)
+            'completedAt': original.fields['status'] == 'completed'
+                ? saved.metadata.createdAt
+                : null,
+        });
         final changed = PlanningDocument.fromFields(
           saved.metadata,
           saved.kind,

@@ -239,6 +239,16 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
             ? FieldValue.serverTimestamp()
             : current.data()!['createdAt'];
         data['updatedAt'] = FieldValue.serverTimestamp();
+        if (document is TaskDocument) {
+          if (document.status.name != 'completed') {
+            data['completedAt'] = null;
+          } else if (current.exists &&
+              current.data()!['status'] == 'completed') {
+            data['completedAt'] = current.data()!['completedAt'];
+          } else {
+            data['completedAt'] = FieldValue.serverTimestamp();
+          }
+        }
         transaction.set(reference, data);
         return null;
       },

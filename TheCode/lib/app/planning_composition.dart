@@ -25,6 +25,18 @@ import '../features/shared/tasks/data/firebase_task_repository.dart';
 import '../features/shared/tasks/domain/task_repository.dart';
 import '../features/shared/search/domain/content_search_repository.dart';
 import '../features/shared/search/data/task_content_search_repository.dart';
+import '../features/shared/focus/application/focus_session_records.dart';
+import '../features/shared/summary/domain/productivity_summary.dart';
+import '../features/shared/summary/data/planning_summary_repository.dart';
+import '../features/shared/summary/data/preview_summary_repository.dart';
+
+ProductivitySummaryRepository composeSummaryRepository(Ref ref) =>
+    ref.watch(persistentTasksEnabledProvider)
+    ? PlanningSummaryRepository(ref.watch(planningRepositoriesProvider))
+    : PreviewSummaryRepository(
+        ref.watch(taskRepositoryProvider),
+        ref.watch(focusSessionRepositoryProvider),
+      );
 
 ContentSearchRepository composeContentSearchRepository(Ref ref) =>
     ref.watch(persistentTasksEnabledProvider)

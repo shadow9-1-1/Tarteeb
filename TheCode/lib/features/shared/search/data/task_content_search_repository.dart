@@ -22,6 +22,7 @@ class TaskContentSearchRepository implements ContentSearchRepository {
           title: task.title,
           notes: task.notes,
           status: task.status,
+          completedAt: task.completedAt,
           priority: task.priority,
           dueDate: task.dueDate,
           dueAt: task.dueAt,

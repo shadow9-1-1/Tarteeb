@@ -26,8 +26,15 @@ class HomeScreen extends ConsumerWidget {
     listenable: navigation,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const Text('Tarteeb'),
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Tarteeb')),
         actions: [
+          IconButton(
+            tooltip: 'Summary',
+            icon: const Icon(Icons.insights_outlined),
+            onPressed: () => context.go(
+              '/${shell.currentIndex == 0 ? 'campus' : 'personal'}/summary',
+            ),
+          ),
           if (navigation.preferences != null)
             IconButton(
               tooltip: 'Preferences',

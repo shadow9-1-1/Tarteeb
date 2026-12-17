@@ -196,6 +196,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Shared input and feedback widgets: variants, validation and accessibility](docs/shared-widgets.md)
 - [Feedback states, recovery and manual verification (FR-S19)](docs/feedback-states.md)
 - [Search and filter content, persistence and verification (FR-S16)](docs/content-search.md)
+- [Completed-task and focus summaries by date range (FR-S20)](docs/productivity-summary.md)
 - [Structure, dependency diagram and naming conventions](docs/architecture.md)
 - [ADR 0001: feature-first layered architecture](docs/adr/0001-feature-first-layered-architecture.md)
 - [Original requirements](../Documents/Tarteeb_SRS_v1.docx)

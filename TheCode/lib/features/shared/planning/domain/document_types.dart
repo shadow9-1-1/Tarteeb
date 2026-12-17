@@ -39,6 +39,7 @@ final class TaskDocument extends PlanningDocument {
     required String title,
     String notes = '',
     TaskStatus status = TaskStatus.toDo,
+    DateTime? completedAt,
     TaskPriority priority = TaskPriority.normal,
     DateTime? dueAt,
     String? dueDate,
@@ -55,6 +56,7 @@ final class TaskDocument extends PlanningDocument {
          'title': title,
          'notes': notes,
          'status': status.name,
+         'completedAt': ?completedAt,
          'priority': priority.name,
          'dueAt': dueAt,
          'dueDate': dueDate,
@@ -73,6 +75,7 @@ final class TaskDocument extends PlanningDocument {
   String get notes => _fields['notes'] as String;
   TaskStatus get status =>
       TaskStatus.values.byName(_fields['status']! as String);
+  DateTime? get completedAt => _fields['completedAt'] as DateTime?;
   TaskPriority get priority =>
       TaskPriority.values.byName(_fields['priority']! as String);
   DateTime? get dueAt => _fields['dueAt'] as DateTime?;
@@ -94,6 +97,7 @@ final class TaskDocument extends PlanningDocument {
     notes: notes,
     priority: priority,
     status: status,
+    completedAt: completedAt,
     dueDate: dueDate,
     dueAt: dueAt,
     startsAt: startsAt,

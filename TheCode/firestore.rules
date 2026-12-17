@@ -6,10 +6,12 @@ service cloud.firestore {
       return collection in ['tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
-      return v is string && v.size() > 0 && v.size() <= 128 && v.trim() == v
-        && v != '.' && v != '..' && !v.matches('.*[/\\x00-\\x1f].*') && !v.matches('__.*__');
+      // String methods fail closed for nonstrings; combine length/character checks
+      // to leave evaluation budget for a full checklist plus completion metadata.
+      return v.matches('[^/\\x00-\\x1f]{1,128}') && v.trim() == v
+        && v != '.' && v != '..' && !v.matches('__.*__');
     }
-    function text(v, max) { return v is string && v.trim().size() > 0 && v.size() <= max; }
+    function text(v, max) { return v.trim() != '' && v.size() <= max; }
     function optionalText(v, max) { return v == null || text(v, max); }
     function notes(v, max) { return v is string && v.size() <= max; }
     function integer(v, min, max) { return v is int && v >= min && v <= max; }
@@ -758,10 +760,10 @@ service cloud.firestore {
     }
     function task(d, uid) {
       // Required fields are accessed by common/entity and the checks below;
-      // a missing field fails closed. Checklist is the sole optional task key.
+      // a missing required field fails closed. Legacy completion dates may be absent.
       return d.keys().hasOnly(['schemaVersion', 'ownerId', 'createdAt', 'updatedAt',
           'mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
-          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist'])
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist', 'completedAt'])
         && (!('checklist' in d) || (d.mode == 'personal' && checklist(d.checklist)))
         && text(d.title, 160) && notes(d.notes, 10000)
         && d.status in ['toDo', 'inProgress', 'completed'] && d.priority in ['low', 'normal', 'high']
@@ -770,6 +772,15 @@ service cloud.firestore {
         && (d.estimatedMinutes == null || integer(d.estimatedMinutes, 1, 1440))
         && optionalText(d.category, 80) && tags(d.tags)
         && (d.courseId == null || (d.mode == 'campus' && linked(uid, 'courses', d.courseId, d.mode)));
+    }
+    function completionCreate(d) {
+      return d.get('completedAt', null) == (d.status == 'completed' ? request.time : null);
+    }
+    function completionUpdate(d) {
+      let stamp = d.get('completedAt', null);
+      return stamp == (d.status != 'completed' ? null
+        : resource.data.status != 'completed' ? request.time
+        : resource.data.get('completedAt', null));
     }
     function course(d) {
       return keys(d, ['mode', 'archived', 'code', 'title', 'term', 'instructor', 'room', 'color', 'credits'])
@@ -866,10 +877,12 @@ service cloud.firestore {
         allow get, list: if owner(uid) && userCollection(collection);
         allow create: if owner(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)
           && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid)
+          && (collection != 'tasks' || completionCreate(request.resource.data))
           && (collection != 'tasks' || request.resource.data.courseId == null
             || getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(request.resource.data.courseId)).data.archived == false);
         allow update: if owner(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
-          && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid);
+          && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid)
+          && (collection != 'tasks' || completionUpdate(request.resource.data));
         allow delete: if false;
       }
     }

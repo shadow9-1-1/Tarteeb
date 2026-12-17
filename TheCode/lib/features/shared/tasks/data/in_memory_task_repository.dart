@@ -6,7 +6,10 @@ import '../../../../core/domain/repository_failure.dart';
 
 /// Session-only storage. Inputs and returned snapshots cannot mutate the store.
 class InMemoryTaskRepository implements TaskRepository {
-  InMemoryTaskRepository(Iterable<Task> tasks) : _tasks = List.of(tasks);
+  InMemoryTaskRepository(Iterable<Task> tasks, {DateTime Function()? clock})
+    : _tasks = List.of(tasks),
+      _clock = clock ?? DateTime.now;
+  final DateTime Function() _clock;
 
   final List<Task> _tasks;
   int _nextId = 1;
@@ -65,6 +68,7 @@ class InMemoryTaskRepository implements TaskRepository {
       notes: notes.trim(),
       priority: priority,
       status: status,
+      completedAt: status == TaskStatus.completed ? _clock().toUtc() : null,
       dueDate: dueDate,
       startsAt: startsAt?.toUtc(),
       endsAt: endsAt?.toUtc(),
@@ -92,6 +96,14 @@ class InMemoryTaskRepository implements TaskRepository {
       throw const RepositoryFailure(FailureKind.conflict);
     }
     final saved = task.copyWith(
+      completedAt: task.status == TaskStatus.completed
+          ? current.isCompleted
+                ? current.completedAt
+                : _clock().toUtc()
+          : null,
+      clearCompletedAt:
+          task.status != TaskStatus.completed ||
+          current.isCompleted && current.completedAt == null,
       title: task.title.trim(),
       notes: task.notes.trim(),
       startsAt: task.startsAt?.toUtc(),
@@ -147,7 +159,13 @@ class InMemoryTaskRepository implements TaskRepository {
       (task) => task.id == id && task.mode == mode,
     );
     if (index < 0) throw StateError('Task not found in this mode.');
-    final updated = _tasks[index].copyWith(status: status);
+    final current = _tasks[index];
+    final updated = current.copyWith(
+      status: status,
+      completedAt: status == TaskStatus.completed && !current.isCompleted
+          ? _clock().toUtc()
+          : current.completedAt,
+    );
     _tasks[index] = updated;
     return updated;
   }

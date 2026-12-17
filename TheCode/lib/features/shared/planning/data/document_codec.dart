@@ -74,7 +74,14 @@ final class DocumentCodec<T extends PlanningDocument> {
         if (!fields.containsKey(entry.key)) fields[entry.key] = entry.value;
       }
     }
-    for (final key in ['dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']) {
+    for (final key in [
+      'dueAt',
+      'startsAt',
+      'endsAt',
+      'startedAt',
+      'endedAt',
+      'completedAt',
+    ]) {
       if (fields.containsKey(key) && fields[key] != null) {
         fields[key] = time(fields[key]);
       }

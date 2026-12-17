@@ -51,6 +51,7 @@ class Task {
     this.dueAt,
     this.startsAt,
     this.endsAt,
+    this.completedAt,
     this.checklist = const TaskChecklist.empty(),
     this.attributes = const TaskAttributes.empty(),
     TaskStatus status = TaskStatus.toDo,
@@ -64,6 +65,9 @@ class Task {
   final String? dueDate;
   final DateTime? dueAt;
   final DateTime? startsAt, endsAt;
+
+  /// Last transition into Completed; null for undated legacy completions.
+  final DateTime? completedAt;
   final TaskChecklist checklist;
   final TaskAttributes attributes;
   String get description => notes;
@@ -88,6 +92,8 @@ class Task {
     DateTime? startsAt,
     DateTime? endsAt,
     bool clearInterval = false,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
     TaskChecklist? checklist,
     TaskAttributes? attributes,
   }) => Task(
@@ -97,6 +103,10 @@ class Task {
     notes: notes ?? this.notes,
     priority: priority ?? this.priority,
     status: status ?? this.status,
+    completedAt:
+        clearCompletedAt || (status ?? this.status) != TaskStatus.completed
+        ? null
+        : completedAt ?? this.completedAt,
     dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
     dueAt: clearDueAt ? null : dueAt,
     startsAt: clearInterval ? null : startsAt ?? this.startsAt,

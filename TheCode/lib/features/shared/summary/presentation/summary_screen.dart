@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/state/app_clock.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/lazy_sections.dart';
+import '../../../../core/widgets/repository_state_view.dart';
+import '../../settings/application/account_settings_view_model.dart';
+import '../../tasks/domain/task_mode.dart';
+import '../../tasks/presentation/task_navigation.dart';
+import '../application/summary_view_model.dart';
+import '../domain/productivity_summary.dart';
+import 'summary_range_form.dart';
+
+class SummaryScreen extends ConsumerStatefulWidget {
+  const SummaryScreen({required this.mode, this.range, super.key});
+  final TaskMode mode;
+  final SummaryRange? range;
+  @override
+  ConsumerState<SummaryScreen> createState() => _SummaryScreenState();
+}
+
+class _SummaryScreenState extends ConsumerState<SummaryScreen>
+    with WidgetsBindingObserver {
+  SummaryRange? _initialRange;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() => ref.invalidate(summaryRecordsProvider(widget.mode));
+  void _apply(SummaryRange range) => context.go(range.location(widget.mode));
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(accountSettingsStateProvider);
+    final zone =
+        ref.watch(accountSettingsViewModelProvider)?.state.settings.timeZone ??
+        'UTC';
+    SummaryRange recent() =>
+        SummaryRange.lastSevenDays(ref.read(appClockProvider)(), zone);
+    final range = widget.range ?? (_initialRange ??= recent());
+    return SliverMainAxisGroup(
+      slivers: [
+        sectionBox(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${widget.mode == TaskMode.campus ? 'Campus' : 'Personal'} summary',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Completed tasks and recorded focus time for your selected dates.',
+              ),
+              const SizedBox(height: 16),
+              SummaryRangeForm(
+                key: ValueKey(range),
+                range: range,
+                onApply: _apply,
+              ),
+              Wrap(
+                spacing: 12,
+                children: [
+                  TextButton(
+                    onPressed: () => _apply(recent()),
+                    child: const Text('Last 7 days'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Refresh summary'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (range.error == null)
+          RepositoryStateView(
+            sliver: true,
+            state: ref.watch(summaryViewModelProvider((widget.mode, range))),
+            loadingLabel: 'Loading your summary',
+            errorMessage: 'Your summary could not be loaded. Please retry.',
+            onRetry: _refresh,
+            builder: (summary) => _SummaryResults(summary: summary),
+          ),
+        sectionBox(const SizedBox(height: 24)),
+      ],
+    );
+  }
+}
+
+class _SummaryResults extends StatelessWidget {
+  const _SummaryResults({required this.summary});
+  final ProductivitySummary summary;
+  @override
+  Widget build(BuildContext context) => SliverMainAxisGroup(
+    slivers: [
+      sectionBox(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${summary.range.from} through ${summary.range.until} · ${summary.timeZone}',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SummaryMetric(
+                  label: 'Completed tasks',
+                  value: '${summary.completedTasks.length}',
+                ),
+                SummaryMetric(
+                  label: 'Recorded focus time',
+                  value: summary.focusTimeLabel,
+                ),
+                SummaryMetric(
+                  label: 'Recorded sessions',
+                  value: '${summary.focusSessions.length}',
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Dates include both endpoints. Tasks use their latest completion date. Focus sessions count on the date they ended, using recorded focus time rather than elapsed time.',
+            ),
+            if (summary.undatedCompletedTasks > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  '${summary.undatedCompletedTasks} completed tasks have no recorded completion date and are excluded from the date totals.',
+                ),
+              ),
+            if (summary.isEmpty)
+              const AppEmptyState(
+                title: 'No activity in this range',
+                message: 'Complete a task or save a focus session, or choose different dates.',
+              ),
+            if (summary.completedTasks.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Text(
+                  'Completed tasks in this range',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+          ],
+        ),
+      ),
+      LazySectionRows(
+        count: summary.completedTasks.length,
+        builder: (context, index) {
+          final task = summary.completedTasks[index];
+          return Card(
+            child: ListTile(
+              title: Text(task.title),
+              subtitle: Text(
+                'Completed ${summary.localDate(task.completedAt!)}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  context.push(TaskNavigation.detail(summary.mode, task.id)),
+            ),
+          );
+        },
+      ),
+      if (summary.focusSessions.isNotEmpty)
+        sectionBox(
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Text(
+              'Focus sessions in this range',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+        ),
+      LazySectionRows(
+        count: summary.focusSessions.length,
+        builder: (context, index) {
+          final session = summary.focusSessions[index];
+          return Card(
+            child: ListTile(
+              title: Text(
+                ProductivitySummary.formatDuration(session.durationSeconds),
+              ),
+              subtitle: Text('Recorded ${summary.localDate(session.endedAt)}'),
+            ),
+          );
+        },
+      ),
+    ],
+  );
+}
+
+class SummaryMetric extends StatelessWidget {
+  const SummaryMetric({required this.label, required this.value, super.key});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$label: $value',
+    excludeSemantics: true,
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value, style: Theme.of(context).textTheme.headlineSmall),
+            Text(label),
+          ],
+        ),
+      ),
+    ),
+  );
+}

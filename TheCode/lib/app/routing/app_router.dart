@@ -3,6 +3,9 @@ import '../../features/personal/presentation/personal_focus_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/shared/summary/domain/productivity_summary.dart';
+import '../../features/shared/summary/presentation/summary_screen.dart';
+
 import '../../features/shared/search/domain/content_query.dart';
 import '../../features/shared/search/presentation/content_search_screen.dart';
 import '../../core/widgets/app_empty_state.dart';
@@ -363,6 +366,7 @@ GoRouter createAppRouter({
               path: AppRoutes.campusPath,
               routes: [
                 _searchRoute(workspaceLabel, TaskMode.campus),
+                _summaryRoute(workspaceLabel, TaskMode.campus),
                 GoRoute(
                   path: 'reminders',
                   builder: (context, state) => ModeWorkspace(
@@ -465,6 +469,7 @@ GoRouter createAppRouter({
               path: AppRoutes.personalPath,
               routes: [
                 _searchRoute(workspaceLabel, TaskMode.personal),
+                _summaryRoute(workspaceLabel, TaskMode.personal),
                 GoRoute(
                   path: 'focus',
                   builder: (context, state) => ModeWorkspace(
@@ -542,6 +547,18 @@ GoRouter createAppRouter({
           ),
         ),
       ),
+    ),
+  ),
+);
+
+GoRoute _summaryRoute(String workspaceLabel, TaskMode mode) => GoRoute(
+  path: 'summary',
+  builder: (context, state) => ModeWorkspace(
+    workspaceLabel: workspaceLabel,
+    mode: '${mode.name}-summary',
+    child: SummaryScreen(
+      mode: mode,
+      range: SummaryRange.parse(state.uri.queryParameters),
     ),
   ),
 );

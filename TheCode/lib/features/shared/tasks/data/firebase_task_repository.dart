@@ -93,6 +93,12 @@ class FirebaseTaskRepository implements TaskRepository {
       estimatedMinutes: attributes.estimatedMinutes,
     );
     await store.create(DocumentCodecs.tasks, document);
+    if (status == TaskStatus.completed) {
+      return (await store.read(
+        DocumentCodecs.tasks,
+        document.metadata.id,
+      ))!.toDomain();
+    }
     return document.toDomain();
   }, writing: true);
   @override
@@ -204,6 +210,9 @@ class FirebaseTaskRepository implements TaskRepository {
             if (current.status != status) {
               transaction.update(reference, {
                 'status': status.name,
+                'completedAt': status == TaskStatus.completed
+                    ? FieldValue.serverTimestamp()
+                    : null,
                 'updatedAt': FieldValue.serverTimestamp(),
               });
             }
@@ -237,6 +246,11 @@ class FirebaseTaskRepository implements TaskRepository {
               'estimatedMinutes': task.estimatedMinutes,
               'priority': task.priority.name,
               'status': task.status.name,
+              'completedAt':
+                  task.status == TaskStatus.completed &&
+                      current.status == TaskStatus.completed
+                  ? current.completedAt
+                  : null,
               'dueDate': task.dueDate,
               'dueAt': task.dueAt,
               'startsAt': task.startsAt,
@@ -256,6 +270,10 @@ class FirebaseTaskRepository implements TaskRepository {
           'estimatedMinutes': updated.estimatedMinutes,
           'priority': updated.priority.name,
           'status': updated.status.name,
+          if (snapshot.data()!['status'] != updated.status.name)
+            'completedAt': updated.status == TaskStatus.completed
+                ? FieldValue.serverTimestamp()
+                : null,
           'dueDate': updated.dueDate,
           'dueAt': updated.dueAt == null
               ? null
@@ -276,6 +294,9 @@ class FirebaseTaskRepository implements TaskRepository {
       maxAttempts: 3,
     );
     if (result is RepositoryFailure) throw result;
-    return result as Task;
+    if ((result as Task).isCompleted && result.completedAt == null) {
+      return (await store.read(DocumentCodecs.tasks, id))!.toDomain();
+    }
+    return result;
   }, writing: true);
 }
