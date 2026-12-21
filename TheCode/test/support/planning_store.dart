@@ -41,6 +41,7 @@ class ControlledPlanningStore implements PlanningDocumentStore {
     DocumentCodec<T> codec,
     TaskMode mode, {
     String? courseId,
+    bool examsOnly = false,
   }) async {
     reads[mode] = (reads[mode] ?? 0) + 1;
     await readGate?.future;
@@ -48,6 +49,7 @@ class ControlledPlanningStore implements PlanningDocumentStore {
     return records
         .where((r) => r.kind == codec.kind && r.mode == mode && !r.archived)
         .where((r) => courseId == null || r.fields['courseId'] == courseId)
+        .where((r) => !examsOnly || r.fields['eventType'] == 'exam')
         .cast<T>()
         .toList();
   }

@@ -17,6 +17,7 @@ import '../../features/campus/presentation/campus_reminders_screen.dart';
 import '../../features/campus/domain/assignment_order.dart';
 import '../../features/campus/domain/timetable.dart';
 import '../../features/campus/presentation/timetable_screen.dart';
+import '../../features/campus/presentation/upcoming_exams_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
@@ -371,6 +372,14 @@ GoRouter createAppRouter({
               routes: [
                 _searchRoute(workspaceLabel, TaskMode.campus),
                 _summaryRoute(workspaceLabel, TaskMode.campus),
+                GoRoute(
+                  path: 'exams',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'campus-exams',
+                    child: const UpcomingExamsScreen(),
+                  ),
+                ),
                 GoRoute(
                   path: 'reminders',
                   builder: (context, state) => ModeWorkspace(

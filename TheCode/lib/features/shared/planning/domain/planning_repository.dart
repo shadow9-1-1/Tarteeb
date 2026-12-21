@@ -32,6 +32,11 @@ abstract interface class MeetingRepository
   Future<List<MeetingDocument>> forCourse(String courseId);
 }
 
+abstract interface class CalendarEventRepository
+    implements ModeRepository<CalendarDocument> {
+  Future<List<CalendarDocument>> exams();
+}
+
 class PlanningRepositories {
   const PlanningRepositories({
     required this.profile,
@@ -48,5 +53,5 @@ class PlanningRepositories {
   final MeetingRepository meetings;
   final ModeRepository<HabitDocument> habits;
   final ModeRepository<FocusDocument> focus;
-  final ModeRepository<CalendarDocument> calendar;
+  final CalendarEventRepository calendar;
 }

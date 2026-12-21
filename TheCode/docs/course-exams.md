@@ -12,7 +12,8 @@ that course. The offline sample remains read-only.
   or a clock change. The end instant must fit the Firestore timestamp range.
 - **Save exam** adds the exam to the course and Campus calendar. The course
   shows saved exams in start-time order even outside the seven-day upcoming
-  window. Times display in the current account zone.
+  window. Times display in the current account zone. Open
+  [Upcoming exams](upcoming-exams.md) to see countdowns across courses.
 - A failed write keeps the draft. If confirmation is lost, **Check saved exam**
   reads the same event ID before allowing a retry. A changed account hides
   the draft. A missing or archived course cannot accept an exam.

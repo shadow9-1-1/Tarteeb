@@ -23,6 +23,7 @@ abstract interface class PlanningDocumentStore {
     DocumentCodec<T> codec,
     TaskMode mode, {
     String? courseId,
+    bool examsOnly = false,
   });
   Future<void> create<T extends PlanningDocument>(
     DocumentCodec<T> codec,

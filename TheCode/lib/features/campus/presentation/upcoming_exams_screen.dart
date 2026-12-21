@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/lazy_sections.dart';
+import '../../../core/widgets/repository_state_view.dart';
+import '../../shared/dashboard/application/dashboard_view_model.dart';
+import '../application/campus_providers.dart';
+import '../application/upcoming_exam_providers.dart';
+import '../domain/meeting_form.dart';
+import '../domain/upcoming_exams.dart';
+
+class UpcomingExamsScreen extends ConsumerStatefulWidget {
+  const UpcomingExamsScreen({super.key});
+
+  @override
+  ConsumerState<UpcomingExamsScreen> createState() =>
+      _UpcomingExamsScreenState();
+}
+
+class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (ref.read(liveDashboardEnabledProvider)) {
+      ref.invalidate(examRecordsProvider);
+    } else {
+      ref.invalidate(campusDataProvider);
+    }
+  }
+
+  Future<void> _openCourse(String id) async {
+    await context.push(
+      '/campus/courses/${Uri.encodeComponent(id)}',
+      extra: 'exams',
+    );
+    if (mounted) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sample = !ref.watch(liveDashboardEnabledProvider);
+    final theme = Theme.of(context);
+    return SliverMainAxisGroup(
+      slivers: [
+        sectionBox(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => context.go('/campus'),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Campus dashboard'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/campus/courses'),
+                    child: const Text('Courses'),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh exams',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _refresh,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Upcoming exams',
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+        RepositoryStateView<UpcomingExams>(
+          sliver: true,
+          state: ref.watch(upcomingExamsProvider),
+          loadingLabel: 'Loading exams',
+          errorMessage: 'Exams could not be loaded. Please retry.',
+          onRetry: _refresh,
+          isEmpty: (list) => list.entries.isEmpty,
+          empty: AppEmptyState(
+            icon: Icons.event_available_outlined,
+            title: 'No upcoming exams',
+            message: sample
+                ? 'No exams in this sample.'
+                : 'Open a course and choose Add exam to schedule one.',
+          ),
+          builder: (list) => SliverMainAxisGroup(
+            slivers: [
+              sectionBox(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    sample
+                        ? 'Sample as of Nov 11, 2026 at 09:00 UTC'
+                        : 'Times shown in ${list.timeZone}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              LazySectionRows(
+                count: list.entries.length,
+                builder: (context, index) {
+                  final entry = list.entries[index];
+                  return _ExamCard(
+                    key: ValueKey('exam-${entry.exam.metadata.id}'),
+                    entry: entry,
+                    onTap: () => _openCourse(entry.course.metadata.id),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        sectionBox(const SizedBox(height: 24)),
+      ],
+    );
+  }
+}
+
+class _ExamCard extends StatelessWidget {
+  const _ExamCard({required this.entry, required this.onTap, super.key});
+  final ExamCountdown entry;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final course = entry.course, exam = entry.exam;
+    final start = entry.localStart;
+    final date = MaterialLocalizations.of(context).formatFullDate(start);
+    final time = meetingTime(start.hour * 60 + start.minute);
+    final accent = entry.inProgress ? colors.tertiary : colors.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      entry.inProgress ? Icons.timelapse : Icons.schedule,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        entry.label,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      semanticLabel: 'Open course',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${course.code} · ${course.title}',
+                  style: theme.textTheme.titleLarge,
+                ),
+                Text(
+                  course.term,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text('$date · $time', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text('${exam.durationMinutes} min · ${exam.location}'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

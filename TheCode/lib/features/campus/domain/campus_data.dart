@@ -50,6 +50,31 @@ class CampusData {
   final List<CampusClass> classes;
   final List<CampusEvent> deadlines;
 
+  PlanningRecords sampleExams() {
+    final sample = sampleTimetable();
+    final byId = {for (final c in sample.courses) c.metadata.id: c};
+    return PlanningRecords(
+      ownerId: sample.ownerId,
+      timeZone: sample.timeZone,
+      courses: sample.courses,
+      calendar: [
+        for (final (id, day, hour, minutes) in [
+          ('software', 11, 11, 90),
+          ('database', 13, 14, 120),
+        ])
+          if (byId[id] case final course?)
+            CalendarDocument.exam(
+              metadata: DocumentMetadata(id: 'exam-$id', ownerId: sample.ownerId),
+              course: course,
+              startsAt: DateTime.utc(2026, 11, day, hour),
+              timeZone: sample.timeZone,
+              durationMinutes: minutes,
+              location: course.room,
+            ),
+      ],
+    );
+  }
+
   PlanningRecords sampleTimetable() {
     DocumentMetadata meta(String id) =>
         DocumentMetadata(id: id, ownerId: 'demo');

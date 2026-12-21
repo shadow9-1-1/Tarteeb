@@ -102,6 +102,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     DocumentCodec<T> codec,
     TaskMode mode, {
     String? courseId,
+    bool examsOnly = false,
   }) async {
     _checkSession();
     if (codec.kind == DocumentKind.user) {
@@ -113,6 +114,9 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
         .where('archived', isEqualTo: false);
     if (courseId != null) {
       scoped = scoped.where('courseId', isEqualTo: courseId);
+    }
+    if (examsOnly) {
+      scoped = scoped.where('eventType', isEqualTo: 'exam');
     }
     final query = scoped.withConverter<T>(
       fromFirestore: codec.fromSnapshot,

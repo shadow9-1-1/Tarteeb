@@ -69,6 +69,20 @@ class FirestoreMeetingRepository
   });
 }
 
+class FirestoreCalendarEventRepository
+    extends FirestoreModeRepository<CalendarDocument>
+    implements CalendarEventRepository {
+  FirestoreCalendarEventRepository(PlanningDocumentStore store)
+    : super(store, DocumentCodecs.calendar);
+
+  @override
+  Future<List<CalendarDocument>> exams() => _read(
+    () async => List.unmodifiable(
+      await _store.list(_codec, TaskMode.campus, examsOnly: true),
+    ),
+  );
+}
+
 class FirestoreProfileRepository implements ProfileRepository {
   FirestoreProfileRepository(this._store);
   final PlanningDocumentStore _store;
@@ -101,7 +115,7 @@ PlanningRepositories firestorePlanningRepositories(
   meetings: FirestoreMeetingRepository(store),
   habits: FirestoreModeRepository(store, DocumentCodecs.habits),
   focus: FirestoreModeRepository(store, DocumentCodecs.focus),
-  calendar: FirestoreModeRepository(store, DocumentCodecs.calendar),
+  calendar: FirestoreCalendarEventRepository(store),
 );
 
 DocumentMetadata _metadata(DocumentMetadata Function() create) {

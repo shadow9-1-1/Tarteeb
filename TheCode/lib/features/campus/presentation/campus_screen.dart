@@ -162,6 +162,7 @@ class CampusScreen extends ConsumerWidget {
           children: [
             for (final action in [
               ('Class schedule', 'classes', Icons.calendar_today_outlined),
+              ('Upcoming exams', 'exams', Icons.event_note_outlined),
               ('Deadlines', 'deadlines', Icons.flag_outlined),
               ('Campus tasks', 'tasks', Icons.checklist),
               ('Resources', 'resources', Icons.folder_open_outlined),
