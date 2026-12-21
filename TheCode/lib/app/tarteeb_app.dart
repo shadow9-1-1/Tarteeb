@@ -117,7 +117,7 @@ class _TarteebAppState extends State<TarteebApp> {
                 : null),
         enabled: widget.registrationRepository == null
             ? widget.demoAccessEnabled
-            : (_navigation.preferences?.state.ready == true &&
+            : (_navigation.preferences?.state.confirmed == true &&
                   _navigation.preferences!.state.settings.notificationsEnabled),
         timeZone: _navigation.preferences?.state.settings.timeZone ?? 'UTC',
         child: FocusLifecycle(

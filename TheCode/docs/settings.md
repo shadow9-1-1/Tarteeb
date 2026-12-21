@@ -1,12 +1,83 @@
 # Local settings and persistence
 
+## FR-S21 · Signed-in startup
+
+After authentication and profile verification, the account settings view model
+starts a local read alongside the existing default-mode check. Once onboarding
+is complete, a valid snapshot opens the saved workspace and supplies its theme,
+focus durations, switches and time zone while the profile refresh runs. A thin
+progress bar indicates the refresh. Sign-in, profile checks and onboarding
+still require their usual confirmation. This feature does not provide offline
+login or queue offline edits.
+
+Each successful profile read or transaction replaces one JSON string in
+SharedPreferences, keyed by `tarteeb.{firebaseAppName}.account-settings.v1.{encodedUid}`.
+The named Firebase app distinguishes environment and emulator/live builds.
+The UID uses URL-safe Base64 for key encoding. SharedPreferences is unencrypted.
+The value contains only `lastMode`, `theme`, `timeZone`, `notificationsEnabled`
+and the seven `focusSettings` fields below. Display names, credentials, session
+state, onboarding decisions and user records stay out of the snapshot. Sign-out
+clears the active state and invalidates pending responses. The local copy remains
+available to that account on this installation.
+
+- A missing, malformed, incomplete or unreadable snapshot falls back to the
+  existing profile load with retry and sign-out. The next successful read
+  repairs the local copy. Local reads have a 500 ms budget.
+- A newer server mode updates the initial dashboard only if the user entered
+  through the saved mode and has stayed there. Explicit links take precedence.
+- When the refresh fails, the workspace keeps its cached settings and offers
+  **Retry**. Mode changes, preference edits and notification scheduling wait
+  for confirmation. This prevents a stale form from overwriting a newer profile.
+- Failed or uncertain transactions never cache a draft. A failed local write
+  or a wait longer than one second shows a warning without reversing a confirmed
+  profile save. The next successful load or save attempts local persistence again.
+
+### Manual verification
+
+1. In the Android development build using the Auth and Firestore emulators,
+   register account A, choose Campus and switch to Personal. Save Dark theme,
+   `Africa/Cairo`, notifications on, 45 session minutes and sound off.
+2. Force-stop the app after confirmation. Keep its data and relaunch. To observe
+   the cache separately in a disposable debug build, temporarily add
+   `await Future<void>.delayed(const Duration(seconds: 10));` at the start of
+   `FirebaseAccountSettingsRepository.read`. Verify that Personal, Dark and
+   the 45-minute timer are available during refresh. Check all fields after
+   confirmation and remove the delay.
+3. Change the profile on a second device to Campus and Light. Relaunch the first
+   device and verify it converges to the updated settings. Repeat with a direct
+   Personal link and verify that the link stays open.
+4. Sign out, register B and choose Campus. Check the system theme, UTC and
+   25-minute focus defaults. Return to A and check A's own settings.
+5. Interrupt only the settings read after authentication and onboarding.
+   Verify that cached values remain available, edits are disabled and **Retry**
+   restores editing after reconnection. Interrupt a save and check that no
+   unconfirmed value replaces the last locally saved settings.
+
+### Automated verification
+
+On 2026-12-21, Flutter analysis reported no issues and all 81 focused tests
+passed. Both Android phases passed on `Medium_Phone_API_37.0` with disposable
+Auth and Firestore emulators. After a force-stop, the second process verified
+the local snapshot before the app could refresh it, then checked that a second
+account had independent settings. These checks did not measure startup latency.
+
+Run from `TheCode/` with an Android emulator available.
+
+```powershell
+flutter analyze --no-pub
+flutter test --no-pub test/features/shared/settings test/app/account_settings_startup_test.dart test/app/settings_persistence_test.dart test/app/mode_switching_test.dart test/app/router_test.dart test/app/focus_navigation_test.dart test/features/shared/focus/focus_widget_test.dart test/architecture
+./test/firestore_rules/node_modules/.bin/firebase.cmd emulators:exec --only auth,firestore --project demo-tarteeb "powershell -NoProfile -File tool/verify_settings_relaunch.ps1"
+```
+
+## Device preferences for demo and public navigation
+
 `features/shared/settings/domain/SettingsRepository` exposes typed reads and
 setters for theme, selected mode and focus preferences. The domain has no Flutter
 or storage SDK dependency. `PreferencesSettingsRepository` implements it using
 the existing pinned `shared_preferences` dependency and its cache-free
 `SharedPreferencesAsync` API (Android uses its default DataStore backend).
 
-## Stored values and defaults
+### Stored values and defaults
 
 Keys are namespaced by build environment. Development and production cannot read
 each other's settings. The adapter owns exactly these three versioned keys:
@@ -41,15 +112,15 @@ later saves. Separate theme/mode keys prevent one setting update from replacing
 another. Focus fields are saved together in one JSON value. This is a single-app
 settings writer, not a transactional multi-process database.
 
-## App integration and upgrade behavior
+### App integration and upgrade behavior
 
 `createApp` supplies one repository through `settingsRepositoryProvider` and
 shares it with `PreferencesNavigationStore`. It restores theme into
 `MaterialApp`, using the system theme while loading or if the theme read fails.
 `SettingsActions.setTheme` refreshes the active app after a successful save;
 `setFocus` refreshes `focusSettingsProvider`. Both return failures to their caller.
-Focus controls and a running timer UI are outside this adapter task; the typed
-settings and provider are ready for those consumers.
+Signed-in consumers use the account preferences above through the same actions
+and providers.
 
 ```dart
 await ref.read(settingsActionsProvider).setTheme(ThemePreference.dark);
@@ -71,7 +142,7 @@ The two navigation/settings writes are not atomic. If mode saves but the route
 write fails, the next launch can restore the mode root rather than the child
 route. The navigation controller reports a save failure and remains usable.
 
-## Privacy boundary
+### Device preference privacy
 
 These preferences are device-local UI choices, shared by sessions on that
 installation. They contain no passwords, access/refresh tokens, Firebase
@@ -84,7 +155,7 @@ Preferences are not encrypted storage and are not suitable for critical records
 or timer history. Even an awaited preference write is not a guarantee against
 sudden power loss; see the [plugin's persistence contract](https://pub.dev/packages/shared_preferences).
 
-## Verification
+### Device preference verification
 
 Verified on 2026-11-30 (Africa/Cairo), Flutter 3.47.6 / Dart 3.13.5:
 

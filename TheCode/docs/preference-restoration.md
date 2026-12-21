@@ -21,9 +21,10 @@ before and after asynchronous operations. The view model clears state at every
 account boundary and ignores late responses. No passwords, tokens or account
 preferences are copied into device navigation preferences.
 
-Restoration follows authenticated profile/mode onboarding and blocks protected
-screens until complete. A network or permission failure offers retry and sign
-out; it does not masquerade as an empty profile. A save failure preserves the
+Restoration follows authenticated profile/mode onboarding. With a validated
+[FR-S21 local snapshot](settings.md), the workspace can open during the settings
+refresh. Without one, protected screens wait for profile settings. A failed
+refresh offers retry and sign-out. A save failure preserves the
 draft and last confirmed settings. There are no automatic mutation retries at
 the application layer; Firestore transactions may retry contention. Repeating
 the same patch after an uncertain response is idempotent.

@@ -14,6 +14,7 @@ import 'routing/app_routes.dart';
 import '../features/shared/tasks/domain/task_mode.dart';
 import '../features/shared/tasks/presentation/task_feedback_banner.dart';
 import '../features/shared/settings/presentation/mode_navigation_bar.dart';
+import '../features/shared/settings/presentation/settings_sync_status.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
 class HomeScreen extends ConsumerWidget {
@@ -51,6 +52,17 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
+            if (navigation.preferences case final preferences?
+                when preferences.state.fromCache ||
+                    preferences.state.cacheWriteFailed)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .3,
+                ),
+                child: SingleChildScrollView(
+                  child: SettingsSyncStatus(model: preferences),
+                ),
+              ),
             if (navigation.preferences?.state.saving == true)
               const LinearProgressIndicator(semanticsLabel: 'Saving mode'),
             if (navigation.preferences?.state.message != null)

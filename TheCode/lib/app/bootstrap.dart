@@ -48,6 +48,7 @@ import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import '../features/shared/settings/application/settings_providers.dart';
 import '../features/shared/settings/application/account_settings_view_model.dart';
 import '../features/shared/settings/data/firebase_account_settings_repository.dart';
+import '../features/shared/settings/data/preferences_account_settings_cache.dart';
 import '../features/shared/settings/data/preferences_settings_repository.dart';
 import '../features/shared/settings/domain/app_settings.dart';
 import '../features/shared/settings/domain/settings_repository.dart';
@@ -112,6 +113,10 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null)
+      accountSettingsCacheProvider.overrideWith(
+        (ref) => PreferencesAccountSettingsCache(namespace: firebase.app.name),
+      ),
     if (firebase != null)
       accountSettingsRepositoryProvider.overrideWith(
         (ref) => FirebaseAccountSettingsRepository(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_button.dart';
+import '../../settings/application/account_settings_view_model.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../application/focus_timer_view_model.dart';
@@ -34,6 +35,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
       return const SliverToBoxAdapter(child: Text('Focus timer unavailable.'));
     }
     final settings = ref.watch(focusSettingsProvider);
+    final refreshing =
+        ref.watch(accountSettingsStateProvider).asData?.value.fromCache ??
+        false;
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -198,6 +202,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 if (preferences != null)
                   ExpansionTile(
                     key: const PageStorageKey('focus-durations'),
+                    enabled: !refreshing,
                     title: const Text('Configure durations'),
                     children: [
                       PageStorage(

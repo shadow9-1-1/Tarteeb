@@ -92,9 +92,9 @@ String? navigationRedirect(NavigationController navigation, Uri uri) {
     AppRoutes.restorePreferencesPath,
     ...AppRoutes.publicPaths,
   ].contains(uri.path)) {
-    return requested ?? navigation.lastLocation;
+    return navigation.startupLocation(requested);
   }
-  return null;
+  return navigation.reconcileStartupLocation(uri.toString());
 }
 
 GoRouter createAppRouter({

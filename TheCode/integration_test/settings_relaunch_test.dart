@@ -9,14 +9,16 @@ import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
 import 'package:tarteeb/core/widgets/app_text_field.dart';
+import 'package:tarteeb/features/shared/settings/data/preferences_account_settings_cache.dart';
 import 'package:tarteeb/features/shared/settings/domain/app_settings.dart';
 import 'package:tarteeb/features/shared/settings/presentation/preferences_screen.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const phase = String.fromEnvironment('RELAUNCH_PHASE');
   const email = String.fromEnvironment('RELAUNCH_EMAIL');
-  testWidgets('FR-S05 process relaunch $phase', (tester) async {
+  testWidgets('FR-S05/FR-S21 process relaunch $phase', (tester) async {
     final appConfig = AppConfig.parse(
       environment: const String.fromEnvironment('APP_ENV'),
       flavor: appFlavor,
@@ -30,6 +32,18 @@ void main() {
       );
     }
     final clients = (await initializeFirebase(config))!;
+    final cache = PreferencesAccountSettingsCache(namespace: clients.app.name);
+    Future<void> checkLocalSettings(String owner) async {
+      final local = await cache.read(owner);
+      expect(local, isNotNull);
+      expect(local!.selectedMode, TaskMode.personal);
+      expect(local.theme, ThemePreference.dark);
+      expect(local.notificationsEnabled, isTrue);
+      expect(local.timeZone, 'Africa/Cairo');
+      expect(local.focus.sessionMinutes, 45);
+      expect(local.focus.soundEnabled, isFalse);
+    }
+
     const password = 'Emulator-relaunch-only-123!';
     final bobEmail = email.replaceFirst('relaunch-', 'relaunch-b-');
     final cleanup = <String>[];
@@ -47,7 +61,13 @@ void main() {
       }
       if (phase == 'read') await clients.auth.signOut();
     });
-    if (phase == 'write') await clients.auth.signOut();
+    if (phase == 'write') {
+      await clients.auth.signOut();
+    } else {
+      // Check native storage before the app can repopulate it from Firestore.
+      expect(clients.auth.currentUser?.email, email);
+      await checkLocalSettings(clients.auth.currentUser!.uid);
+    }
     await tester.pumpWidget(createApp(appConfig, firebase: clients));
     await tester.pumpAndSettle();
     GoRouter router() =>
@@ -106,6 +126,7 @@ void main() {
       await tap('Sound');
       await tap('Save preferences');
       expect(find.text('Preferences saved.'), findsOneWidget);
+      await checkLocalSettings(owner);
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark,
@@ -160,6 +181,10 @@ void main() {
       );
       await register(bobEmail);
       cleanup.add(bobEmail);
+      final second = await cache.read(clients.auth.currentUser!.uid);
+      expect(second?.selectedMode, TaskMode.campus);
+      expect(second?.theme, ThemePreference.system);
+      await checkLocalSettings(owner);
       expect(router().routeInformationProvider.value.uri.path, '/campus');
       await openPreferences();
       expect(

@@ -34,6 +34,7 @@ class NavigationController extends ChangeNotifier {
   NavigationSnapshot _snapshot = const NavigationSnapshot();
   bool _disposed = false;
   int _authGeneration = 0;
+  String? _cachedLanding;
   Future<void>? _initialization;
   Future<void> _writes = Future.value();
 
@@ -139,7 +140,28 @@ class NavigationController extends ChangeNotifier {
 
   void _authChanged() {
     _authGeneration++;
+    _cachedLanding = null;
     _changed();
+  }
+
+  // Only an implicit startup destination follows a newer mode from the server.
+  // Deep links and subsequent navigation always keep the user's destination.
+  String startupLocation(String? requested) {
+    _cachedLanding = requested == null && preferences?.state.fromCache == true
+        ? lastLocation
+        : null;
+    return requested ?? lastLocation;
+  }
+
+  String? reconcileStartupLocation(String location) {
+    if (_cachedLanding == null) return null;
+    if (location != _cachedLanding) {
+      _cachedLanding = null;
+    } else if (preferences?.state.confirmed == true) {
+      _cachedLanding = null;
+      if (location != lastLocation) return lastLocation;
+    }
+    return null;
   }
 
   void _modeChanged(DefaultModeState state) {
@@ -163,8 +185,7 @@ class NavigationController extends ChangeNotifier {
       onboarded &&
       !busy &&
       auth.isAuthenticated &&
-      (preferences == null ||
-          (preferences!.state.ready && !preferences!.state.saving));
+      (preferences?.canSave ?? true);
 
   Future<bool> selectMode(TaskMode mode) async {
     if (!canSelectMode) return false;
