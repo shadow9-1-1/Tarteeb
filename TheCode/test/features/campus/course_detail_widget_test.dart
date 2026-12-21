@@ -226,6 +226,8 @@ void main() {
     expect(find.textContaining('This course is archived.'), findsOneWidget);
     expect(find.text('No upcoming events'), findsNothing);
     expect(find.text('Edit course'), findsNothing);
+    expect(find.text('Weekly meetings'), findsNothing);
+    expect(find.text('Add meeting'), findsNothing);
     router.go('/campus/courses/missing');
     await tester.pumpAndSettle();
     expect(find.text('Course not found'), findsOneWidget);

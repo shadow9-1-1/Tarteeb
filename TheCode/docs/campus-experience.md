@@ -56,7 +56,7 @@ rescheduled; any agreed deferral of milestone scope needs a recorded rationale.
 
 ### M3 · Week 12 · Finalize & Release — extended
 
-- [ ] [#55 · FR-C03 — Recurring lecture, lab and tutorial meetings](https://github.com/shadow9-1-1/Tarteeb/issues/55)
+- [ ] [#55 · FR-C03 — Recurring lecture, lab and tutorial meetings](https://github.com/shadow9-1-1/Tarteeb/issues/55) · [Implementation and verification](course-meetings.md)
 - [ ] [#56 · FR-C04 — Weekly academic timetable](https://github.com/shadow9-1-1/Tarteeb/issues/56)
 - [ ] [#59 · FR-C07 — Course-linked exams with time, duration and location](https://github.com/shadow9-1-1/Tarteeb/issues/59)
 - [ ] [#60 · FR-C08 — Upcoming exams and countdowns](https://github.com/shadow9-1-1/Tarteeb/issues/60)

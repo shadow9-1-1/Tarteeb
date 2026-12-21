@@ -39,13 +39,15 @@ class ControlledPlanningStore implements PlanningDocumentStore {
   @override
   Future<List<T>> list<T extends PlanningDocument>(
     DocumentCodec<T> codec,
-    TaskMode mode,
-  ) async {
+    TaskMode mode, {
+    String? courseId,
+  }) async {
     reads[mode] = (reads[mode] ?? 0) + 1;
     await readGate?.future;
     if (readError != null) throw readError!;
     return records
         .where((r) => r.kind == codec.kind && r.mode == mode && !r.archived)
+        .where((r) => courseId == null || r.fields['courseId'] == courseId)
         .cast<T>()
         .toList();
   }

@@ -36,7 +36,7 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
         final values = await Future.wait<Object?>([
           r.profile.fetch(),
           r.tasks.list(TaskMode.campus),
-          r.meetings.list(TaskMode.campus),
+          r.meetings.forCourse(id),
           r.calendar.list(TaskMode.campus),
         ]);
         final profile = values[0] as UserDocument?;

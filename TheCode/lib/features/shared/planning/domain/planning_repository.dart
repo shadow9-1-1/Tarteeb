@@ -27,6 +27,11 @@ abstract interface class ModeRepository<T extends PlanningDocument> {
   Future<WriteAcknowledgement> update(T document);
 }
 
+abstract interface class MeetingRepository
+    implements ModeRepository<MeetingDocument> {
+  Future<List<MeetingDocument>> forCourse(String courseId);
+}
+
 class PlanningRepositories {
   const PlanningRepositories({
     required this.profile,
@@ -40,7 +45,7 @@ class PlanningRepositories {
   final ProfileRepository profile;
   final ModeRepository<TaskDocument> tasks;
   final ModeRepository<CourseDocument> courses;
-  final ModeRepository<MeetingDocument> meetings;
+  final MeetingRepository meetings;
   final ModeRepository<HabitDocument> habits;
   final ModeRepository<FocusDocument> focus;
   final ModeRepository<CalendarDocument> calendar;

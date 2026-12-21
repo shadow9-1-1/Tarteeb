@@ -100,20 +100,24 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
   @override
   Future<List<T>> list<T extends PlanningDocument>(
     DocumentCodec<T> codec,
-    TaskMode mode,
-  ) async {
+    TaskMode mode, {
+    String? courseId,
+  }) async {
     _checkSession();
     if (codec.kind == DocumentKind.user) {
       throw ArgumentError('Read the profile by ID.');
     }
-    final query = _firestore
+    var scoped = _firestore
         .collection('users/$ownerId/${codec.kind.collection}')
         .where('mode', isEqualTo: mode.name)
-        .where('archived', isEqualTo: false)
-        .withConverter<T>(
-          fromFirestore: codec.fromSnapshot,
-          toFirestore: (value, _) => codec.toFirestore(value),
-        );
+        .where('archived', isEqualTo: false);
+    if (courseId != null) {
+      scoped = scoped.where('courseId', isEqualTo: courseId);
+    }
+    final query = scoped.withConverter<T>(
+      fromFirestore: codec.fromSnapshot,
+      toFirestore: (value, _) => codec.toFirestore(value),
+    );
     return readAllPages<T, String>(
       checkSession: _checkSession,
       fetch: (cursor, limit) async {
@@ -193,6 +197,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
             );
           }
           if ((codec.kind == DocumentKind.course ||
+                  codec.kind == DocumentKind.meeting ||
                   codec.kind == DocumentKind.habit) &&
               existing.metadata.updatedAt != document.metadata.updatedAt) {
             return StoreRejection(
@@ -218,12 +223,12 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.conflict,
             );
           }
-          if (create &&
-              codec.kind == DocumentKind.task &&
+          if ((codec.kind == DocumentKind.meeting ||
+                  (create && codec.kind == DocumentKind.task)) &&
               link.kind == DocumentKind.course &&
               data['archived'] == true) {
             return StoreRejection(
-              'New assignments require an active course.',
+              'An active course is required.',
               FailureKind.conflict,
             );
           }

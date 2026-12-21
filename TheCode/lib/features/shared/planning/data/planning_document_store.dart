@@ -21,8 +21,9 @@ abstract interface class PlanningDocumentStore {
   );
   Future<List<T>> list<T extends PlanningDocument>(
     DocumentCodec<T> codec,
-    TaskMode mode,
-  );
+    TaskMode mode, {
+    String? courseId,
+  });
   Future<void> create<T extends PlanningDocument>(
     DocumentCodec<T> codec,
     T document,

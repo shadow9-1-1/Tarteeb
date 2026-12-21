@@ -54,6 +54,21 @@ class FirestoreModeRepository<T extends PlanningDocument>
       _write(document.metadata.id, () => _store.update(_codec, document));
 }
 
+class FirestoreMeetingRepository
+    extends FirestoreModeRepository<MeetingDocument>
+    implements MeetingRepository {
+  FirestoreMeetingRepository(PlanningDocumentStore store)
+    : super(store, DocumentCodecs.meetings);
+
+  @override
+  Future<List<MeetingDocument>> forCourse(String courseId) => _read(() async {
+    validateDocumentId(courseId);
+    return List.unmodifiable(
+      await _store.list(_codec, TaskMode.campus, courseId: courseId),
+    );
+  });
+}
+
 class FirestoreProfileRepository implements ProfileRepository {
   FirestoreProfileRepository(this._store);
   final PlanningDocumentStore _store;
@@ -83,7 +98,7 @@ PlanningRepositories firestorePlanningRepositories(
   profile: FirestoreProfileRepository(store),
   tasks: FirestoreModeRepository(store, DocumentCodecs.tasks),
   courses: FirestoreModeRepository(store, DocumentCodecs.courses),
-  meetings: FirestoreModeRepository(store, DocumentCodecs.meetings),
+  meetings: FirestoreMeetingRepository(store),
   habits: FirestoreModeRepository(store, DocumentCodecs.habits),
   focus: FirestoreModeRepository(store, DocumentCodecs.focus),
   calendar: FirestoreModeRepository(store, DocumentCodecs.calendar),

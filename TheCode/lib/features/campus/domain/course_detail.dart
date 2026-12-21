@@ -14,9 +14,11 @@ class CourseDetail {
     required this.now,
     required this.timeZone,
     required List<TaskDocument> assignments,
+    required List<MeetingDocument> meetings,
     required List<UpcomingActivity> events,
     Map<String, ReminderTarget> eventReminders = const {},
   }) : assignments = List.unmodifiable(assignments),
+       meetings = List.unmodifiable(meetings),
        events = List.unmodifiable(events),
        eventReminders = Map.unmodifiable(eventReminders);
 
@@ -24,6 +26,7 @@ class CourseDetail {
   final DateTime now;
   final String timeZone;
   final List<TaskDocument> assignments;
+  final List<MeetingDocument> meetings;
   final List<UpcomingActivity> events;
   final Map<String, ReminderTarget> eventReminders;
 
@@ -60,6 +63,12 @@ abstract final class CourseDetailCalculator {
     final meetings = records.meetings
         .where((m) => !m.archived && m.courseId == id)
         .toList();
+    meetings.sort((a, b) {
+      final day = a.weekday.compareTo(b.weekday);
+      if (day != 0) return day;
+      final start = a.startMinute.compareTo(b.startMinute);
+      return start != 0 ? start : a.metadata.id.compareTo(b.metadata.id);
+    });
     final taskIds = assignments.map((t) => t.metadata.id).toSet();
     final meetingIds = meetings.map((m) => m.metadata.id).toSet();
     final calendar = records.calendar
@@ -115,6 +124,7 @@ abstract final class CourseDetailCalculator {
       now: now.toUtc(),
       timeZone: zone,
       assignments: assignments,
+      meetings: meetings,
       events: events,
       eventReminders: reminderTargets,
     );

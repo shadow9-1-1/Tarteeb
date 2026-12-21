@@ -130,6 +130,29 @@ test('FR-S22 an accepted request freezes only that owner, including nested and a
   await assertFails(setDoc(doc(alice, 'users/alice/tasks/new'), dataFor('tasks', 'alice', { create: true })));
 });
 
+test('FR-C03 meetings require valid Campus times, weekdays and a stable active course', async () => {
+  const client = db('alice');
+  const target = doc(client, 'users/alice/meetings/weekly');
+  const meeting = { ...dataFor('meetings', 'alice', { create: true }),
+    weekday: 7, startMinute: 540, endMinute: 600, room: 'B12', kind: 'lab' };
+  for (const patch of [{ weekday: 0 }, { weekday: 8 }, { weekday: 2.5 }, { weekday: 'Mon' },
+    { startMinute: -1 }, { endMinute: 1441 }, { endMinute: 540 }, { endMinute: 539 },
+    { mode: 'personal' }, { kind: 'exam' }, { courseId: 'bob-only' }]) {
+    await assertFails(setDoc(target, { ...meeting, ...patch }));
+  }
+  await assertSucceeds(setDoc(target, meeting));
+  await assertSucceeds(updateDoc(target, { kind: 'tutorial', weekday: 1, updatedAt: serverTimestamp() }));
+  const saved = (await getDoc(target)).data();
+  assert.deepEqual([saved.kind, saved.weekday, saved.startMinute, saved.endMinute, saved.room],
+    ['tutorial', 1, 540, 600, 'B12']);
+  await assertSucceeds(setDoc(doc(client, 'users/alice/courses/other'), dataFor('courses', 'alice', { create: true })));
+  await assertFails(updateDoc(target, { courseId: 'other', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(client, 'users/alice/courses/' + meeting.courseId),
+    { archived: true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(target, { room: 'A10', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(client, 'users/alice/meetings/late'), meeting));
+});
+
 test('FR-S20 completion dates are server recorded, owner scoped and stable through edits', async () => {
   const target = doc(db('alice'), 'users/alice/tasks/summary-task');
   await assertSucceeds(setDoc(target, { ...dataFor('tasks', 'alice', { create: true }),

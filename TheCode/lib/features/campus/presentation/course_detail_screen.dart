@@ -11,6 +11,7 @@ import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/course_detail_providers.dart';
 import '../domain/course_detail.dart';
 import 'course_management.dart';
+import 'course_meetings.dart';
 import '../../shared/reminders/domain/reminder.dart';
 import '../../shared/reminders/presentation/reminder_control.dart';
 
@@ -158,6 +159,10 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
         ),
         const SizedBox(height: 12),
         CourseManagement(courseId: widget.courseId),
+        if (!course.archived) ...[
+          _heading(context, 'Weekly meetings'),
+          CourseMeetings(detail: detail),
+        ],
         _heading(context, 'Assignments'),
         if (!course.archived)
           Align(

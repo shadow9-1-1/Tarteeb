@@ -31,8 +31,8 @@ filtered dashboard. The credential-free Phase 1 sample remains unchanged.
 and server-only Firestore store. It first fetches the Campus course by stable ID,
 then fetches the owner's profile and queries tasks, meetings and calendar events
 with `mode == campus` and `archived == false`. These queries remain under
-`users/{uid}`. No new rules, indexes, fields or duplicated course data are needed.
-The current repository contract loads the owner's active Campus collections;
+`users/{uid}`. [Weekly meetings](course-meetings.md) also filter by
+`courseId` on the server. For the other active Campus collections,
 `CourseDetailCalculator` selects the course's direct and indirect links by ID.
 Course codes and titles never determine membership.
 
