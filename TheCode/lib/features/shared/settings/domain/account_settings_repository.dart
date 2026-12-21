@@ -12,6 +12,7 @@ abstract interface class AccountSettingsRepository {
 abstract interface class AccountSettingsCache {
   Future<AppSettings?> read(String owner);
   Future<void> write(String owner, AppSettings settings);
+  Future<void> clear(String owner);
 }
 
 class PreferencesFailure implements Exception {

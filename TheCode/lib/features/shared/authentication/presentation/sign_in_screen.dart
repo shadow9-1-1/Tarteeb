@@ -5,6 +5,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../../../onboarding/presentation/onboarding_frame.dart';
+import '../../account_deletion/presentation/account_deletion.dart';
 import '../../registration/application/registration_view_model.dart';
 import '../../registration/domain/registration_repository.dart';
 import '../application/sign_in_view_model.dart';
@@ -96,6 +97,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             : 'Welcome back to your private workspace.',
         onBack: busy || logout ? null : widget.onBack,
         children: [
+          const AccountDeletionReceipt(),
           if (!logout && !pending && !ready)
             Form(
               key: _form,

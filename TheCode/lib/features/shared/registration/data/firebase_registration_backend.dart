@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/diagnostics/app_diagnostics.dart';
 import '../../../../core/domain/failure_messages.dart';
 import '../../../../core/firebase/repository_error_mapping.dart';
+import '../../account_deletion/data/firebase_account_deletion_repository.dart';
+import '../../account_deletion/domain/account_deletion_repository.dart';
 
 import '../../planning/data/document_codec.dart';
 import '../../planning/data/owner_document_store.dart';
@@ -121,21 +123,30 @@ class FirebaseRegistrationBackend implements RegistrationBackend {
   }
 
   @override
-  Future<bool> profileExists(String ownerId) async =>
-      await _store(ownerId)
-          .read(DocumentCodecs.users, ownerId)
-          .timeout(const Duration(seconds: 20)) !=
-      null;
+  Future<bool> profileExists(String ownerId) async {
+    try {
+      return await _store(ownerId)
+              .read(DocumentCodecs.users, ownerId)
+              .timeout(const Duration(seconds: 20)) !=
+          null;
+    } on FirebaseException catch (error) {
+      // A queued account cannot read its profile. Check the owner's receipt
+      // only on denial so normal startup needs no extra round trip.
+      if (error.code == 'permission-denied' &&
+          currentOwnerId == ownerId &&
+          await hasDeletionRequest(firestore, ownerId)) {
+        throw const DeletionPending();
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<void> ensureProfile(String ownerId) async {
-    final store = _store(ownerId);
     // Server read makes retries idempotent after an uncertain acknowledgement.
     // Never overwrite an existing profile or accept an owner supplied by a form.
-    if (await store
-            .read(DocumentCodecs.users, ownerId)
-            .timeout(const Duration(seconds: 20)) ==
-        null) {
+    if (!await profileExists(ownerId)) {
+      final store = _store(ownerId);
       await store.create(
         DocumentCodecs.users,
         UserDocument(

@@ -156,6 +156,19 @@ class ReminderController {
 
   Future<bool> refresh() => _run(_generation, () => _sync(_generation));
 
+  /// Retirement runs on the same queue as alarm reconciliation. A later
+  /// session must neither cancel this cleanup nor lose its own reminder IDs.
+  Future<void> forgetOwner(String owner) {
+    final operation = _queue.then((_) async {
+      for (final reminder in await repository.read(owner)) {
+        await device.cancel(reminder.alarmId);
+        await repository.delete(owner, reminder.source.key);
+      }
+    });
+    _queue = operation.catchError((Object _) {});
+    return operation;
+  }
+
   Future<bool> save(
     ReminderSource source, {
     required int leadMinutes,

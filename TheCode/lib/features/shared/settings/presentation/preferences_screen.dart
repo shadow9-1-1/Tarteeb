@@ -15,8 +15,10 @@ class PreferencesScreen extends StatelessWidget {
     required this.model,
     required this.onBack,
     required this.onSignOut,
+    this.accountActions,
     super.key,
   });
+  final Widget? accountActions;
   final AccountSettingsViewModel model;
   final VoidCallback onBack, onSignOut;
   @override
@@ -35,6 +37,7 @@ class PreferencesScreen extends StatelessWidget {
       }
       return _PreferencesForm(
         key: ValueKey(model.repository.ownerId),
+        accountActions: accountActions,
         model: model,
         onBack: onBack,
         onSignOut: onSignOut,
@@ -45,11 +48,13 @@ class PreferencesScreen extends StatelessWidget {
 
 class _PreferencesForm extends StatefulWidget {
   const _PreferencesForm({
+    required this.accountActions,
     required this.model,
     required this.onBack,
     required this.onSignOut,
     super.key,
   });
+  final Widget? accountActions;
   final AccountSettingsViewModel model;
   final VoidCallback onBack, onSignOut;
   @override
@@ -304,6 +309,7 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                     isLoading: state.saving,
                     onPressed: _save,
                   ),
+                  if (!state.saving) ?widget.accountActions,
                 ],
               ),
             ),

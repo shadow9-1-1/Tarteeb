@@ -4,12 +4,17 @@ The canonical policy is [`firestore.rules`](../firestore.rules), loaded by
 `firebase.json` and the automated security suite. Authentication and the UID in
 the document path establish ownership; a client-supplied `ownerId` cannot grant
 access. Creates require `ownerId == request.auth.uid == uid`, and updates preserve
-ownership, creation time and mode. All other paths default to deny.
+ownership, creation time and mode. An [account deletion request](account-deletion.md)
+locks the entire owner tree until the trusted worker completes cleanup and
+retires the lock. All other paths default to deny.
 
 ## Access policy
 
 | Path or operation | Authenticated owner | Other user or signed out |
 | --- | --- | --- |
+| Get `/accountDeletions/{uid}` | Allowed even while locked | Denied |
+| Create a deletion request | Existing profile, recent password authentication, explicit confirmation and server timestamps required | Denied |
+| List, update or delete requests | Denied | Denied |
 | Get `/users/{uid}` | Allowed, including a missing own profile | Denied |
 | List/query `/users` | Denied, including filters for the caller's UID | Denied |
 | Get/list the six supported child collections | Allowed under the caller's UID | Denied |

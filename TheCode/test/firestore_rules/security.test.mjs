@@ -86,6 +86,50 @@ after(async () => { await environment?.cleanup(); });
 
 function checklistFor(items, order = Object.keys(items)) { return { items, order }; }
 
+function deletionClient(uid, age = 0, provider = 'password') {
+  return environment.authenticatedContext(uid, {
+    auth_time: Math.floor(Date.now() / 1000) - age,
+    firebase: { sign_in_provider: provider },
+  }).firestore();
+}
+
+function deletionRequest() {
+  return { status: 'queued', confirmed: true, requestedAt: serverTimestamp(), attemptAfter: serverTimestamp() };
+}
+
+test('FR-S22 requests require recent password authentication, own profile and explicit confirmation', async () => {
+  const path = 'accountDeletions/alice';
+  const target = doc(deletionClient('alice'), path);
+  for (const client of [db(null), deletionClient('bob'), deletionClient('alice', 301),
+    deletionClient('alice', -60), deletionClient('alice', 0, 'anonymous')]) {
+    await assertFails(setDoc(doc(client, path), deletionRequest()));
+  }
+  await assertFails(setDoc(doc(deletionClient('missing'), 'accountDeletions/missing'), deletionRequest()));
+  for (const patch of [{ confirmed: false }, { status: 'complete' }, { ownerId: 'bob' },
+    { requestedAt: Timestamp.fromMillis(0) }, { attemptAfter: Timestamp.fromMillis(0) }]) {
+    await assertFails(setDoc(target, { ...deletionRequest(), ...patch }));
+  }
+  await assertSucceeds(setDoc(target, deletionRequest()));
+  assert.equal((await getDoc(target)).data().status, 'queued');
+  await assertFails(getDoc(doc(db('bob'), path)));
+  await assertFails(getDocs(collection(db('alice'), 'accountDeletions')));
+  await assertFails(updateDoc(target, { status: 'complete' }));
+  await assertFails(deleteDoc(target));
+});
+
+test('FR-S22 an accepted request freezes only that owner, including nested and archived records', async () => {
+  const alice = deletionClient('alice');
+  await assertSucceeds(setDoc(doc(alice, 'accountDeletions/alice'), deletionRequest()));
+  for (const kind of kinds) {
+    await assertFails(getDoc(doc(alice, pathFor(kind, 'alice'))));
+    await assertSucceeds(getDoc(doc(db('bob'), pathFor(kind, 'bob'))));
+  }
+  await assertFails(getDocs(collection(alice, 'users/alice/tasks')));
+  await assertFails(getDoc(doc(alice, 'users/alice/habits/h1/completions/2026-01-01')));
+  await assertFails(updateDoc(doc(alice, 'users/alice'), { theme: 'dark', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(alice, 'users/alice/tasks/new'), dataFor('tasks', 'alice', { create: true })));
+});
+
 test('FR-S20 completion dates are server recorded, owner scoped and stable through edits', async () => {
   const target = doc(db('alice'), 'users/alice/tasks/summary-task');
   await assertSucceeds(setDoc(target, { ...dataFor('tasks', 'alice', { create: true }),

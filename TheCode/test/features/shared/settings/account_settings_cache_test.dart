@@ -15,6 +15,8 @@ import '../../../support/navigation.dart';
 
 class _UnavailableCache implements AccountSettingsCache {
   @override
+  Future<void> clear(String owner) async => throw StateError('clear');
+  @override
   Future<AppSettings?> read(String owner) async => throw StateError('read');
   @override
   Future<void> write(String owner, AppSettings settings) async =>

@@ -258,10 +258,10 @@ an ID in a mode-specific route.
 
 Hard deletes are blocked for all seven entities so they cannot leave dangling
 links. Archive a record by updating `archived`; archived targets remain valid
-historical links. Archiving does not automatically archive dependents. A future
-account deletion/cascade service must inventory descendants, remove dependent
-links and delete data through a reviewed trusted workflow. Admin SDK/service
-accounts bypass client rules and are outside this mobile write boundary.
+historical links. Archiving does not automatically archive dependents. The
+[FR-S22 account deletion worker](../account-deletion.md) uses the Admin SDK
+to remove the full locked owner tree, including nested and archived records.
+Client hard deletes remain denied.
 
 ## Queries, conversion and write usage
 

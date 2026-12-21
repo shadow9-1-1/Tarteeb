@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../authentication/domain/sign_in_validation.dart';
+import '../../account_deletion/domain/account_deletion_repository.dart';
 import '../domain/registration_repository.dart';
 
 /// Shared infrastructure seam for account credentials, sessions and profiles.
@@ -70,10 +71,24 @@ class AccountRegistrationRepository implements RegistrationRepository {
     final owner = _backend.currentOwnerId;
     if (owner == null || !await _backend.restoreIdentity()) return;
     _checkOwner(owner, generation);
-    final exists = await _backend.profileExists(owner);
-    _checkOwner(owner, generation);
-    if (exists) _publish(owner);
+    try {
+      final exists = await _backend.profileExists(owner);
+      _checkOwner(owner, generation);
+      if (exists) _publish(owner);
+    } on DeletionPending {
+      await _closePendingAccount(owner, generation);
+    }
   });
+
+  Future<void> _closePendingAccount(String owner, int generation) async {
+    _checkOwner(owner, generation);
+    _publish(null);
+    try {
+      await _backend.signOut();
+    } catch (_) {
+      _logoutRequired = true;
+    }
+  }
 
   @override
   Future<void> register({required String email, required String password}) =>
@@ -131,6 +146,9 @@ class AccountRegistrationRepository implements RegistrationRepository {
       await _backend.ensureProfile(owner);
       _checkOwner(owner, generation);
       _publish(owner);
+    } on DeletionPending {
+      await _closePendingAccount(owner, generation);
+      throw const RegistrationFailure(DeletionPending.message);
     } catch (_) {
       _publish(null);
       _checkOwner(owner, generation);

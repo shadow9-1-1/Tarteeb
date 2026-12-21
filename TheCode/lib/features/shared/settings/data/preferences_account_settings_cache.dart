@@ -58,6 +58,14 @@ class PreferencesAccountSettingsCache implements AccountSettingsCache {
   }
 
   @override
+  Future<void> clear(String owner) {
+    final key = _key(owner);
+    final removal = _writes.then((_) => _preferences.remove(key));
+    _writes = removal.catchError((Object _) {});
+    return removal;
+  }
+
+  @override
   Future<void> write(String owner, AppSettings settings) async {
     final key = _key(owner);
     final fields = PreferencesPatch(

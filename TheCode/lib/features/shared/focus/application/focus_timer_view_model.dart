@@ -239,6 +239,12 @@ class FocusTimerViewModel {
     });
   }
 
+  /// Serialize removal after in-flight timer writes, including pending receipts.
+  Future<void> forgetOwner(String owner) {
+    if (state.owner == owner) unawaited(configure(null));
+    return _serial(() => _repository.clear(owner));
+  }
+
   /// Explicit recovery for corrupt device storage; never clears another owner.
   Future<void> reset() {
     if (_disposed ||
