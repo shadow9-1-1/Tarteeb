@@ -74,6 +74,17 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                     child: const Text('Campus tasks'),
                   ),
                   TextButton(
+                    onPressed: () {
+                      if (GoRouterState.of(context).extra == 'timetable' &&
+                          context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/campus/classes');
+                      }
+                    },
+                    child: const Text('Weekly timetable'),
+                  ),
+                  TextButton(
                     onPressed: () => context.go('/campus/assignments'),
                     child: const Text('View assignments'),
                   ),

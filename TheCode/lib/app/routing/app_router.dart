@@ -15,6 +15,8 @@ import '../../features/campus/presentation/assignment_editor_screen.dart';
 import '../../features/campus/presentation/assignment_list_screen.dart';
 import '../../features/campus/presentation/campus_reminders_screen.dart';
 import '../../features/campus/domain/assignment_order.dart';
+import '../../features/campus/domain/timetable.dart';
+import '../../features/campus/presentation/timetable_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
@@ -415,6 +417,12 @@ GoRouter createAppRouter({
                       mode: 'campus-$section',
                       child: section == 'tasks'
                           ? const CampusTasksScreen()
+                          : section == 'classes'
+                          ? TimetableScreen(
+                              week: parseTimetableWeek(
+                                state.uri.queryParameters['week'],
+                              ),
+                            )
                           : section == 'calendar'
                           ? const CalendarScreen(mode: TaskMode.campus)
                           : section == 'focus'

@@ -1,3 +1,7 @@
+import '../../shared/planning/domain/planning_document.dart';
+import '../../shared/planning/domain/planning_records.dart';
+import 'meeting_form.dart';
+
 class CampusCourse {
   const CampusCourse(
     this.id,
@@ -14,6 +18,28 @@ class CampusEvent {
   final String courseId, title, when, detail;
 }
 
+/// The read-only sample uses the same minute and weekday representation as
+/// saved meetings, without parsing the dashboard's display strings.
+class CampusClass implements CampusEvent {
+  const CampusClass(
+    this.id,
+    this.courseId,
+    this.title,
+    this.kind,
+    this.weekday,
+    this.start,
+    this.end,
+    this.detail,
+  );
+  final String id;
+  @override
+  final String courseId, title, detail;
+  final MeetingKind kind;
+  final int weekday, start, end;
+  @override
+  String get when => '${meetingTime(start)}–${meetingTime(end)}';
+}
+
 class CampusData {
   const CampusData({
     this.courses = const [],
@@ -21,7 +47,44 @@ class CampusData {
     this.deadlines = const [],
   });
   final List<CampusCourse> courses;
-  final List<CampusEvent> classes, deadlines;
+  final List<CampusClass> classes;
+  final List<CampusEvent> deadlines;
+
+  PlanningRecords sampleTimetable() {
+    DocumentMetadata meta(String id) =>
+        DocumentMetadata(id: id, ownerId: 'demo');
+    final rooms = {for (final course in courses) course.id: course.room};
+    return PlanningRecords(
+      ownerId: 'demo',
+      timeZone: 'UTC',
+      courses: [
+        for (final c in courses)
+          CourseDocument(
+            metadata: meta(c.id),
+            code: c.code,
+            title: c.title,
+            term: 'Sample week',
+            room: c.room,
+          ),
+      ],
+      meetings: [
+        for (final m in classes)
+          MeetingDocument(
+            metadata: meta(m.id),
+            courseId: m.courseId,
+            title: m.title,
+            meetingKind: m.kind,
+            weekday: m.weekday,
+            startMinute: m.start,
+            endMinute: m.end,
+            room: rooms[m.courseId] ?? '',
+            timeZone: 'UTC',
+            validFrom: '2026-11-09',
+            validUntil: '2026-11-15',
+          ),
+      ],
+    );
+  }
 }
 
 // Fixed sample week: independent of the device clock and backend.
@@ -50,22 +113,34 @@ const sampleCampus = CampusData(
     ),
   ],
   classes: [
-    CampusEvent(
+    CampusClass(
+      'workshop',
       'software',
       'Prototyping workshop',
-      '09:00–10:30',
+      MeetingKind.lab,
+      DateTime.wednesday,
+      540,
+      630,
       'Lab B-204 · Bring your project prototype',
     ),
-    CampusEvent(
+    CampusClass(
+      'lecture',
       'database',
       'Database Systems lecture',
-      '12:00–13:30',
+      MeetingKind.lecture,
+      DateTime.wednesday,
+      720,
+      810,
       'Room A-112 · Indexes and query planning',
     ),
-    CampusEvent(
+    CampusClass(
+      'studio',
       'interaction',
       'Usability testing studio',
-      '15:00–16:00',
+      MeetingKind.tutorial,
+      DateTime.wednesday,
+      900,
+      960,
       'Studio C-06 · Peer feedback session',
     ),
   ],

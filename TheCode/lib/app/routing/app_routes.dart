@@ -1,3 +1,4 @@
+import '../../features/campus/domain/timetable.dart';
 import '../../features/shared/search/domain/content_query.dart';
 import '../../features/shared/summary/domain/productivity_summary.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
@@ -87,6 +88,9 @@ abstract final class AppRoutes {
           ? Uri(path: uri.path, queryParameters: {'task': task}).toString()
           : uri.path;
     }
+    if (uri.path == '/campus/classes') {
+      return timetableLocation(parseTimetableWeek(uri.queryParameters['week']));
+    }
     if (uri.path == '/campus/assignments') {
       return '/campus/assignments?sort=${uri.queryParameters['sort'] == 'course' ? 'course' : 'dueDate'}';
     }
@@ -101,7 +105,7 @@ abstract final class AppRoutes {
       return uri.path;
     }
     if (RegExp(
-          r'^/campus/(classes|deadlines|courses|resources|tasks|upcoming|calendar|focus|reminders)$',
+          r'^/campus/(deadlines|courses|resources|tasks|upcoming|calendar|focus|reminders)$',
         ).hasMatch(uri.path) ||
         RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}$').hasMatch(uri.path)) {
       return uri.path;

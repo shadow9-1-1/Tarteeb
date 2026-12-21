@@ -7,7 +7,8 @@ Each series repeats on one weekday between two inclusive dates. Add a second
 meeting for another weekday or time. The course lists all saved, unarchived
 series in weekday, start time and ID order, even outside the seven-day upcoming
 events window. Editing or archiving affects the entire series. Archiving keeps
-the record and its course link.
+the record and its course link. Open [Weekly timetable](timetable.md) to see
+classes across all active courses for a selected week.
 
 - Choose Lecture, Lab or Tutorial and Monday through Sunday. Times use the
   24-hour clock. End must follow start on the same day. Type `24:00` for an

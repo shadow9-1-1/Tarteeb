@@ -70,7 +70,6 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
               Semantics(
                 header: true,
                 child: Text(switch (widget.section) {
-                  'classes' => 'Upcoming classes',
                   'deadlines' => 'Upcoming deadlines',
                   'courses' => 'Your courses',
                   'course' => 'Course activity',
@@ -93,6 +92,12 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                     OutlinedButton(
                       onPressed: () => context.go('/campus/courses'),
                       child: const Text('Courses'),
+                    ),
+                  if (mode == TaskMode.campus)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/campus/classes'),
+                      icon: const Icon(Icons.date_range_outlined),
+                      label: const Text('Weekly timetable'),
                     ),
                   if (mode == TaskMode.campus)
                     OutlinedButton(
@@ -141,7 +146,6 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
     final activities = data.upcoming
         .where(
           (a) => switch (section) {
-            'classes' => (a.sourceKind ?? a.kind) == ActivityKind.meeting,
             'deadlines' => (a.sourceKind ?? a.kind) == ActivityKind.task,
             'course' => a.courseId == widget.courseId,
             _ => true,

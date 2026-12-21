@@ -16,7 +16,8 @@ flutter run -d chrome --dart-define-from-file=config/development.json
 Complete onboarding, choose Campus, and enter the demo workspace. No Firebase
 project, network calls or credentials are needed.
 
-- Select **Class schedule** or **View all classes** to see all three classes.
+- Select **Class schedule** or **View all classes** to see all three classes
+  in the [weekly timetable](timetable.md) for the fixed sample week.
 - Select **Deadlines** or **View all deadlines** to see all three deadlines.
 - Select an event or course card to open the matching course, instructor,
   location, classes and deadlines.

@@ -122,9 +122,6 @@ class CampusScreen extends ConsumerWidget {
         ],
       );
     }
-    if (section == 'classes') {
-      return _events(context, 'Class schedule', data.classes);
-    }
     if (section == 'deadlines') {
       return _events(context, 'Upcoming deadlines', data.deadlines);
     }

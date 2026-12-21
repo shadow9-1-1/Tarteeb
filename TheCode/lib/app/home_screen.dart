@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
+import '../features/campus/application/timetable_providers.dart';
 import '../features/shared/calendar/application/calendar_view_model.dart';
 
 import 'package:flutter/material.dart';
@@ -102,6 +103,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   );
                   if (ref.read(liveDashboardEnabledProvider)) {
+                    if (index == 0) ref.invalidate(timetableRecordsProvider);
                     ref.invalidate(
                       dashboardRecordsProvider(
                         index == 0 ? TaskMode.campus : TaskMode.personal,
