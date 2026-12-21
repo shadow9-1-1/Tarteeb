@@ -230,6 +230,14 @@ session ID for retries so duplicate creates cannot double-count focus time.
 | `timeZone` | Known IANA name for editing/display intent |
 | `sourceType` | Nullable `task`, `course`, `meeting`, `habit` |
 | `sourceId` | Nullable stable ID; set if and only if sourceType is set |
+| `eventType` | Exam only, literal `exam` |
+| `durationMinutes` | Exam only, positive integer equal to the exact elapsed interval in minutes |
+| `location` | Exam only, nonblank string up to 160 characters |
+
+[Course exams](../course-exams.md) add all three exam fields together.
+Existing events omit all three. Exams require Campus mode, `sourceType`
+of `course` and an active same-owner course ID in `sourceId`. Rules keep
+the event type and exam course link fixed on update.
 
 This is an explicit timed event/time block. Both source fields null means a
 standalone event. A link supplies context, not a second authoritative copy of the

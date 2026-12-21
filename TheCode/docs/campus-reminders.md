@@ -18,7 +18,7 @@ occurrence, identified by meeting ID and its date in the meeting's own time zone
 This feature reuses the existing academic records and local reminder journal:
 
 - Assignments are Campus `TaskDocument` records linked by `courseId`.
-- Exams are timed `CalendarDocument` records with `sourceType: course` and a stable
+- [Exams](course-exams.md) are timed `CalendarDocument` records with `sourceType: course` and a stable
   `sourceId`. Other course events use the same reminder path. Titles are never
   inspected to guess whether an event is an exam.
 - Classes use `MeetingDocument` recurrence rules. Explicit linked calendar blocks

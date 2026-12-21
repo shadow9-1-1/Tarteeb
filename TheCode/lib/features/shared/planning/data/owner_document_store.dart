@@ -224,9 +224,10 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
             );
           }
           if ((codec.kind == DocumentKind.meeting ||
+                  (document is CalendarDocument && document.isExam) ||
                   (create && codec.kind == DocumentKind.task)) &&
               link.kind == DocumentKind.course &&
-              data['archived'] == true) {
+              data['archived'] != false) {
             return StoreRejection(
               'An active course is required.',
               FailureKind.conflict,

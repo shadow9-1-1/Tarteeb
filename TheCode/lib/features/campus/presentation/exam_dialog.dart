@@ -1,0 +1,304 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/domain/field_validation.dart';
+import '../../../core/state/repository_async.dart';
+import '../../../core/widgets/app_error_banner.dart';
+import '../../../core/widgets/repository_error.dart';
+import '../../shared/dashboard/domain/dashboard.dart';
+import '../../shared/planning/application/planning_providers.dart';
+import '../../shared/planning/application/planning_revision.dart';
+import '../../shared/planning/domain/planning_document.dart';
+import '../../shared/planning/domain/planning_repository.dart';
+import '../../shared/tasks/domain/task_mode.dart';
+import '../domain/exam_form.dart';
+import '../domain/meeting_form.dart';
+
+class ExamDialog extends ConsumerStatefulWidget {
+  const ExamDialog({
+    required this.course,
+    required this.zone,
+    required this.now,
+    super.key,
+  });
+
+  final CourseDocument course;
+  final String zone;
+  final DateTime now;
+
+  @override
+  ConsumerState<ExamDialog> createState() => _ExamDialogState();
+}
+
+class _ExamDialogState extends ConsumerState<ExamDialog> {
+  static const _mode = TaskMode.campus;
+  final _inputs = {
+    for (final field in ExamField.values) field: TextEditingController(),
+  };
+  final _keys = {for (final field in ExamField.values) field: GlobalKey()};
+  final _banner = GlobalKey();
+  late final _repository = ref.read(calendarEvents.repository);
+  Map<ExamField, String> _errors = {};
+  CalendarDocument? _submitted;
+  String? _message;
+  bool _busy = false, _uncertain = false;
+  bool get _enabled => !_busy && !_uncertain;
+
+  @override
+  void dispose() {
+    for (final input in _inputs.values) {
+      input.dispose();
+    }
+    super.dispose();
+  }
+
+  ExamForm get _draft => ExamForm(
+    date: _inputs[ExamField.date]!.text,
+    time: _inputs[ExamField.time]!.text,
+    duration: _inputs[ExamField.duration]!.text,
+    location: _inputs[ExamField.location]!.text,
+    zone: widget.zone,
+  );
+
+  void _reveal(GlobalKey key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key.currentContext;
+      if (target != null) Scrollable.ensureVisible(target, alignment: 0.4);
+    });
+  }
+
+  bool _current({bool listen = false}) {
+    if (!mounted) return false;
+    try {
+      final ModeRepository<CalendarDocument> current = listen
+          ? ref.watch(calendarEvents.repository)
+          : ref.read(calendarEvents.repository);
+      return identical(_repository, current);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !_current()) return;
+    final draft = _draft;
+    setState(() {
+      _errors = draft.errors;
+      _message = null;
+    });
+    if (_errors.isNotEmpty) {
+      _reveal(_keys[_errors.keys.first]!);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (_uncertain) {
+        // A timeout may follow a commit. Resolve this ID before any retry.
+        final id = _submitted!.metadata.id;
+        final saved = await _repository.fetch(id, _mode);
+        if (!_current()) return;
+        if (saved == null) {
+          _uncertain = false;
+          _message = 'The exam was not saved. You can try again.';
+        } else if (mapEquals(saved.fields, _submitted!.fields)) {
+          ref.invalidate(calendarEvents.item((_mode, id)));
+          ref.invalidate(calendarEvents.list(_mode));
+          ref.read(planningRevisionProvider(_mode).notifier).changed();
+        } else {
+          _message =
+              'The exam changed. Close this form and refresh the course.';
+        }
+      } else {
+        final metadata = _submitted?.metadata ?? _repository.newMetadata();
+        _submitted = draft.document(metadata, widget.course);
+        final mutation = calendarEvents.mutations(_mode);
+        final result = await ref.read(mutation.notifier).create(_submitted!);
+        if (!_current()) return;
+        if (result == null) {
+          throw ref.read(mutation).error ?? StateError('Save unavailable');
+        }
+      }
+      if (mounted && _message == null) Navigator.pop(context);
+    } catch (error) {
+      if (_uncertain) {
+        _message = repositoryReadMessage(
+          error,
+          'Could not check the exam. Try again.',
+        );
+      } else {
+        _uncertain = repositoryFailure(error).writeMayHaveCommitted;
+        _message = repositoryWriteMessage(
+          error,
+          'Could not save the exam. Try again.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        if (_message != null) _reveal(_banner);
+      }
+    }
+  }
+
+  void _validateChanges() {
+    if (_errors.isNotEmpty) setState(() => _errors = _draft.errors);
+  }
+
+  Future<void> _pick(ExamField field) async {
+    final input = _inputs[field]!;
+    final value = input.text.trim();
+    if (field == ExamField.date) {
+      final today = DashboardCalculator.local(widget.now, widget.zone);
+      final date = await showDatePicker(
+        context: context,
+        currentDate: today,
+        initialDate: validateDate(value, required: true) == null
+            ? DateTime.parse(value)
+            : today,
+        firstDate: DateTime(1),
+        lastDate: DateTime(9999, 12, 31),
+      );
+      if (!mounted || date == null) return;
+      input.text = DashboardCalculator.dateKey(date);
+    } else {
+      final time = await showTimePicker(
+        context: context,
+        initialTime: validateTime(value, required: true) == null
+            ? TimeOfDay(
+                hour: int.parse(value.substring(0, 2)),
+                minute: int.parse(value.substring(3)),
+              )
+            : const TimeOfDay(hour: 9, minute: 0),
+      );
+      if (!mounted || time == null) return;
+      input.text = meetingTime(time.hour * 60 + time.minute);
+    }
+    _validateChanges();
+  }
+
+  Widget _field(
+    ExamField field,
+    String label, {
+    String? hint,
+    IconData? icon,
+  }) => KeyedSubtree(
+    key: _keys[field],
+    child: TextField(
+      key: ValueKey('exam-${field.name}'),
+      controller: _inputs[field],
+      enabled: _enabled,
+      keyboardType: field == ExamField.duration
+          ? TextInputType.number
+          : TextInputType.text,
+      textInputAction: field == ExamField.location
+          ? TextInputAction.done
+          : TextInputAction.next,
+      onChanged: (_) => _validateChanges(),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: _errors[field],
+        errorMaxLines: 8,
+        suffixIcon: icon == null
+            ? null
+            : IconButton(
+                tooltip: 'Choose ${label.toLowerCase()}',
+                icon: Icon(icon),
+                onPressed: _enabled ? () => _pick(field) : null,
+              ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(calendarEvents.mutations(_mode));
+    final course = widget.course;
+    if (!_current(listen: true) ||
+        _repository.ownerId != course.metadata.ownerId ||
+        course.archived) {
+      return AlertDialog(
+        title: const Text('Course unavailable'),
+        content: const Text('Choose an active course in this account.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    }
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: !_busy,
+      child: Dialog(
+        insetPadding: const EdgeInsets.all(12),
+        child: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text('Add exam', style: theme.textTheme.headlineSmall),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${course.code} · ${course.title}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text('${course.term} · ${widget.zone}'),
+                  ],
+                ),
+                _field(
+                  ExamField.date,
+                  'Exam date',
+                  hint: 'YYYY-MM-DD',
+                  icon: Icons.calendar_today_outlined,
+                ),
+                _field(
+                  ExamField.time,
+                  'Start time',
+                  hint: 'HH:mm',
+                  icon: Icons.schedule,
+                ),
+                _field(ExamField.duration, 'Duration (minutes)', hint: '90'),
+                _field(ExamField.location, 'Location', hint: 'Hall A'),
+                if (_message != null)
+                  AppErrorBanner(key: _banner, message: _message!),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: _busy ? null : () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      child: Text(
+                        _busy
+                            ? 'Please wait…'
+                            : _uncertain
+                            ? 'Check saved exam'
+                            : 'Save exam',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

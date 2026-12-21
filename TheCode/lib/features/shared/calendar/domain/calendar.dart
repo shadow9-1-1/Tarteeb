@@ -256,7 +256,7 @@ abstract final class CalendarCalculator {
           title: event.title,
           at: event.startsAt,
           until: event.endsAt,
-          detail: event.notes,
+          detail: event.location ?? event.notes,
           sourceKind: switch (event.sourceType) {
             CalendarSource.task => CalendarEntryKind.task,
             CalendarSource.meeting => CalendarEntryKind.meeting,

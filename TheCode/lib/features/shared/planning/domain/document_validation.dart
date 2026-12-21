@@ -178,6 +178,13 @@ Map<String, Object?> _validateFields(
 ) {
   final schema = {
     ..._schemas[kind]!,
+    if (kind == DocumentKind.calendar && fields.containsKey('eventType')) ...{
+      'eventType': (v) => _choice(v, const ['exam']),
+      'durationMinutes': (v) =>
+          v is int && v > 0 ? v : _invalid('durationMinutes'),
+      'location': (v) =>
+          _text(v, 'location', CalendarDocument.maxLocationLength),
+    },
     if (kind == DocumentKind.task && fields.containsKey('completedAt'))
       'completedAt': (v) => _optional(v, (v) => _instant(v, 'completedAt')),
     if (kind == DocumentKind.task && fields.containsKey('checklist'))
@@ -247,6 +254,16 @@ Map<String, Object?> _validateFields(
       }
     case DocumentKind.calendar:
       interval('startsAt', 'endsAt');
+      if (values['eventType'] == 'exam') {
+        final span = (values['endsAt']! as DateTime).difference(
+          values['startsAt']! as DateTime,
+        );
+        if (values['sourceType'] != 'course' ||
+            span.inMinutes != values['durationMinutes'] ||
+            span != Duration(minutes: span.inMinutes)) {
+          _invalid('exam course or duration');
+        }
+      }
       if ((values['sourceType'] == null) != (values['sourceId'] == null)) {
         _invalid('calendar link');
       }

@@ -15,10 +15,12 @@ class CourseDetail {
     required this.timeZone,
     required List<TaskDocument> assignments,
     required List<MeetingDocument> meetings,
+    List<CalendarDocument> exams = const [],
     required List<UpcomingActivity> events,
     Map<String, ReminderTarget> eventReminders = const {},
   }) : assignments = List.unmodifiable(assignments),
        meetings = List.unmodifiable(meetings),
+       exams = List.unmodifiable(exams),
        events = List.unmodifiable(events),
        eventReminders = Map.unmodifiable(eventReminders);
 
@@ -27,6 +29,7 @@ class CourseDetail {
   final String timeZone;
   final List<TaskDocument> assignments;
   final List<MeetingDocument> meetings;
+  final List<CalendarDocument> exams;
   final List<UpcomingActivity> events;
   final Map<String, ReminderTarget> eventReminders;
 
@@ -84,6 +87,12 @@ abstract final class CourseDetailCalculator {
               },
         )
         .toList();
+    // The course retains exams outside the dashboard's seven-day window.
+    final exams = calendar.where((e) => e.isExam && !course.archived).toList()
+      ..sort((a, b) {
+        final order = a.startsAt.compareTo(b.startsAt);
+        return order != 0 ? order : a.metadata.id.compareTo(b.metadata.id);
+      });
     final scoped = PlanningRecords(
       ownerId: records.ownerId,
       timeZone: zone,
@@ -125,6 +134,7 @@ abstract final class CourseDetailCalculator {
       timeZone: zone,
       assignments: assignments,
       meetings: meetings,
+      exams: exams,
       events: events,
       eventReminders: reminderTargets,
     );

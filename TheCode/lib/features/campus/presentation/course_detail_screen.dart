@@ -12,6 +12,7 @@ import '../application/course_detail_providers.dart';
 import '../domain/course_detail.dart';
 import 'course_management.dart';
 import 'course_meetings.dart';
+import 'exam_dialog.dart';
 import '../../shared/reminders/domain/reminder.dart';
 import '../../shared/reminders/presentation/reminder_control.dart';
 
@@ -173,6 +174,42 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
         if (!course.archived) ...[
           _heading(context, 'Weekly meetings'),
           CourseMeetings(detail: detail),
+          _heading(context, 'Exams'),
+          if (detail.exams.isEmpty) const Text('No exams for this course yet.'),
+          for (final exam in detail.exams)
+            Card(
+              key: ValueKey('course-exam-${exam.metadata.id}'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      '${_instant(exam.startsAt, detail.timeZone)} · ${detail.timeZone}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text('${exam.durationMinutes} min · ${exam.location}'),
+                  ],
+                ),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => ExamDialog(
+                  course: course,
+                  zone: detail.timeZone,
+                  now: detail.now,
+                ),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Add exam'),
+            ),
+          ),
         ],
         _heading(context, 'Assignments'),
         if (!course.archived)

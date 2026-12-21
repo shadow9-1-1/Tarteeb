@@ -251,7 +251,7 @@ abstract final class DashboardCalculator {
           title: event.title,
           at: event.startsAt,
           until: event.endsAt,
-          detail: event.notes,
+          detail: event.location ?? event.notes,
           courseId: switch (event.sourceType) {
             CalendarSource.course => event.sourceId,
             CalendarSource.task => openById[event.sourceId]!.courseId,

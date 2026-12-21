@@ -848,10 +848,20 @@ service cloud.firestore {
         || (d.sourceType == 'meeting' && d.mode == 'campus' && linked(uid, 'meetings', d.sourceId, d.mode))
         || (d.sourceType == 'habit' && d.mode == 'personal' && linked(uid, 'habits', d.sourceId, d.mode));
     }
+    function exam(d, uid) {
+      return d.eventType == 'exam' && d.mode == 'campus' && d.sourceType == 'course'
+        && text(d.location, 160) && d.durationMinutes is int && d.durationMinutes > 0
+        && duration.value(d.durationMinutes, 'm') == d.endsAt - d.startsAt
+        && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.sourceId)).data.archived == false;
+    }
     function calendar(d, uid) {
-      return keys(d, ['mode', 'archived', 'title', 'notes', 'startsAt', 'endsAt', 'timeZone', 'sourceType', 'sourceId'])
+      let fields = ['mode', 'archived', 'title', 'notes', 'startsAt', 'endsAt', 'timeZone', 'sourceType', 'sourceId'];
+      return keys(d, 'eventType' in d ? fields.concat(['eventType', 'durationMinutes', 'location']) : fields)
         && text(d.title, 160) && notes(d.notes, 10000) && interval(d.startsAt, d.endsAt)
-        && zone(d.timeZone) && calendarLink(d, uid);
+        && zone(d.timeZone) && calendarLink(d, uid)
+        && (!('eventType' in d) || exam(d, uid))
+        && (resource == null || (d.get('eventType', null) == resource.data.get('eventType', null)
+          && (!('eventType' in d) || d.sourceId == resource.data.sourceId)));
     }
     function entity(collection, d, uid) {
       return mode(d.mode) && d.archived is bool && (

@@ -254,6 +254,44 @@ final class FocusDocument extends PlanningDocument {
 }
 
 final class CalendarDocument extends PlanningDocument {
+  static const maxLocationLength = 160;
+
+  // Bound before constructing a Duration to avoid integer overflow.
+  static bool validExamDuration(DateTime start, int minutes) {
+    final last = DateTime.utc(9999, 12, 31, 23, 59, 59, 999, 999);
+    return minutes > 0 && minutes <= last.difference(start.toUtc()).inMinutes;
+  }
+
+  factory CalendarDocument.exam({
+    required DocumentMetadata metadata,
+    required CourseDocument course,
+    required DateTime startsAt,
+    required String timeZone,
+    required int durationMinutes,
+    required String location,
+  }) {
+    if (course.archived || course.metadata.ownerId != metadata.ownerId) {
+      throw const FormatException('Choose an active course in this account.');
+    }
+    if (!validExamDuration(startsAt, durationMinutes)) {
+      throw const FormatException('Invalid exam duration.');
+    }
+    return CalendarDocument._decoded(metadata, {
+      'mode': TaskMode.campus.name,
+      'archived': false,
+      'title': '${course.code} · Exam',
+      'notes': '',
+      'startsAt': startsAt.toUtc(),
+      'endsAt': startsAt.toUtc().add(Duration(minutes: durationMinutes)),
+      'timeZone': timeZone,
+      'sourceType': CalendarSource.course.name,
+      'sourceId': course.metadata.id,
+      'eventType': 'exam',
+      'durationMinutes': durationMinutes,
+      'location': location.trim(),
+    });
+  }
+
   CalendarDocument({
     required DocumentMetadata metadata,
     required TaskMode mode,
@@ -290,4 +328,7 @@ final class CalendarDocument extends PlanningDocument {
       ? null
       : CalendarSource.values.byName(_fields['sourceType']! as String);
   String? get sourceId => _fields['sourceId'] as String?;
+  bool get isExam => _fields['eventType'] == 'exam';
+  int? get durationMinutes => _fields['durationMinutes'] as int?;
+  String? get location => _fields['location'] as String?;
 }
