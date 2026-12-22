@@ -61,6 +61,19 @@ class FirebaseDataExportRepository implements DataExportRepository {
           rows.add({
             'id': id,
             ...codec.toJson(record),
+            if (record is CourseDocument && !record.archived)
+              'materials': await store.listCourseFiles(
+                id,
+                (fileId, data) => {
+                  'id': fileId,
+                  for (final field in ['name', 'type', 'size'])
+                    field: data[field],
+                  'createdAt': (data['createdAt'] as Timestamp)
+                      .toDate()
+                      .toUtc()
+                      .toIso8601String(),
+                },
+              ),
             if (record is HabitDocument)
               'completions': await store.listHabitCompletions(
                 id,

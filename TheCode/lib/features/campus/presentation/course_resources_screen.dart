@@ -11,6 +11,8 @@ import '../../shared/planning/application/planning_providers.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../application/course_resource_providers.dart';
+import '../application/course_file_view_model.dart';
+import 'course_files_section.dart';
 import 'course_resource_dialog.dart';
 
 class CourseResourcesScreen extends ConsumerStatefulWidget {
@@ -41,6 +43,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
       ref.invalidate(courses.list(TaskMode.campus));
     } else {
       ref.invalidate(courseMaterialsProvider(id));
+      ref.invalidate(courseFilesProvider(id));
     }
   }
 
@@ -78,6 +81,20 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
   Widget build(BuildContext context) {
     final id = widget.courseId;
     final live = ref.watch(liveDashboardEnabledProvider);
+    // Keep an in-progress picker alive while resume refreshes the parent.
+    final files = live && id != null
+        ? ref.watch(courseFileRepositoryProvider)
+        : null;
+    if (files != null && id != null) ref.watch(courseFileViewModelProvider(id));
+    final materials = live && id != null
+        ? ref.watch(courseMaterialsProvider(id))
+        : null;
+    final enabled =
+        files != null &&
+        files.ownerId == materials?.asData?.value?.course.metadata.ownerId;
+    final noFiles =
+        !enabled ||
+        ref.watch(courseFilesProvider(id!)).asData?.value.isEmpty == true;
     final theme = Theme.of(context);
     return SliverMainAxisGroup(
       slivers: [
@@ -150,7 +167,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                         ),
                         Text(
                           context.tr(
-                            "Choose a course to view its links and notes.",
+                            "Choose a course to view its files, links and notes.",
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -178,7 +195,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                           subtitle: Text(course.term),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.go(
-                            '/campus/resources/${course.metadata.id}',
+                            '/campus/resources/${Uri.encodeComponent(course.metadata.id)}',
                           ),
                         ),
                       );
@@ -191,7 +208,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
         else
           RepositoryStateView<CourseMaterials?>(
             sliver: true,
-            state: ref.watch(courseMaterialsProvider(id)),
+            state: materials!,
             loadingLabel: context.tr("Loading links and notes"),
             errorMessage: context.tr("Could not load resources."),
             onRetry: _refresh,
@@ -215,7 +232,9 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                       spacing: 8,
                       children: [
                         Text(
-                          context.tr("Links and notes"),
+                          context.tr(
+                            enabled ? "Course resources" : "Links and notes",
+                          ),
                           style: theme.textTheme.headlineSmall,
                         ),
                         Text(
@@ -231,7 +250,8 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                       ],
                     ),
                   ),
-                  if (data.items.isEmpty)
+                  if (enabled) CourseFilesSection(courseId: id),
+                  if (data.items.isEmpty && noFiles)
                     sectionBox(
                       AppEmptyState(
                         title: context.tr("No resources yet"),

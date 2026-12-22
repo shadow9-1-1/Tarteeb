@@ -9,11 +9,13 @@ class FirebaseClients {
     required this.app,
     required this.auth,
     required this.firestore,
+    required this.courseMaterialEndpoint,
   });
 
   final FirebaseApp app;
   final FirebaseAuth auth;
   final FirebaseFirestore firestore;
+  final Uri courseMaterialEndpoint;
 }
 
 final firebaseClientsProvider = Provider<FirebaseClients>((ref) {

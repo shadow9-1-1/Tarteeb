@@ -52,6 +52,9 @@ including both workspaces, archives and reminders saved on this device.
 Use the globe on the welcome screen, in either workspace or in Preferences
 to choose [English, Arabic or the device language](docs/language.md).
 Arabic mirrors the interface. Signed-in choices are saved per account on this device.
+In Campus, open **Resources**, choose an active course and use **Attach file**
+for [private PDF, JPEG and PNG materials](docs/course-files.md) up to 5 MiB each.
+See the deployment prerequisites before enabling uploads on a live project.
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

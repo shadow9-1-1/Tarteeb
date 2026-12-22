@@ -40,6 +40,8 @@ import '../features/shared/registration/data/account_registration_repository.dar
 import '../features/shared/registration/data/firebase_registration_backend.dart';
 import '../features/shared/planning/application/planning_providers.dart';
 import 'planning_composition.dart';
+import '../features/campus/application/course_file_view_model.dart';
+import '../features/campus/data/device_course_file_picker.dart';
 import '../features/shared/summary/application/summary_view_model.dart';
 import '../features/shared/search/application/content_search_view_model.dart';
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
@@ -156,6 +158,12 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null) ...[
+      courseFileRepositoryProvider.overrideWith(composeCourseFileRepository),
+      courseFilePickerProvider.overrideWithValue(
+        const DeviceCourseFilePicker(),
+      ),
+    ],
     languageRepositoryProvider.overrideWith(
       (ref) => PreferencesLanguageRepository(
         firebase?.app.name ?? config.environment.name,

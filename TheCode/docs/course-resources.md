@@ -4,6 +4,7 @@ In Campus, open **Resources** and choose an active course, or use **Links and
 notes** on its details page. **Add resource** accepts a web URL, a text note or
 both. Each item can be edited or archived independently. **Open link** hands
 the URL to an external app. The text stays selectable if opening fails.
+For PDFs and images on the same screen, see [FR-C15 course files](course-files.md).
 
 ![Course resources with fictional examples](screenshots/course-resources.png)
 

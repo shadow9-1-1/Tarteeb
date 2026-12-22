@@ -17,6 +17,7 @@ and mode dashboards now use these repositories; see
 | Task / `TaskDocument` | `users/{uid}/tasks/{id}` | `campus` or `personal` |
 | Course / `CourseDocument` | `users/{uid}/courses/{id}` | `campus` |
 | Course resource / `CourseResourceDocument` | `users/{uid}/courseResources/{id}` | `campus` |
+| Course file / `CourseFile` | `users/{uid}/courses/{courseId}/materials/{fileId}` | `campus` |
 | Meeting / `MeetingDocument` | `users/{uid}/meetings/{id}` | `campus` |
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
 | Goal / `GoalDocument` | `users/{uid}/goals/{id}` | `personal` |
@@ -221,6 +222,25 @@ across course edits and repeated terms.
 attachments. The per-course query filters by `mode`, `archived` and `courseId`
 and pages by document ID. Archive preserves the record. Course renames and
 grade updates leave attachments unchanged.
+
+### Course file
+
+[FR-C15](../course-files.md) stores metadata at
+`users/{uid}/courses/{courseId}/materials/{fileId}`. Read the exact
+subcollection in document ID pages. No composite index is needed.
+The authenticated Function checks the active Campus parent and deletion
+lock before publishing metadata. Client writes are denied.
+
+| Field | Meaning |
+| --- | --- |
+| `ownerId`, `courseId`, `mode` | Verified UID, parent ID and `campus` |
+| `name`, `type`, `size` | Display filename up to 120 characters, matching PDF/JPEG/PNG MIME type, 1–5,242,880 bytes |
+| `key`, `sha256` | Server-generated object UUID and digest for retry and integrity checks |
+| `createdAt` | Server timestamp |
+
+The private object is stored at `courseFiles/{uid}/{key}`. Renaming or
+changing a course code does not change the association. Archiving a course
+blocks reads and transfers. Removing a file deletes the object and metadata.
 
 ### Meeting
 

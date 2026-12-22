@@ -138,6 +138,25 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     );
   }
 
+  Future<List<T>> listCourseFiles<T>(
+    String courseId,
+    T Function(String id, Map<String, dynamic> data) decode,
+  ) {
+    validateDocumentId(courseId);
+    return _pages(
+      _firestore.collection('users/$ownerId/courses/$courseId/materials'),
+      (doc) {
+        final data = doc.data();
+        if (data['courseId'] != courseId ||
+            data['mode'] != 'campus' ||
+            data['ownerId'] != ownerId) {
+          throw const FormatException('Invalid course file scope.');
+        }
+        return decode(doc.id, data);
+      },
+    );
+  }
+
   Future<List<T>> listHabitCompletions<T>(
     String habitId,
     T Function(String date, Map<String, dynamic> data) decode,

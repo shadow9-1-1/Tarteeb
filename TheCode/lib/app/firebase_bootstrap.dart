@@ -42,5 +42,19 @@ Future<FirebaseClients?> initializeFirebase(FirebaseConfig config) async {
       automaticHostMapping: false,
     );
   }
-  return FirebaseClients(app: app, auth: auth, firestore: firestore);
+  final endpoint = emulator
+      ? Uri.http(
+          '${config.host}:5001',
+          '/${FirebaseConfig.emulatorProjectId}/us-central1/courseMaterial',
+        )
+      : Uri.https(
+          'us-central1-${config.options!.projectId}.cloudfunctions.net',
+          '/courseMaterial',
+        );
+  return FirebaseClients(
+    app: app,
+    auth: auth,
+    firestore: firestore,
+    courseMaterialEndpoint: endpoint,
+  );
 }

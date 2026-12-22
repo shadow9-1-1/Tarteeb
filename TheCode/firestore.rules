@@ -1022,6 +1022,15 @@ service cloud.firestore {
           || request.resource.data.get('defaultModeSelected', false) == true);
       // The scheduled worker is the only hard deletion path.
       allow delete: if false;
+      // Metadata is published only after a successful private object write.
+      match /courses/{courseId}/materials/{fileId} {
+        function available() {
+          let course = get(/databases/$(database)/documents/users/$(uid)/courses/$(courseId)).data;
+          return course.ownerId == uid && course.mode == 'campus' && course.archived == false;
+        }
+        allow get, list: if owner(uid) && available();
+        allow write: if false;
+      }
       match /habits/{habitId}/completions/{date} {
         allow get, list: if owner(uid);
         allow create: if owner(uid) && id(habitId) && common(request.resource.data, uid)

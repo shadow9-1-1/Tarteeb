@@ -1,6 +1,50 @@
 /// English source messages and their Arabic equivalents. Numbered slots are
 /// substituted once, so entered content is never treated as a message key.
 const arabicMessages = <String, String>{
+  'Course resources': 'موارد المقرر',
+  'Choose a course to view its files, links and notes.':
+      'اختر مقررًا لعرض ملفاته وروابطه وملاحظاته.',
+  'Attach file': 'إرفاق ملف',
+  'Upload file': 'رفع الملف',
+  'Retry upload': 'إعادة رفع الملف',
+  'PDF, JPEG or PNG · Up to 5 MiB per file':
+      'PDF أو JPEG أو PNG · حتى ٥ ميبي بايت لكل ملف',
+  'Private to your account. Only upload materials you have permission to store.':
+      'الملف خاص بحسابك. ارفع فقط المواد المسموح لك بتخزينها.',
+  'Save a copy': 'حفظ نسخة',
+  'Remove file': 'حذف الملف',
+  'Remove file?': 'حذف الملف؟',
+  'Permanently remove {0} from this course? Saved copies will remain on your device.':
+      'هل تريد حذف {0} نهائيًا من هذا المقرر؟ ستبقى النسخ المحفوظة على جهازك.',
+  '{0} bytes': '{0} بايت',
+  '{0} KiB': '{0} كيبي بايت',
+  'Choosing file…': 'جارٍ اختيار الملف…',
+  'Uploading file…': 'جارٍ رفع الملف…',
+  'Saving a copy…': 'جارٍ حفظ نسخة…',
+  'Removing file…': 'جارٍ حذف الملف…',
+  'File attached.': 'تم إرفاق الملف.',
+  'Copy saved.': 'تم حفظ النسخة.',
+  'File removed.': 'تم حذف الملف.',
+  'Selection cancelled.': 'أُلغي الاختيار.',
+  'Choose a nonempty file up to 5 MiB.':
+      'اختر ملفًا غير فارغ لا يتجاوز ٥ ميبي بايت.',
+  'Choose a PDF, JPEG or PNG with a matching extension.':
+      'اختر ملف PDF أو JPEG أو PNG بامتداد يطابق محتواه.',
+  'Use a simple filename of up to 120 characters.':
+      'استخدم اسم ملف بسيطًا لا يزيد عن ١٢٠ حرفًا.',
+  'Check your account and choose an active course.':
+      'تحقق من حسابك واختر مقررًا نشطًا.',
+  'File unavailable. Refresh resources.': 'الملف غير متاح. حدّث الموارد.',
+  'File changed. Refresh resources before continuing.':
+      'تغيّر الملف. حدّث الموارد قبل المتابعة.',
+  'Could not read this file. Choose another file.':
+      'تعذّرت قراءة هذا الملف. اختر ملفًا آخر.',
+  'Could not save a copy. Check device storage and retry.':
+      'تعذّر حفظ نسخة. تحقق من مساحة الجهاز وأعد المحاولة.',
+  'Transfer not confirmed. Check your connection and retry.':
+      'لم يتأكد نقل الملف. تحقق من اتصالك وأعد المحاولة.',
+  'Loading files': 'جارٍ تحميل الملفات',
+  'Could not load files.': 'تعذّر تحميل الملفات.',
   '{0} of {1} milestones complete': 'اكتمل {0} من {1} مراحل',
   'focus': 'التركيز',
   'short break': 'استراحة قصيرة',

@@ -33,13 +33,14 @@ request is pending cannot create a replacement profile.
    function `removeQueuedAccounts` checks for due work every five minutes.
    It claims up to 20 requests, each with a conditional write and a 15-minute
    retry delay. The request document ID is the only source of the UID.
-3. The worker deletes that Firebase Authentication identity and recursively
+3. The worker deletes that Firebase Authentication identity, removes private
+   [course files](course-files.md) under the exact `courseFiles/{uid}/` prefix and recursively
    deletes `users/{uid}`. This includes the profile, tasks, courses, meetings,
    calendar events, focus sessions, habits and nested completions. The operation
    includes archived documents and descendants with missing parents. A missing
    Auth user is safe on retry. Partially removed trees remain blocked and queued.
    The worker uses [Firestore recursive deletion](https://googleapis.dev/nodejs/firestore/latest/Firestore.html#recursiveDelete).
-4. Only after both removals succeed does the worker replace the request with
+4. Only after all removals succeed does the worker replace the request with
    `status: removed` and a retirement timestamp. This lock lasts two hours to
    cover [previously issued ID tokens](https://firebase.google.com/docs/auth/admin/manage-sessions).
    A subsequent run removes expired locks.
@@ -51,8 +52,8 @@ request is pending cannot create a replacement profile.
 The client requires the updated [rules](../firestore.rules) and the
 [scheduled worker](../functions/index.js). Deploy the worker and rules to
 the intended Firebase project before releasing the UI. Configure Cloud
-Scheduler and the function's runtime identity with the required Auth and
-Firestore permissions. The mobile app has no Admin credentials. Use a
+Scheduler and the function's runtime identity with the required Auth,
+Firestore and bucket list/delete permissions. The mobile app has no Admin credentials. Use a
 Firebase project with [scheduled functions](https://firebase.google.com/docs/functions/schedule-functions) enabled. No live deployment is
 part of local testing.
 

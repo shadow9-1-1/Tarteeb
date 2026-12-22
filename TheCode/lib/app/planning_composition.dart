@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/habit_providers.dart';
 import '../features/campus/application/campus_providers.dart';
+import '../features/campus/data/firebase_course_file_repository.dart';
+import '../features/campus/domain/course_file.dart';
 import '../features/shared/planning/domain/planning_records.dart';
 import '../features/personal/application/time_block_providers.dart';
 import '../features/personal/data/in_memory_personal_repository.dart';
@@ -36,6 +38,15 @@ import '../features/shared/summary/data/preview_summary_repository.dart';
 import '../features/shared/data_export/data/firebase_data_export_repository.dart';
 import '../features/shared/data_export/domain/data_export_repository.dart';
 import '../features/shared/reminders/application/reminder_controller.dart';
+
+CourseFileRepository composeCourseFileRepository(Ref ref) {
+  final session = ref.watch(planningSessionProvider);
+  final accounts = ref.watch(registrationRepositoryProvider)!;
+  return FirebaseCourseFileRepository(
+    ref.watch(firebaseClientsProvider),
+    () => session.active && accounts.readyOwnerId == session.ownerId,
+  );
+}
 
 DataExportRepository? composeDataExportRepository(Ref ref) {
   final clients = ref.watch(firebaseClientsProvider);

@@ -8,7 +8,10 @@ the existing planning schema. Offer it from signed-in Preferences in either
 workspace. Include the account email, private profile and preferences, both
 modes, archived records, nested habit history and this device's saved reminder
 choices. Exclude unsaved drafts, in-progress timer state, alarms, caches,
-credentials, tokens and other owners. Course links remain links.
+credentials, tokens and other owners. Course links remain links. Active
+courses include [file metadata](course-files.md) under `materials`. Use
+**Save a copy** in Campus for the original bytes. Private storage keys and
+file contents are excluded from JSON.
 
 | Review | Decision |
 | --- | --- |

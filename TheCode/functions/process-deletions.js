@@ -5,7 +5,7 @@ const minute = 60_000;
 // Only the immutable request path selects a user. Never follow paths in data.
 // A crash leaves a queued job. Repeating either removal is safe, including
 // after recursiveDelete removed the parent but failed on a descendant.
-export async function processDeletions(db, auth, now = Timestamp.now()) {
+export async function processDeletions(db, auth, now = Timestamp.now(), bucket) {
   const requests = db.collection('accountDeletions');
   const expired = await requests.where('retireAfter', '<=', now).limit(100).get();
   for (const entry of expired.docs) {
@@ -31,6 +31,7 @@ export async function processDeletions(db, auth, now = Timestamp.now()) {
       } catch (error) {
         if (error.code !== 'auth/user-not-found') throw error;
       }
+      if (bucket) await bucket.deleteFiles({ prefix: 'courseFiles/' + entry.id + '/' });
       await db.recursiveDelete(db.collection('users').doc(entry.id));
       // Block old ID tokens from recreating data until after they expire.
       await entry.ref.set({
