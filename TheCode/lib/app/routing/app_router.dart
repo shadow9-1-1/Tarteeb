@@ -27,6 +27,7 @@ import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
 import '../../features/personal/presentation/quick_notes_screen.dart';
+import '../../features/personal/presentation/suggested_order_screen.dart';
 import '../../features/personal/presentation/personal_routines_screen.dart';
 import '../../features/personal/presentation/personal_summary.dart';
 import '../../features/personal/application/personal_summary_providers.dart';
@@ -573,6 +574,14 @@ GoRouter createAppRouter({
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
                     child: const PersonalTasksScreen(),
+                  ),
+                ),
+                GoRoute(
+                  path: 'suggested-order',
+                  builder: (_, _) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-suggested-order',
+                    child: const SuggestedOrderScreen(),
                   ),
                 ),
                 GoRoute(

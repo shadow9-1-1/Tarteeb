@@ -5,6 +5,7 @@ import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
 import 'personal_summary.dart';
 import 'quick_notes_screen.dart';
+import 'suggested_order_screen.dart';
 import '../application/quick_note_providers.dart';
 import '../application/routine_providers.dart';
 import '../application/project_providers.dart';
@@ -126,6 +127,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
           ],
         ),
       ),
+      sectionBox(const SuggestedOrderPreview()),
       sectionBox(const PersonalSummaryPreview()),
       sectionBox(const QuickNotePreview()),
       sectionBox(const GoalPreview()),

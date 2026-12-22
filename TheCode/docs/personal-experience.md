@@ -85,7 +85,7 @@ These are observed boundaries and proposed next steps, not completed integration
 | Goals, projects and routines — #78–#81 | [FR-P08 and FR-P09](personal-goals.md) derive goal progress from checked milestones. [FR-P10](personal-projects.md) groups Personal tasks by project ID. [FR-P11](personal-routines.md) supports reusable daily checklists. | Verify routine reuse and persistence across a local date change. |
 | Focus and summaries — #83–#84 | [Personal summaries](personal-summary.md) combine dated task completions, saved focus seconds and scheduled habit check-ins. | Verify date ranges, refresh, reload and owner isolation with the manual scenario. |
 | Notes — #85 | [Personal quick notes](personal-quick-notes.md) support independent notes and optional links to Personal tasks. | Verify task links, reloads and account isolation with the manual scenario. |
-| Suggested order — #87 | Task models contain priority, due-date and effort fields. | Implement stable deterministic ordering using validated inputs. Reuse shared ranking and confirmation behavior. |
+| Suggested order — #87 | [Suggested task order](personal-task-order.md) ranks open Personal tasks using urgency, priority, deadline and effort. | Verify the dashboard, task edits, date rollover and account isolation using the manual scenario. |
 | Eisenhower view — #86 | No acceptance evidence linked | Keep Future scope separate; define urgency/importance inputs before implementation. |
 
 Foundation dependencies:

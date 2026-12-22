@@ -93,6 +93,8 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
       expect(find.text('No personal events today.'), findsNothing);
       repository.error = null;
+      await tester.ensureVisible(find.text('Retry'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
@@ -206,6 +208,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('tomorrow'), 300);
       expect(find.text('tomorrow'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Earlier overdue tasks'), 300);
       expect(find.text('Earlier overdue tasks'), findsOneWidget);
       expect(repository.reads, reads);
       repository.data = f.records();

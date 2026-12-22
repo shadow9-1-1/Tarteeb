@@ -207,6 +207,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Completed-task and focus summaries by date range (FR-S20)](docs/productivity-summary.md)
 - [Personal task, focus and habit performance summaries (FR-P14)](docs/personal-summary.md)
 - [Personal quick notes and task links (FR-P15)](docs/personal-quick-notes.md)
+- [Suggested Personal task order (FR-P17)](docs/personal-task-order.md)
 - [Structure, dependency diagram and naming conventions](docs/architecture.md)
 - [ADR 0001: feature-first layered architecture](docs/adr/0001-feature-first-layered-architecture.md)
 - [Original requirements](../Documents/Tarteeb_SRS_v1.docx)
