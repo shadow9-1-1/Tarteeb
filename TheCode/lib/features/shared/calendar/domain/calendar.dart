@@ -181,32 +181,7 @@ abstract final class CalendarCalculator {
       }
     }
     for (final meeting in meetings) {
-      for (final date in _dates(start, end, meeting.timeZone)) {
-        final key = TaskDeadline.dateKey(date);
-        if (date.weekday != meeting.weekday ||
-            key.compareTo(meeting.validFrom) < 0 ||
-            key.compareTo(meeting.validUntil) > 0) {
-          continue;
-        }
-        final at = _wallTime(date, meeting.startMinute),
-            until = _wallTime(date, meeting.endMinute);
-        if (at != null &&
-            until != null &&
-            until.isAfter(at) &&
-            overlaps(at, until)) {
-          entries.add(
-            CalendarEntry(
-              id: meeting.metadata.id,
-              kind: CalendarEntryKind.meeting,
-              title: meeting.title,
-              at: at,
-              until: until,
-              detail: meeting.room,
-              occurrenceDate: TaskDeadline.dateKey(date),
-            ),
-          );
-        }
-      }
+      entries.addAll(meetingOccurrences(meeting, start, end));
     }
     for (final habit in habits) {
       if (habit.reminderMinute == null) continue;
@@ -303,6 +278,48 @@ abstract final class CalendarCalculator {
       timeZone: zoneName,
       days: days,
     );
+  }
+
+  /// Project only matching weekdays inside the term and the requested window.
+  /// Calendar views and Campus conflict checks share gap and fold handling.
+  static Iterable<CalendarEntry> meetingOccurrences(
+    MeetingDocument meeting,
+    DateTime start,
+    DateTime end,
+  ) sync* {
+    final first = local(start, meeting.timeZone);
+    final from = DateTime.parse('${meeting.validFrom}T00:00:00Z');
+    final through = DateTime.parse('${meeting.validUntil}T00:00:00Z');
+    final last = calendarDate(local(end, meeting.timeZone));
+    var day = calendarDate(first);
+    if (day.isBefore(from)) day = from;
+    day = day.add(Duration(days: (meeting.weekday - day.weekday) % 7));
+    for (
+      ;
+      !day.isAfter(through) && !day.isAfter(last);
+      day = day.add(const Duration(days: 7))
+    ) {
+      final date = tz.TZDateTime(first.location, day.year, day.month, day.day);
+      if (calendarDate(date) != day) continue;
+      final at = _wallTime(date, meeting.startMinute);
+      final until = _wallTime(date, meeting.endMinute);
+      if (at == null ||
+          until == null ||
+          !until.isAfter(at) ||
+          !at.isBefore(end) ||
+          !until.isAfter(start)) {
+        continue;
+      }
+      yield CalendarEntry(
+        id: meeting.metadata.id,
+        kind: CalendarEntryKind.meeting,
+        title: meeting.title,
+        at: at,
+        until: until,
+        detail: meeting.room,
+        occurrenceDate: TaskDeadline.dateKey(day),
+      );
+    }
   }
 
   static Iterable<tz.TZDateTime> _dates(

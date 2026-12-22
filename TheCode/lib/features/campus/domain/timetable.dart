@@ -5,6 +5,7 @@ import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import 'meeting_form.dart';
+import 'schedule_conflicts.dart';
 
 DateTime _monday(DateTime day) =>
     CalendarSelection(day, view: CalendarView.week).start;
@@ -53,13 +54,19 @@ class TimetableDay {
 }
 
 class Timetable {
-  Timetable._(this.week, this.today, this.timeZone, List<TimetableDay> days)
-    : days = List.unmodifiable(days);
+  Timetable._(
+    this.week,
+    this.today,
+    this.timeZone,
+    this.conflicts,
+    List<TimetableDay> days,
+  ) : days = List.unmodifiable(days);
 
   final CalendarSelection week;
   final DateTime today;
   final String timeZone;
   final List<TimetableDay> days;
+  final List<ScheduleConflict> conflicts;
   bool get isEmpty => days.every((d) => d.entries.isEmpty);
 
   static Timetable compute(
@@ -91,11 +98,7 @@ class Timetable {
       }
       final meeting = meetings[event.sourceId];
       if (meeting == null) return false;
-      final date = TaskDeadline.dateKey(
-        CalendarCalculator.local(event.startsAt, meeting.timeZone),
-      );
-      return date.compareTo(meeting.validFrom) >= 0 &&
-          date.compareTo(meeting.validUntil) <= 0;
+      return CampusSchedule.inTerm(event, meeting);
     }
 
     // Reuse calendar recurrence, DST handling, override identity and ordering.
@@ -122,7 +125,8 @@ class Timetable {
       );
     }
 
-    return Timetable._(selection, today, zone, [
+    final conflicts = CampusSchedule(records).forWeek(selection, zone);
+    return Timetable._(selection, today, zone, conflicts, [
       for (final day in page.days)
         if (day.date.year <= 9999)
           TimetableDay(day.date, day.entries.map(resolve)),

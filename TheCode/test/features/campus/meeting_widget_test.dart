@@ -10,6 +10,7 @@ import 'package:tarteeb/features/campus/presentation/meeting_dialog.dart';
 import 'package:tarteeb/features/shared/planning/application/planning_providers.dart';
 import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 import '../../support/course_details.dart';
 import '../../support/planning_store.dart';
@@ -70,6 +71,42 @@ void main() {
     await enter(tester, 'until', '2026-12-31');
     await enter(tester, 'room', ' B12 ');
   }
+
+  testWidgets(
+    'warns for a later occurrence, preserves edits and allows an explicit overlap',
+    (tester) async {
+      store.records.add(
+        CalendarDocument(
+          metadata: DocumentMetadata(id: 'review', ownerId: 'alice'),
+          mode: TaskMode.campus,
+          title: 'Project review',
+          timeZone: 'UTC',
+          startsAt: DateTime.utc(2026, 12, 28, 8),
+          endsAt: DateTime.utc(2026, 12, 28, 9),
+        ),
+      );
+      await mount(tester);
+      await fill(tester);
+      await tap(tester, 'Save meeting');
+      expect(
+        find.text('2026-12-28 10:00–10:30 · Africa/Cairo'),
+        findsOneWidget,
+      );
+      expect(find.text('Project review'), findsOneWidget);
+      expect(store.writes, 0);
+      await tap(tester, 'Adjust time');
+      expect(find.text('09:15'), findsOneWidget);
+      await enter(tester, 'end', '10:00');
+      await tap(tester, 'Save meeting');
+      expect(store.writes, 1);
+      await tap(tester, 'Edit meeting');
+      await enter(tester, 'end', '10:30');
+      await tap(tester, 'Save meeting');
+      await tap(tester, 'Keep both');
+      expect(store.writes, 2);
+      expect(store.records.whereType<MeetingDocument>().single.endMinute, 630);
+    },
+  );
 
   testWidgets(
     'add, reload, edit and archive retain one meeting ID and refresh upcoming events',

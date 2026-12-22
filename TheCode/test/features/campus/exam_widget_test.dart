@@ -69,6 +69,49 @@ void main() {
   }
 
   testWidgets(
+    'a failed conflict check leaves the draft intact and retry checks again',
+    (tester) async {
+      await mount(tester);
+      await fill(tester);
+      store.readError = const RepositoryFailure(FailureKind.network);
+      await tap(tester, 'Save exam');
+      expect(store.writes, 0);
+      expect(find.textContaining('Your changes are not saved'), findsOneWidget);
+      expect(find.text('Hall B'), findsOneWidget);
+      store.readError = null;
+      await tap(tester, 'Save exam');
+      expect(store.writes, 1);
+      expect(find.text('90 min · Hall B'), findsOneWidget);
+    },
+  );
+
+  testWidgets('an exam checks a freshly scheduled study plan before writing', (
+    tester,
+  ) async {
+    await mount(tester);
+    await fill(tester);
+    store.records.add(
+      CalendarDocument.studySession(
+        metadata: DocumentMetadata(id: 'plan', ownerId: 'alice'),
+        course: store.records.whereType<CourseDocument>().single,
+        startsAt: DateTime.utc(2027, 1, 12, 8),
+        timeZone: 'UTC',
+        durationMinutes: 25,
+      ),
+    );
+    await tap(tester, 'Save exam');
+    expect(find.text('Schedule conflict'), findsOneWidget);
+    expect(find.text('2027-01-12 10:00–10:25 · Africa/Cairo'), findsOneWidget);
+    await tap(tester, 'Adjust time');
+    expect(store.writes, 0);
+    expect(find.text('Hall B'), findsOneWidget);
+    await enter(tester, 'duration', '45');
+    await tap(tester, 'Save exam');
+    expect(find.text('45 min · Hall B'), findsOneWidget);
+    expect(store.writes, 1);
+  });
+
+  testWidgets(
     'active course links the exam and retains it beyond the upcoming window on reload',
     (tester) async {
       await mount(tester);

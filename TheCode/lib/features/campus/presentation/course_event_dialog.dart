@@ -7,6 +7,7 @@ import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/repository_error.dart';
 import '../../shared/dashboard/domain/dashboard.dart';
+import '../../shared/calendar/domain/calendar.dart';
 import '../../shared/planning/application/planning_providers.dart';
 import '../../shared/planning/application/planning_revision.dart';
 import '../../shared/planning/domain/planning_document.dart';
@@ -14,6 +15,7 @@ import '../../shared/planning/domain/planning_repository.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../domain/course_event_form.dart';
 import '../domain/meeting_form.dart';
+import 'schedule_warnings.dart';
 
 class CourseEventDialog extends ConsumerStatefulWidget {
   const CourseEventDialog({
@@ -118,6 +120,21 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
       } else {
         final metadata = _submitted?.metadata ?? _repository.newMetadata();
         _submitted = draft.document(metadata, widget.course);
+        final event = _submitted!;
+        final confirmed = await confirmCampusSchedule(
+          context,
+          ref,
+          (schedule) => schedule.forInterval(
+            CalendarEntry(
+              id: metadata.id,
+              kind: CalendarEntryKind.calendar,
+              title: event.title,
+              at: event.startsAt,
+              until: event.endsAt,
+            ),
+          ),
+        );
+        if (!confirmed || !_current()) return;
         final mutation = calendarEvents.mutations(_mode);
         final result = await ref.read(mutation.notifier).create(_submitted!);
         if (!_current()) return;

@@ -13,6 +13,7 @@ import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../domain/meeting_form.dart';
+import 'schedule_warnings.dart';
 
 class MeetingDialog extends ConsumerStatefulWidget {
   const MeetingDialog({
@@ -129,6 +130,18 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
               'archived': true,
             }) as MeetingDocument
           : draft.document(metadata, widget.course, widget.zone);
+      if (!widget.archive) {
+        final confirmed = await confirmCampusSchedule(
+          context,
+          ref,
+          (schedule) => schedule.forMeeting(_submitted!),
+        );
+        if (!mounted ||
+            !confirmed ||
+            !identical(_repository, ref.read(meetings.repository))) {
+          return;
+        }
+      }
       final mutation = ref.read(meetings.mutations(_mode).notifier);
       final receipt = original == null
           ? await mutation.create(_submitted!)

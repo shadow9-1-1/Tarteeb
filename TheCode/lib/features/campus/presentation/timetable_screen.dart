@@ -11,6 +11,7 @@ import '../application/campus_providers.dart';
 import '../application/timetable_providers.dart';
 import '../domain/meeting_form.dart';
 import '../domain/timetable.dart';
+import 'schedule_warnings.dart';
 
 class TimetableScreen extends ConsumerStatefulWidget {
   const TimetableScreen({this.week, super.key});
@@ -100,6 +101,36 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _WeekControls(table: table, sample: sample),
+                if (!sample && table.conflicts.isEmpty)
+                  const Text('No schedule conflicts this week.')
+                else if (!sample)
+                  Card(
+                    color: theme.colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              table.conflicts.length == 1
+                                  ? '1 schedule conflict'
+                                  : '${table.conflicts.length} schedule conflicts',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                          ConflictList(
+                            key: ValueKey(table.week.start),
+                            conflicts: table.conflicts,
+                            zone: table.timeZone,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (table.isEmpty)
                   AppEmptyState(
                     icon: Icons.event_available_outlined,

@@ -23,7 +23,7 @@ void main() {
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
   testWidgets(
-    'FR-C04 saved Campus classes group by day and time across navigation and reload',
+    'FR-C04 / FR-C12 weekly classes and kept conflicts survive navigation and reload',
     (tester) async {
       final config = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -111,18 +111,45 @@ void main() {
       await checkMonday('Monday · Nov 30');
       await tap(find.byTooltip('Next week'));
       await checkMonday('Monday · Dec 7');
+      await waitFor(find.text('No schedule conflicts this week.'));
       final link = router().routeInformationProvider.value.uri.toString();
       expect(link, '/campus/classes?week=2026-12-07');
       await tap(find.text('State management'));
       await waitFor(find.text('Weekly meetings'));
       expect(find.text('CS402 · App Development'), findsOneWidget);
+      await tap(find.text('Schedule study session'));
+      for (final field in {
+        'date': '2026-12-07',
+        'time': '09:30',
+        'duration': '35',
+      }.entries) {
+        final input = find.byKey(ValueKey('study-${field.key}'));
+        await tester.ensureVisible(input);
+        await tester.enterText(input, field.value);
+        await tester.pumpAndSettle();
+      }
+      const interval = '2026-12-07 09:30–10:00 · Africa/Cairo';
+      await tap(find.text('Save study session'));
+      await waitFor(find.text(interval));
+      await tap(find.text('Adjust time'));
+      expect(await repos.calendar.list(TaskMode.campus), isEmpty);
+      await tap(find.text('Save study session'));
+      await tap(find.text('Keep both'));
+      await waitFor(find.text('Open focus timer'));
+      expect(
+        (await repos.calendar.list(TaskMode.campus)).single.sourceId,
+        'software',
+      );
       await tap(find.text('Weekly timetable'));
       await checkMonday('Monday · Dec 7');
+      await waitFor(find.text('1 schedule conflict'));
+      await waitFor(find.text(interval));
       await tap(find.text('Personal'));
       await waitFor(find.byType(PersonalDayScreen));
       await waitFor(find.text('2026-12-02 · Africa/Cairo'));
       await tester.pumpAndSettle();
       expect(find.byType(TimetableScreen), findsNothing);
+      expect(find.text(interval), findsNothing);
       expect(find.text('Weekly timetable'), findsNothing);
       await tap(find.text('Campus'));
       await checkMonday('Monday · Dec 7');
@@ -139,8 +166,10 @@ void main() {
       await tester.pumpAndSettle();
       await checkMonday('Monday · Dec 7');
       expect(find.text('Lecture · B201 · Fall'), findsOneWidget);
+      await waitFor(find.text(interval));
       await tap(find.byTooltip('Next week'));
       await waitFor(find.text('No classes this week'));
+      await waitFor(find.text('No schedule conflicts this week.'));
     },
   );
 }

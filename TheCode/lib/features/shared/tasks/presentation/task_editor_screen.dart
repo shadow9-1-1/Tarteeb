@@ -24,6 +24,16 @@ import 'task_due_date_field.dart';
 import 'task_checklist_editor.dart';
 import 'task_attribute_fields.dart';
 
+typedef TaskScheduleCheck = Future<bool> Function(
+  BuildContext context,
+  WidgetRef ref,
+  String? taskId,
+  String title,
+  DateTime start,
+  DateTime end,
+);
+final taskScheduleCheckProvider = Provider<TaskScheduleCheck?>((ref) => null);
+
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
   final TaskMode mode;
@@ -276,6 +286,34 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       _error = null;
     });
     try {
+      final changed = _interval.entries.any(
+        (entry) => entry.value.text.trim() != _initialInterval[entry.key],
+      );
+      final start = validation.interval.start;
+      final end = validation.interval.end;
+      final check = ref.read(taskScheduleCheckProvider);
+      if (widget.mode == TaskMode.campus &&
+          check != null &&
+          _status != TaskStatus.completed &&
+          start != null &&
+          end != null &&
+          (changed ||
+              widget.original == null ||
+              widget.original!.status == TaskStatus.completed)) {
+        final confirmed = await check(
+          context,
+          ref,
+          widget.original?.id,
+          _title.text.trim(),
+          start,
+          end,
+        );
+        if (!mounted) return;
+        if (!confirmed) {
+          setState(() => _saving = false);
+          return;
+        }
+      }
       final task = await ref
           .read(taskActionsProvider)
           .save(
@@ -297,9 +335,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 : null,
             startsAt: validation.interval.start,
             endsAt: validation.interval.end,
-            intervalChanged: _interval.entries.any(
-              (entry) => entry.value.text.trim() != _initialInterval[entry.key],
-            ),
+            intervalChanged: changed,
             dueDate: _dueDate.text.trim().isEmpty ? null : _dueDate.text.trim(),
             dueDateChanged:
                 _dueDate.text.trim() !=

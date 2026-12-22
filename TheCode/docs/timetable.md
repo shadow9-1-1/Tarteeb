@@ -23,11 +23,14 @@ there or the system back action to return to the selected week.
 ## Data and time rules
 
 The signed-in view fetches the owner's profile plus active Campus courses,
-meetings and calendar events under `users/{uid}`. It uses the existing paged
+meetings, calendar events and tasks under `users/{uid}`. It uses the existing paged
 Firestore queries for `mode == campus` and `archived == false`. It joins
 meetings to courses by `courseId` and linked calendar blocks to meetings by
 `sourceId`. Orphaned links, archived sources, unrelated blocks, assignments
 and Personal records cannot appear as classes.
+
+The [schedule conflict summary](schedule-conflicts.md) checks active classes
+and timed activities for the selected week, including weeks without classes.
 
 The [calendar calculator](calendar.md) expands [weekly meetings](course-meetings.md)
 in the saved time zone within the inclusive start and end dates. A matching

@@ -11,6 +11,7 @@ import 'package:tarteeb/core/domain/repository_failure.dart';
 import 'package:tarteeb/core/state/app_clock.dart';
 import 'package:tarteeb/features/campus/application/timetable_providers.dart';
 import 'package:tarteeb/features/campus/presentation/timetable_screen.dart';
+import 'package:tarteeb/features/campus/presentation/schedule_warnings.dart';
 import 'package:tarteeb/features/shared/dashboard/application/dashboard_view_model.dart';
 import 'package:tarteeb/features/shared/dashboard/data/planning_dashboard_repository.dart';
 import 'package:tarteeb/features/shared/planning/application/planning_providers.dart';
@@ -21,8 +22,11 @@ import 'package:tarteeb/features/shared/settings/application/account_settings_vi
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
 import 'package:tarteeb/features/shared/tasks/data/in_memory_task_repository.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
+import 'package:tarteeb/features/shared/tasks/presentation/task_editor_screen.dart';
 
 import '../../support/account_settings_repository.dart';
+import '../../app/task_validation_test.dart' show field;
+import '../../app/task_flow_test.dart' show viewport, action;
 import '../../support/navigation.dart';
 import '../../support/planning_store.dart';
 import '../../support/timetable.dart';
@@ -52,6 +56,7 @@ void main() {
             PlanningDashboardRepository(repositories),
           ),
           taskRepositoryProvider.overrideWithValue(InMemoryTaskRepository([])),
+          taskScheduleCheckProvider.overrideWithValue(confirmCampusTask),
           appClockProvider.overrideWithValue(() => timetableNow),
         ],
         child: TarteebApp(
@@ -67,6 +72,77 @@ void main() {
     }
     return GoRouter.of(tester.element(find.byType(Scaffold).first));
   }
+
+  testWidgets(
+    'Campus task editor checks a timed block while Personal stays independent',
+    (tester) async {
+      viewport(tester, const Size(900, 1800));
+      store.records.add(
+        CalendarDocument(
+          metadata: DocumentMetadata(id: 'review', ownerId: 'alice'),
+          mode: TaskMode.campus,
+          title: 'Campus review',
+          timeZone: 'UTC',
+          startsAt: DateTime(2026, 12, 3, 9).toUtc(),
+          endsAt: DateTime(2026, 12, 3, 10).toUtc(),
+        ),
+      );
+      final router = await mount(tester, path: '/campus/tasks/new');
+      Future<void> submit() async {
+        await tester.enterText(field('Task title'), 'Practice');
+        await tester.enterText(field('Start date'), '2026-12-03');
+        await tester.enterText(field('End date'), '2026-12-03');
+        await tester.enterText(field('Start time'), '09:15');
+        await tester.enterText(field('End time'), '10:15');
+        final create = action('Create task');
+        await tester.ensureVisible(create);
+        await tester.pumpAndSettle();
+        await tester.tap(create);
+        // The disabled task button animates while awaiting the warning.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await submit();
+      expect(find.text('Campus review'), findsOneWidget);
+      await tester.tap(find.text('Keep both'));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/campus/tasks');
+      router.go('/personal/tasks/new');
+      await tester.pumpAndSettle();
+      await submit();
+      await tester.pumpAndSettle();
+      expect(find.text('Schedule conflict'), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, '/personal/tasks');
+    },
+  );
+  testWidgets(
+    'the selected week shows only its own saved conflicts and refresh clears resolved overlaps',
+    (tester) async {
+      final plan = CalendarDocument.studySession(
+        metadata: DocumentMetadata(id: 'review', ownerId: 'alice'),
+        course: store.records.whereType<CourseDocument>().last,
+        startsAt: DateTime.utc(2026, 12, 7, 7, 30),
+        timeZone: 'UTC',
+        durationMinutes: 45,
+      );
+      store.records.add(plan);
+      await mount(tester);
+      expect(find.text('No schedule conflicts this week.'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Next week'));
+      expect(find.text('1 schedule conflict'), findsOneWidget);
+      expect(
+        find.text('2026-12-07 09:30–10:00 · Africa/Cairo'),
+        findsOneWidget,
+      );
+      expect(find.text('CS402 · State management · Fall'), findsOneWidget);
+      expect(find.text('CS305 · Study session · Fall'), findsOneWidget);
+      store.records.remove(plan);
+      await tapVisible(tester, find.byTooltip('Refresh timetable'));
+      expect(find.text('No schedule conflicts this week.'), findsOneWidget);
+      expect(store.writes, 0);
+    },
+  );
 
   testWidgets(
     'dashboard opens a sorted current week, links the right course and keeps the week across modes',
@@ -216,7 +292,7 @@ void main() {
     );
     addTearDown(container.dispose);
     container.listen(timetableRecordsProvider, (_, _) {});
-    expect(store.reads, {TaskMode.campus: 3});
+    expect(store.reads, {TaskMode.campus: 4});
     container.updateOverrides([
       liveDashboardEnabledProvider.overrideWithValue(true),
       planningRepositoriesProvider.overrideWithValue(
@@ -237,12 +313,12 @@ void main() {
         .read(planningRevisionProvider(TaskMode.personal).notifier)
         .changed();
     await container.pump();
-    expect(other.reads, {TaskMode.campus: 3});
+    expect(other.reads, {TaskMode.campus: 4});
     container
         .read(planningRevisionProvider(TaskMode.campus).notifier)
         .changed();
     await container.read(timetableRecordsProvider.future);
-    expect(other.reads, {TaskMode.campus: 6});
+    expect(other.reads, {TaskMode.campus: 8});
   });
 
   testWidgets(
