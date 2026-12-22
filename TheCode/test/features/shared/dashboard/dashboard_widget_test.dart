@@ -127,6 +127,8 @@ void main() {
       repository.error = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
+      // The activity section is lazy and may be below the Campus actions.
+      await tester.scrollUntilVisible(find.text('Nothing upcoming'), 300);
       expect(find.text('Nothing upcoming'), findsOneWidget);
       expect(repository.reads, 2);
       for (final state in [
@@ -160,6 +162,7 @@ void main() {
         );
       final router = await mount(tester, repository);
       await tester.pumpAndSettle();
+      expect(find.text('Find study time'), findsOneWidget);
       expect(
         tester
             .widgetList<DashboardCountCard>(find.byType(DashboardCountCard))
@@ -190,6 +193,7 @@ void main() {
       router.go('/personal');
       await tester.pumpAndSettle();
       expect(find.text('Your personal day'), findsOneWidget);
+      expect(find.text('Find study time'), findsNothing);
       expect(find.text('Habits scheduled today'), findsOneWidget);
       expect(find.text('Active courses'), findsNothing);
       expect(

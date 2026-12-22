@@ -250,6 +250,16 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
               label: const Text('Schedule study session'),
             ),
           ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () => context.go(
+                '/campus/study-slots?course=${course.metadata.id}',
+              ),
+              icon: const Icon(Icons.event_available_outlined),
+              label: const Text('Find study time'),
+            ),
+          ),
           _heading(context, 'Exams'),
           if (detail.exams.isEmpty) const Text('No exams for this course yet.'),
           for (final exam in detail.exams)

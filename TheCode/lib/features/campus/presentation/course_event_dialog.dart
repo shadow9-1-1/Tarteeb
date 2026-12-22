@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/field_validation.dart';
+import '../../../core/state/app_clock.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/repository_error.dart';
@@ -13,8 +14,11 @@ import '../../shared/planning/application/planning_revision.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import '../application/timetable_providers.dart';
 import '../domain/course_event_form.dart';
 import '../domain/meeting_form.dart';
+import '../domain/schedule_conflicts.dart';
+import '../domain/study_slots.dart';
 import 'schedule_warnings.dart';
 
 class CourseEventDialog extends ConsumerStatefulWidget {
@@ -23,13 +27,15 @@ class CourseEventDialog extends ConsumerStatefulWidget {
     required this.zone,
     required this.now,
     required this.study,
+    this.suggestion,
     super.key,
-  });
+  }) : assert(study || suggestion == null);
 
   final CourseDocument course;
   final String zone;
   final DateTime now;
   final bool study;
+  final StudySlot? suggestion;
 
   @override
   ConsumerState<CourseEventDialog> createState() => _CourseEventDialogState();
@@ -51,6 +57,19 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
   String? _message;
   bool _busy = false, _uncertain = false;
   bool get _enabled => !_busy && !_uncertain;
+
+  @override
+  void initState() {
+    super.initState();
+    final slot = widget.suggestion;
+    if (slot == null) return;
+    _inputs[CourseEventField.date]!.text = DashboardCalculator.dateKey(
+      slot.start,
+    );
+    _inputs[CourseEventField.time]!.text = meetingTime(slot.minute);
+    _inputs[CourseEventField.duration]!.text = slot.duration.inMinutes
+        .toString();
+  }
 
   @override
   void dispose() {
@@ -121,20 +140,39 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
         final metadata = _submitted?.metadata ?? _repository.newMetadata();
         _submitted = draft.document(metadata, widget.course);
         final event = _submitted!;
-        final confirmed = await confirmCampusSchedule(
-          context,
-          ref,
-          (schedule) => schedule.forInterval(
-            CalendarEntry(
-              id: metadata.id,
-              kind: CalendarEntryKind.calendar,
-              title: event.title,
-              at: event.startsAt,
-              until: event.endsAt,
+        if (widget.suggestion != null) {
+          final records = await loadCampusSchedule(
+            ref.read(planningRepositoriesProvider),
+          );
+          if (!_current()) return;
+          if (records.timeZone != widget.zone ||
+              !records.courses.any(
+                (c) => !c.archived && c.metadata.id == event.sourceId,
+              ) ||
+              !event.startsAt.isAfter(ref.read(appClockProvider)()) ||
+              CampusSchedule(records)
+                  .between(event.startsAt, event.endsAt)
+                  .isNotEmpty) {
+            ref.invalidate(timetableRecordsProvider);
+            _message = 'This slot is no longer available. Close the form and choose again.';
+            return;
+          }
+        } else {
+          final confirmed = await confirmCampusSchedule(
+            context,
+            ref,
+            (schedule) => schedule.forInterval(
+              CalendarEntry(
+                id: metadata.id,
+                kind: CalendarEntryKind.calendar,
+                title: event.title,
+                at: event.startsAt,
+                until: event.endsAt,
+              ),
             ),
-          ),
-        );
-        if (!confirmed || !_current()) return;
+          );
+          if (!confirmed || !_current()) return;
+        }
         final mutation = calendarEvents.mutations(_mode);
         final result = await ref.read(mutation.notifier).create(_submitted!);
         if (!_current()) return;
@@ -142,7 +180,9 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
           throw ref.read(mutation).error ?? StateError('Save unavailable');
         }
       }
-      if (mounted && _message == null) Navigator.pop(context);
+      if (mounted && _message == null) {
+        Navigator.pop(context, widget.suggestion == null ? null : true);
+      }
     } catch (error) {
       if (_uncertain) {
         _message = repositoryReadMessage(

@@ -66,7 +66,7 @@ rescheduled; any agreed deferral of milestone scope needs a recorded rationale.
 - [ ] [#65 · FR-C13 — Configurable GPA estimate](https://github.com/shadow9-1-1/Tarteeb/issues/65) · [Implementation and verification](gpa-estimator.md)
 - [ ] [#66 · FR-C14 — Course URLs and notes](https://github.com/shadow9-1-1/Tarteeb/issues/66) · [Implementation and verification](course-resources.md)
 - [ ] [#68 · FR-C16 — Assignment subtasks](https://github.com/shadow9-1-1/Tarteeb/issues/68) · [Implementation and verification](assignment-subtasks.md)
-- [ ] [#69 · FR-C17 — Suggested free study slots](https://github.com/shadow9-1-1/Tarteeb/issues/69)
+- [ ] [#69 · FR-C17 — Suggested free study slots](https://github.com/shadow9-1-1/Tarteeb/issues/69) · [Implementation and verification](study-slots.md)
 
 ### Future — outside semester acceptance
 
@@ -145,7 +145,8 @@ Every group still needs a reviewed PR link.
 | #53, #55, #57, #61 | [Schema codec tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/test/features/shared/planning/data/document_codec_test.dart); [Android Firestore tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/integration_test/firestore_schema_test.dart); [rules tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/test/firestore_rules/security.test.mjs) | Model validation, ownership, mode isolation, linked targets and archive behavior have foundation coverage; course/assignment UI, recurrence and study-timer integration remain pending. | Pending |
 | #53–#54, #57–#58 | [Repository tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/test/features/shared/planning/repository_conventions_test.dart); [feedback tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/test/app/repository_feedback_test.dart); [recorded verification](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/docs/repository-conventions.md) | Records 162 unit/widget and 8 Android integration tests passing for the repository work; this does not verify integrated Campus acceptance. | Pending |
 | #57–#58, #68 | [Shared task flow tests](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/test/app/task_flow_test.dart); [mock-flow verification](https://github.com/shadow9-1-1/Tarteeb/blob/51de381cd7877f77f05a02bf2edb7ca36b972d9b/TheCode/docs/shared-task-flows.md) | In-memory create/edit/status coverage; course association, durable sorting and separately completed subtasks remain pending. | Pending |
-| #59–#60, #62–#66, #69 | No complete feature acceptance evidence linked | Add exam/countdown, device reminder, metrics, conflict, GPA, resource and suggestion scenarios under the child issues and quality issues below. | Pending |
+| #59–#60, #62–#66 | No complete feature acceptance evidence linked | Add exam/countdown, device reminder, metrics, conflict, GPA and resource scenarios under the child issues and quality issues below. | Pending |
+| #69 | [Study slot checks and screenshot](study-slots.md) · [Android integration test](../integration_test/study_slots_test.dart) | Covers confirmation, course identity, mode isolation and reload. Concurrent saves on separate devices can still overlap. | Pending |
 | #67, #70 | No implementation acceptance evidence linked | Future uploads/imports; the Resources placeholder is not upload verification. | Pending |
 
 Verification coordination:

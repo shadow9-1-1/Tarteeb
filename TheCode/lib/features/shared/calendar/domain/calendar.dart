@@ -190,7 +190,7 @@ abstract final class CalendarCalculator {
             !habit.weekdays.contains(date.weekday)) {
           continue;
         }
-        final at = _wallTime(date, habit.reminderMinute!);
+        final at = wallTime(date, habit.reminderMinute!);
         if (at != null && overlaps(at, null)) {
           entries.add(
             CalendarEntry(
@@ -301,8 +301,8 @@ abstract final class CalendarCalculator {
     ) {
       final date = tz.TZDateTime(first.location, day.year, day.month, day.day);
       if (calendarDate(date) != day) continue;
-      final at = _wallTime(date, meeting.startMinute);
-      final until = _wallTime(date, meeting.endMinute);
+      final at = wallTime(date, meeting.startMinute);
+      final until = wallTime(date, meeting.endMinute);
       if (at == null ||
           until == null ||
           !until.isAfter(at) ||
@@ -337,7 +337,7 @@ abstract final class CalendarCalculator {
     }
   }
 
-  static tz.TZDateTime? _wallTime(tz.TZDateTime date, int minute) {
+  static tz.TZDateTime? wallTime(tz.TZDateTime date, int minute) {
     final target = calendarDate(date).add(Duration(minutes: minute));
     final value = tz.TZDateTime(
       date.location,

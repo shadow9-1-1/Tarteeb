@@ -101,6 +101,12 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                     ),
                   if (mode == TaskMode.campus)
                     OutlinedButton.icon(
+                      onPressed: () => context.go('/campus/study-slots'),
+                      icon: const Icon(Icons.event_available_outlined),
+                      label: const Text('Find study time'),
+                    ),
+                  if (mode == TaskMode.campus)
+                    OutlinedButton.icon(
                       onPressed: () => context.go('/campus/exams'),
                       icon: const Icon(Icons.event_note_outlined),
                       label: const Text('Upcoming exams'),

@@ -75,6 +75,11 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 onPressed: () => context.go('/campus/courses'),
                 child: const Text('Courses'),
               ),
+              if (!sample)
+                TextButton(
+                  onPressed: () => context.go('/campus/study-slots'),
+                  child: const Text('Find study time'),
+                ),
               IconButton(
                 tooltip: 'Refresh timetable',
                 onPressed: _refresh,

@@ -129,7 +129,7 @@ class CampusSchedule {
     }
   }
 
-  Iterable<CalendarEntry> _between(DateTime start, DateTime end) sync* {
+  Iterable<CalendarEntry> between(DateTime start, DateTime end) sync* {
     for (final entry in _fixed.values) {
       if (entry.at!.isBefore(end) && entry.until!.isAfter(start)) yield entry;
     }
@@ -142,7 +142,7 @@ class CampusSchedule {
     final location = tz.getLocation(zone);
     DateTime boundary(DateTime d) =>
         tz.TZDateTime(location, d.year, d.month, d.day);
-    final entries = _between(boundary(week.start), boundary(week.end)).toList()
+    final entries = between(boundary(week.start), boundary(week.end)).toList()
       ..sort((a, b) {
         final order = a.at!.compareTo(b.at!);
         return order != 0 ? order : a.identity.compareTo(b.identity);
@@ -161,7 +161,7 @@ class CampusSchedule {
 
   List<ScheduleConflict> forInterval(CalendarEntry draft) {
     final result = <ScheduleConflict>[];
-    for (final entry in _between(draft.at!, draft.until!)) {
+    for (final entry in between(draft.at!, draft.until!)) {
       if (entry.kind == draft.kind && entry.id == draft.id) continue;
       if (entry.identity == draft.identity) continue;
       result.add(ScheduleConflict(draft, entry));
