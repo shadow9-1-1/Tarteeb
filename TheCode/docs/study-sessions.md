@@ -29,6 +29,8 @@ receipt. A retry of the same run reuses its original ID.
   after summing. Pauses and planned minutes contribute no active time.
   See [focus record behavior](focus-session-records.md) for sub-second finishes
   and recovery after an interrupted save.
+  [Course progress](course-progress.md) combines saved runs across plans,
+  direct course focus and active assignment links.
 - Existing events and receipts require no backfill. Release compatible readers
   and the updated Firestore rules before enabling writes. Older strict readers
   can reject the added fields.

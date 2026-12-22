@@ -11,6 +11,7 @@ import 'package:tarteeb/app/home_screen.dart';
 import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
 import 'package:tarteeb/features/shared/planning/data/owner_document_store.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 void main() {
@@ -19,7 +20,7 @@ void main() {
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
   testWidgets(
-    'FR-C09 scheduled focus keeps its course, duration and actual time on reload',
+    'FR-C09 / FR-C11 scheduled and assignment focus update course progress across reload',
     (tester) async {
       final config = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -65,6 +66,30 @@ void main() {
         ),
       );
 
+      // A completed assignment and an open assignment share the same course.
+      // An earlier assignment run contributes even before a study plan exists.
+      for (final id in ['report', 'quiz']) {
+        await repos.tasks.create(
+          TaskDocument(
+            metadata: DocumentMetadata(id: id, ownerId: owner),
+            mode: TaskMode.campus,
+            title: id,
+            courseId: 'course-1',
+            status: id == 'report' ? TaskStatus.completed : TaskStatus.toDo,
+          ),
+        );
+      }
+      await repos.focus.create(
+        FocusDocument(
+          metadata: DocumentMetadata(id: 'review', ownerId: owner),
+          mode: TaskMode.campus,
+          taskId: 'report',
+          startedAt: now.subtract(const Duration(minutes: 2)),
+          endedAt: now,
+          durationSeconds: 55,
+        ),
+      );
+
       Future<void> waitFor(Finder finder) async {
         final limit = DateTime.now().add(const Duration(seconds: 45));
         while (finder.evaluate().isEmpty && DateTime.now().isBefore(limit)) {
@@ -102,6 +127,8 @@ void main() {
       }
 
       await openCourse();
+      await waitFor(find.text('1 of 2 completed · 50%'));
+      await waitFor(find.text('0 min 55 sec'));
       await tap(find.text('Schedule study session'));
       for (final field in {
         'date': '2027-01-12',
@@ -125,6 +152,7 @@ void main() {
 
       await openCourse();
       await waitFor(find.text(planned));
+      await waitFor(find.text('0 min 55 sec'));
       await tap(find.text('Open focus timer'));
       await waitFor(find.text('Study session · 35 min'));
       expect(find.text('35:00'), findsOneWidget);
@@ -140,8 +168,21 @@ void main() {
       await tap(find.text('Back to courses'));
       const result = '35 min planned · 1 min 5 sec focused';
       await waitFor(find.text(result));
+      await waitFor(find.text('2 min'));
+      await waitFor(find.text('2 saved focus sessions'));
+      final quiz = (await repos.tasks.fetch('quiz', TaskMode.campus))!;
+      await repos.tasks.update(
+        PlanningDocument.fromFields(quiz.metadata, quiz.kind, {
+          ...quiz.fields,
+          'status': 'completed',
+        }) as TaskDocument,
+      );
+      await tap(find.text('Refresh'));
+      await waitFor(find.text('2 of 2 completed · 100%'));
       await openCourse();
       await waitFor(find.text(result));
+      await waitFor(find.text('2 min'));
+      await waitFor(find.text('All assignments complete'));
     },
   );
 }

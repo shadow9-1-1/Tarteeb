@@ -31,7 +31,7 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
         }
         final course = await r.courses.fetch(id, TaskMode.campus);
         if (course == null) return null;
-        if (course.metadata.ownerId != owner) {
+        if (course.metadata.ownerId != owner || course.metadata.id != id) {
           throw const RepositoryFailure(FailureKind.forbidden);
         }
         final values = await Future.wait<Object?>([
@@ -39,6 +39,7 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
           r.tasks.list(TaskMode.campus),
           r.meetings.forCourse(id),
           r.calendar.list(TaskMode.campus),
+          r.focus.forCourse(id),
         ]);
         final profile = values[0] as UserDocument?;
         if (profile == null) {
@@ -47,20 +48,22 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
         if (profile.metadata.ownerId != owner) {
           throw const RepositoryFailure(FailureKind.forbidden);
         }
-        final calendar = values[3] as List<CalendarDocument>;
-        final hasPlans =
-            !course.archived &&
-            calendar.any(
-              (e) => e.isStudySession && e.sourceId == id && !e.archived,
-            );
+        final tasks = values[1] as List<TaskDocument>;
+        final assignmentRuns = await r.focus.forAssignments({
+          for (final task in tasks)
+            if (task.courseId == id &&
+                !task.archived &&
+                task.mode == TaskMode.campus)
+              task.metadata.id,
+        });
         return PlanningRecords(
           ownerId: owner,
           timeZone: profile.timeZone,
           courses: [course],
-          tasks: values[1] as List<TaskDocument>,
+          tasks: tasks,
           meetings: values[2] as List<MeetingDocument>,
-          calendar: calendar,
-          focus: hasPlans ? await r.focus.forCourse(id) : const [],
+          calendar: values[3] as List<CalendarDocument>,
+          focus: [...values[4] as List<FocusDocument>, ...assignmentRuns],
         );
       });
     }, retry: manualRepositoryRetry);

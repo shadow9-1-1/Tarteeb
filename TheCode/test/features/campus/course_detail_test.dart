@@ -127,7 +127,7 @@ void main() {
         courseDetailProvider('course-1').future,
       );
       expect(detail!.assignments.single.title, 'Prepare schema');
-      expect(store.reads, {TaskMode.campus: 3});
+      expect(store.reads, {TaskMode.campus: 5});
       expect(store.writes, 0);
     },
   );
@@ -142,7 +142,7 @@ void main() {
           .read(planningRevisionProvider(TaskMode.personal).notifier)
           .changed();
       await container.pump();
-      expect(store.reads[TaskMode.campus], 3);
+      expect(store.reads[TaskMode.campus], 5);
       store.records.add(
         TaskDocument(
           metadata: DocumentMetadata(id: 'added', ownerId: 'alice'),

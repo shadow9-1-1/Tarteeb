@@ -300,7 +300,9 @@ maps/lists are immutable. Pure encoders do not authorize writes and must not be
 used as a replacement for the owner-bound store. Transactions intentionally
 require connectivity: there is no queued offline mutation workflow in this phase.
 
-The current store's equality filters use Firestore index merging. Composite
+The store's equality filters use Firestore index merging. The assignment
+focus query for [course progress](../course-progress.md) has a collection
+index on `mode`, `archived` and `taskId` for batched assignment IDs. Composite
 indexes in `firestore.indexes.json` document planned sorted/range queries for
 due dates, event/focus times, courses, habits and meetings. Date-only and timed
 deadlines need separate queries before merging for calendar display. Calendar

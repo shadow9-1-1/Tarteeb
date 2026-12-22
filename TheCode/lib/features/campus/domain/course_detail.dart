@@ -4,6 +4,7 @@ import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import 'assignment_order.dart';
+import 'course_metrics.dart';
 import '../../shared/calendar/domain/calendar.dart';
 import '../../shared/reminders/domain/reminder.dart';
 
@@ -18,6 +19,7 @@ class StudySession {
 class CourseDetail {
   CourseDetail({
     required this.course,
+    required this.metrics,
     required this.now,
     required this.timeZone,
     required List<TaskDocument> assignments,
@@ -34,6 +36,7 @@ class CourseDetail {
        eventReminders = Map.unmodifiable(eventReminders);
 
   final CourseDocument course;
+  final CourseMetrics metrics;
   final DateTime now;
   final String timeZone;
   final List<TaskDocument> assignments;
@@ -106,16 +109,7 @@ abstract final class CourseDetailCalculator {
             final order = a.startsAt.compareTo(b.startsAt);
             return order != 0 ? order : a.metadata.id.compareTo(b.metadata.id);
           });
-    final seconds = <String, int>{};
-    for (final run in records.focus) {
-      final planId = run.studySessionId;
-      if (planId != null &&
-          !run.archived &&
-          run.mode == TaskMode.campus &&
-          run.courseId == id) {
-        seconds[planId] = (seconds[planId] ?? 0) + run.durationSeconds;
-      }
-    }
+    final metrics = CourseMetrics.calculate(records, id);
     final scoped = PlanningRecords(
       ownerId: records.ownerId,
       timeZone: zone,
@@ -153,6 +147,7 @@ abstract final class CourseDetailCalculator {
     }
     return CourseDetail(
       course: course,
+      metrics: metrics,
       now: now.toUtc(),
       timeZone: zone,
       assignments: assignments,
@@ -161,7 +156,7 @@ abstract final class CourseDetailCalculator {
       studySessions: [
         for (final plan in plans)
           if (plan.isStudySession)
-            StudySession(plan, seconds[plan.metadata.id] ?? 0),
+            StudySession(plan, metrics.secondsForPlan(plan.metadata.id)),
       ],
       events: events,
       eventReminders: reminderTargets,

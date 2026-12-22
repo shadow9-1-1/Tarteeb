@@ -35,6 +35,7 @@ abstract interface class MeetingRepository
 abstract interface class CourseFocusRepository
     implements ModeRepository<FocusDocument> {
   Future<List<FocusDocument>> forCourse(String courseId);
+  Future<List<FocusDocument>> forAssignments(Set<String> taskIds);
 }
 
 abstract interface class CalendarEventRepository

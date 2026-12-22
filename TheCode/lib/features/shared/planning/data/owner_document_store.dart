@@ -102,6 +102,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     DocumentCodec<T> codec,
     TaskMode mode, {
     String? courseId,
+    List<String>? focusTaskIds,
     bool examsOnly = false,
   }) async {
     _checkSession();
@@ -114,6 +115,9 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
         .where('archived', isEqualTo: false);
     if (courseId != null) {
       scoped = scoped.where('courseId', isEqualTo: courseId);
+    }
+    if (focusTaskIds != null) {
+      scoped = scoped.where('taskId', whereIn: focusTaskIds);
     }
     if (examsOnly) {
       scoped = scoped.where('eventType', isEqualTo: 'exam');

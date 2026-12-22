@@ -82,6 +82,29 @@ class FirestoreCourseFocusRepository
       await _store.list(_codec, TaskMode.campus, courseId: courseId),
     );
   });
+
+  @override
+  Future<List<FocusDocument>> forAssignments(Set<String> taskIds) => _read(
+    () async {
+      final ids = taskIds.toList(growable: false);
+      for (final id in ids) {
+        validateDocumentId(id);
+      }
+      // Keep each Firestore whereIn query bounded. Each batch is itself paged.
+      const batchSize = 10;
+      final runs = <FocusDocument>[];
+      for (var offset = 0; offset < ids.length; offset += batchSize) {
+        runs.addAll(
+          await _store.list(
+            _codec,
+            TaskMode.campus,
+            focusTaskIds: ids.skip(offset).take(batchSize).toList(),
+          ),
+        );
+      }
+      return List.unmodifiable(runs);
+    },
+  );
 }
 
 class FirestoreCalendarEventRepository

@@ -12,6 +12,7 @@ import 'package:tarteeb/features/shared/dashboard/application/dashboard_view_mod
 import 'package:tarteeb/features/shared/planning/application/planning_providers.dart';
 import 'package:tarteeb/features/shared/planning/data/firestore_planning_repository.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
+import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 import '../../support/course_details.dart';
 import '../../support/planning_store.dart';
@@ -156,6 +157,59 @@ void main() {
   );
 
   testWidgets(
+    'course progress follows saved focus across refresh and identical course codes',
+    (tester) async {
+      final store = fixtureStore();
+      final router = await mount(tester, store);
+      expect(find.text('Course progress'), findsOneWidget);
+      expect(find.text('No focus sessions recorded yet.'), findsOneWidget);
+      expect(find.text('1 of 5 completed · 20%'), findsOneWidget);
+      expect(find.text('4 remaining'), findsOneWidget);
+      store.records.add(
+        FocusDocument(
+          metadata: DocumentMetadata(id: 'study', ownerId: store.ownerId),
+          mode: TaskMode.campus,
+          taskId: 'completed',
+          startedAt: courseNow.subtract(const Duration(minutes: 45)),
+          endedAt: courseNow,
+          durationSeconds: 1805,
+        ),
+      );
+      await tap(tester, find.text('Refresh'));
+      expect(find.text('30 min 5 sec'), findsOneWidget);
+      expect(find.text('1 saved focus session'), findsOneWidget);
+      router.go('/campus/courses/course-b');
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 1 completed · 0%'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('30 min 5 sec'), findsNothing);
+      router.go('/campus/courses/course-a');
+      await tester.pumpAndSettle();
+      expect(find.text('30 min 5 sec'), findsOneWidget);
+      final assignment = store.records.whereType<TaskDocument>().singleWhere(
+        (task) => task.metadata.id == 'completed',
+      );
+      store.records
+        ..remove(assignment)
+        ..add(
+          PlanningDocument.fromFields(assignment.metadata, assignment.kind, {
+            ...assignment.fields,
+            'courseId': 'course-b',
+            'status': 'inProgress',
+          }),
+        );
+      await tap(tester, find.text('Refresh'));
+      expect(find.text('0 of 4 completed · 0%'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
+      router.go('/campus/courses/course-b');
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 2 completed · 0%'), findsOneWidget);
+      expect(find.text('30 min 5 sec'), findsOneWidget);
+      expect(store.writes, 0);
+    },
+  );
+
+  testWidgets(
     'assignment opens with stable ID and return reloads changed records',
     (tester) async {
       final store = fixtureStore();
@@ -179,6 +233,7 @@ void main() {
         );
       await tap(tester, find.text('Back to course'));
       expect(find.text('Updated assignment'), findsOneWidget);
+      expect(find.text('2 of 5 completed · 40%'), findsOneWidget);
       expect(find.text('unscheduled'), findsNothing);
       await tap(tester, find.text('Courses'));
       expect(find.text('Campus course list'), findsOneWidget);
@@ -191,14 +246,17 @@ void main() {
       final store = fixtureStore()..readGate = Completer<void>();
       await mount(tester, store, pending: true);
       expect(find.text('Loading course details'), findsOneWidget);
+      expect(find.text('Course progress'), findsNothing);
       expect(find.text('No linked assignments'), findsNothing);
       store.readError = const RepositoryFailure(FailureKind.network);
       store.readGate!.complete();
       await tester.pumpAndSettle();
       expect(find.textContaining('Cannot reach the service'), findsOneWidget);
+      expect(find.text('Course progress'), findsNothing);
       expect(find.text('Assignments'), findsNothing);
       store.readError = null;
       await tap(tester, find.text('Retry'));
+      expect(find.text('Course progress'), findsOneWidget);
       expect(find.text('CS101 · Computing'), findsOneWidget);
     },
   );
@@ -212,6 +270,8 @@ void main() {
     );
     final router = await mount(tester, store);
     expect(find.text('No linked assignments'), findsOneWidget);
+    expect(find.text('No assignments to measure yet.'), findsOneWidget);
+    expect(find.textContaining('0 of 0'), findsNothing);
     expect(find.text('No upcoming events'), findsOneWidget);
     final course = store.records.whereType<CourseDocument>().first;
     store.records
