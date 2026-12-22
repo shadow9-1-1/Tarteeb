@@ -4,7 +4,9 @@ Personal checks a new time block, a changed task schedule or a reopened timed
 task in the editor before saving. **Schedule conflict** lists both titles and
 the time they share in the profile time zone. **Adjust time** and Back leave
 the draft open without writing. **Keep both** saves the proposed change and
-leaves the other records untouched. The next save checks again.
+leaves the other records untouched. [FR-I01](overlap-warnings.md) checks
+again after confirmation, including when reopening a timed task. Multiple
+conflicts offer **Keep all**.
 
 The Personal dashboard shows today’s conflicts. The planner groups them by
 day and Calendar shows them for the selected day, week or month. **Show more

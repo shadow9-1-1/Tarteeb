@@ -17,7 +17,6 @@ import '../../shared/tasks/domain/task_mode.dart';
 import '../application/timetable_providers.dart';
 import '../domain/course_event_form.dart';
 import '../domain/meeting_form.dart';
-import '../domain/schedule_conflicts.dart';
 import '../domain/study_slots.dart';
 import 'schedule_warnings.dart';
 
@@ -140,38 +139,38 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
         final metadata = _submitted?.metadata ?? _repository.newMetadata();
         _submitted = draft.document(metadata, widget.course);
         final event = _submitted!;
-        if (widget.suggestion != null) {
-          final records = await loadCampusSchedule(
-            ref.read(planningRepositoriesProvider),
-          );
-          if (!_current()) return;
-          if (records.timeZone != widget.zone ||
-              !records.courses.any(
-                (c) => !c.archived && c.metadata.id == event.sourceId,
-              ) ||
-              !event.startsAt.isAfter(ref.read(appClockProvider)()) ||
-              CampusSchedule(records)
-                  .between(event.startsAt, event.endsAt)
-                  .isNotEmpty) {
-            ref.invalidate(timetableRecordsProvider);
-            _message = 'This slot is no longer available. Close the form and choose again.';
-            return;
-          }
-        } else {
-          final confirmed = await confirmCampusSchedule(
-            context,
-            ref,
-            (schedule) => schedule.forInterval(
-              CalendarEntry(
-                id: metadata.id,
-                kind: CalendarEntryKind.calendar,
-                title: event.title,
-                at: event.startsAt,
-                until: event.endsAt,
-              ),
+        final confirmed = await confirmCampusSchedule(
+          context,
+          ref,
+          (schedule) => schedule.forInterval(
+            CalendarEntry(
+              id: metadata.id,
+              kind: CalendarEntryKind.calendar,
+              title: event.title,
+              at: event.startsAt,
+              until: event.endsAt,
             ),
-          );
-          if (!confirmed || !_current()) return;
+          ),
+          eligible: (records) {
+            if (!_current()) return false;
+            if (widget.suggestion == null) return true;
+            if (records.timeZone != widget.zone ||
+                !records.courses.any(
+                  (c) => !c.archived && c.metadata.id == event.sourceId,
+                ) ||
+                !event.startsAt.isAfter(ref.read(appClockProvider)())) {
+              _message = 'This slot is no longer available. Close the form and choose again.';
+              return false;
+            }
+            return true;
+          },
+        );
+        if (!_current()) return;
+        if (!confirmed) {
+          if (widget.suggestion != null) {
+            ref.invalidate(timetableRecordsProvider);
+          }
+          return;
         }
         final mutation = calendarEvents.mutations(_mode);
         final result = await ref.read(mutation.notifier).create(_submitted!);

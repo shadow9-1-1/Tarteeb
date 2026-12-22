@@ -85,26 +85,54 @@ void main() {
     },
   );
 
-  testWidgets('a block added during review prevents a stale booking', (
+  for (final keep in [false, true]) {
+    testWidgets(
+      'FR-I01 occupied suggestion needs explicit confirmation (keep=$keep)',
+      (tester) async {
+        await mount(tester);
+        await tapVisible(tester, find.text('Review slot').first);
+        store.records.add(
+          CalendarDocument(
+            metadata: DocumentMetadata(id: 'late', ownerId: 'alice'),
+            mode: TaskMode.campus,
+            title: 'Conference',
+            startsAt: now,
+            endsAt: now.add(const Duration(days: 8)),
+            timeZone: 'UTC',
+          ),
+        );
+        await tapVisible(tester, find.text('Save study session'));
+        expect(find.text('Schedule conflict'), findsOneWidget);
+        expect(find.text('Conference'), findsOneWidget);
+        expect(store.writes, 0);
+        if (keep) {
+          await tapVisible(tester, find.text('Keep both'));
+          expect(store.writes, 1);
+          expect(
+            store.records.whereType<CalendarDocument>().where(
+              (e) => e.isStudySession,
+            ),
+            hasLength(1),
+          );
+        } else {
+          await tapVisible(tester, find.text('Adjust time'));
+          expect(store.writes, 0);
+          await tapVisible(tester, find.text('Cancel'));
+        }
+        expect(find.textContaining('No free slots'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets('a course archived during review cannot take a new booking', (
     tester,
   ) async {
     await mount(tester);
     await tapVisible(tester, find.text('Review slot').first);
-    store.records.add(
-      CalendarDocument(
-        metadata: DocumentMetadata(id: 'late', ownerId: 'alice'),
-        mode: TaskMode.campus,
-        title: 'Conference',
-        startsAt: now,
-        endsAt: now.add(const Duration(days: 8)),
-        timeZone: 'UTC',
-      ),
-    );
+    store.records.removeWhere((d) => d is CourseDocument);
     await tapVisible(tester, find.text('Save study session'));
     expect(find.textContaining('no longer available'), findsOneWidget);
     expect(store.writes, 0);
-    await tapVisible(tester, find.text('Cancel'));
-    expect(find.textContaining('No free slots'), findsOneWidget);
   });
 
   testWidgets('retry and choose an existing course when a link is stale', (

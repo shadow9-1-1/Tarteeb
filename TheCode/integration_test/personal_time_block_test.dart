@@ -8,6 +8,7 @@ import 'package:tarteeb/app/bootstrap.dart';
 import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
+import 'package:tarteeb/app/home_screen.dart';
 import 'package:tarteeb/features/shared/planning/data/document_codec.dart';
 import 'package:tarteeb/features/shared/planning/data/owner_document_store.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
@@ -16,7 +17,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-P04/FR-P05 Personal blocks and confirmed conflicts survive reload',
+    'FR-P04/FR-P05/FR-I01 Personal blocks and confirmed conflicts survive reload',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -28,6 +29,8 @@ void main() {
           'Time block tests require emulators; live projects are forbidden.',
         );
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
       final clients = (await initializeFirebase(config))!;
       final now = DateTime.utc(2026, 12, 4, 12);
       final suffix = DateTime.now().microsecondsSinceEpoch;
@@ -57,6 +60,8 @@ void main() {
           auth: clients.auth,
           firestore: clients.firestore,
         );
+        // Establish the emulator connection before the first timed transaction.
+        expect(await store.read(DocumentCodecs.users, store.ownerId), isNull);
         await store.create(
           DocumentCodecs.users,
           UserDocument(
@@ -71,20 +76,6 @@ void main() {
       }
 
       final store = await account('alice');
-      Future<void> mount() async {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(
-          createApp(appConfig, firebase: clients, dashboardClock: () => now),
-        );
-        await tester.pumpAndSettle();
-      }
-
-      Future<void> go(String path) async {
-        GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
-        await tester.pumpAndSettle();
-      }
-
       // Firestore transactions can outlast a frame with no scheduled animation.
       Future<void> waitFor(Finder finder) async {
         final limit = DateTime.now().add(const Duration(seconds: 30));
@@ -93,6 +84,21 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(finder, findsOneWidget);
+      }
+
+      Future<void> mount() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          createApp(appConfig, firebase: clients, dashboardClock: () => now),
+        );
+        await tester.pumpAndSettle();
+        await waitFor(find.byType(HomeScreen));
+      }
+
+      Future<void> go(String path) async {
+        GoRouter.of(tester.element(find.byType(HomeScreen))).go(path);
+        await tester.pumpAndSettle();
       }
 
       Future<void> tap(Finder finder) async {
@@ -179,9 +185,20 @@ void main() {
         endsAt: DateTime.utc(2026, 12, 4, 15, 30),
       );
       await store.create(DocumentCodecs.tasks, task);
+      await store.create(
+        DocumentCodecs.tasks,
+        TaskDocument(
+          metadata: store.newMetadata(),
+          mode: TaskMode.campus,
+          title: 'Campus rehearsal',
+          startsAt: task.startsAt,
+          endsAt: task.endsAt,
+        ),
+      );
       const overlap = '2026-12-04 16:30–17:00 · Africa/Cairo';
       await tap(find.text('Save time block'));
       await waitFor(find.text('Schedule conflict'));
+      expect(find.text('Campus rehearsal'), findsNothing);
       await waitFor(find.text(overlap));
       expect(
         find.descendant(
@@ -193,6 +210,27 @@ void main() {
       await tap(find.text('Adjust time'));
       expect((await events.get(server)).docs, hasLength(1));
       await tap(find.text('Save time block'));
+      await waitFor(find.text('Schedule conflict'));
+      // Another device edits the conflicting task while the warning is open.
+      final loaded = (await store.read(
+        DocumentCodecs.tasks,
+        task.metadata.id,
+      ))!;
+      await store.update(
+        DocumentCodecs.tasks,
+        TaskDocument(
+          metadata: loaded.metadata,
+          mode: TaskMode.personal,
+          title: 'Collect package',
+          dueDate: loaded.dueDate,
+          startsAt: loaded.startsAt,
+          endsAt: loaded.endsAt,
+        ),
+      );
+      await tap(find.text('Keep both'));
+      await waitFor(find.textContaining('Your schedule changed'));
+      await waitFor(find.text('Collect package'));
+      expect((await events.get(server)).docs, hasLength(1));
       await tap(find.text('Keep both'));
       await waitFor(find.text('1 schedule conflict'));
       expect((await events.get(server)).docs, hasLength(2));
@@ -205,9 +243,15 @@ void main() {
       );
       expect((original['endsAt'] as Timestamp).toDate().toUtc(), task.endsAt);
       expect(original['dueDate'], task.dueDate);
+      expect(original['title'], 'Collect package');
 
       await mount();
       await go('/personal');
+      await tester.scrollUntilVisible(
+        find.text('1 schedule conflict'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
       await waitFor(find.text('1 schedule conflict'));
       await waitFor(find.text(overlap));
       await go('/personal/calendar');

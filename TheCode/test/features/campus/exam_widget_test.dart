@@ -76,7 +76,8 @@ void main() {
       store.readError = const RepositoryFailure(FailureKind.network);
       await tap(tester, 'Save exam');
       expect(store.writes, 0);
-      expect(find.textContaining('Your changes are not saved'), findsOneWidget);
+      expect(find.text('Could not check your schedule'), findsOneWidget);
+      await tap(tester, 'Keep editing');
       expect(find.text('Hall B'), findsOneWidget);
       store.readError = null;
       await tap(tester, 'Save exam');

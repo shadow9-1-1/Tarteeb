@@ -23,19 +23,8 @@ import 'task_page.dart';
 import 'task_due_date_field.dart';
 import 'task_checklist_editor.dart';
 import 'task_attribute_fields.dart';
-
-typedef TaskScheduleCheck = Future<bool> Function(
-  BuildContext context,
-  WidgetRef ref,
-  String? taskId,
-  String title,
-  DateTime start,
-  DateTime end,
-);
-final taskScheduleCheckProvider = Provider<TaskScheduleCheck?>((ref) => null);
-final personalTaskScheduleCheckProvider = Provider<TaskScheduleCheck?>(
-  (ref) => null,
-);
+import 'task_schedule_check.dart';
+export 'task_schedule_check.dart';
 
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
@@ -298,11 +287,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       );
       final start = validation.interval.start;
       final end = validation.interval.end;
-      final check = ref.read(
-        widget.mode == TaskMode.personal
-            ? personalTaskScheduleCheckProvider
-            : taskScheduleCheckProvider,
-      );
+      final check = scheduleCheckFor(ref, widget.mode);
       if (check != null &&
           _status != TaskStatus.completed &&
           start != null &&

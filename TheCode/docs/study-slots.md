@@ -29,7 +29,9 @@ regardless of which course you select.
 - **Review slot** opens an editable [study session](study-sessions.md).
   Only **Save study session** writes a record. The app rechecks the current
   course ID, zone, time and availability before writing. If another activity
-  now occupies that time, close the form and choose again. The check and write
+  now occupies that time, [review the conflict](overlap-warnings.md) and
+  adjust the time or explicitly keep the overlap. An inactive course, a
+  changed zone or a start in the past requires a new slot. The check and write
   are separate, so simultaneous bookings on two devices could still overlap.
   Existing events stay unchanged. No additional collection or index is needed.
 

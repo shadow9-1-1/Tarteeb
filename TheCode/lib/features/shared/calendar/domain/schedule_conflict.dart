@@ -38,10 +38,21 @@ class ScheduleConflict {
     CalendarEntry draft,
     Iterable<CalendarEntry> source,
   ) {
+    final start = draft.at, end = draft.until;
+    if (start == null || end == null || !end.isAfter(start)) {
+      throw const FormatException(
+        'A proposed event needs a positive interval.',
+      );
+    }
     final result = <ScheduleConflict>[];
     for (final entry in source) {
-      if (!entry.at!.isBefore(draft.until!) ||
-          !entry.until!.isAfter(draft.at!)) {
+      final at = entry.at, until = entry.until;
+      // All-day labels and one-off reminders do not reserve an interval.
+      if (at == null ||
+          until == null ||
+          !until.isAfter(at) ||
+          !at.isBefore(end) ||
+          !until.isAfter(start)) {
         continue;
       }
       if (entry.kind == draft.kind && entry.id == draft.id) continue;

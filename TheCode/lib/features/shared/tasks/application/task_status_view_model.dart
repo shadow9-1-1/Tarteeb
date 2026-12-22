@@ -29,7 +29,11 @@ class TaskStatusViewModel extends Notifier<AsyncValue<Task?>> {
     }
   }
 
-  Future<Task?> setStatus(Task task, TaskStatus status) async {
+  Future<Task?> setStatus(
+    Task task,
+    TaskStatus status, {
+    Future<bool> Function()? confirmReopen,
+  }) async {
     if (state.isLoading) return null;
     if ((task.mode, task.id) != key) {
       throw ArgumentError('Task identity mismatch.');
@@ -39,6 +43,16 @@ class TaskStatusViewModel extends Notifier<AsyncValue<Task?>> {
     state = const AsyncLoading();
     try {
       final actions = ref.read(taskActionsProvider);
+      if (confirmReopen != null &&
+          task.isCompleted &&
+          status != TaskStatus.completed) {
+        final confirmed = await confirmReopen();
+        if (!ref.mounted || generation != _generation) return null;
+        if (!confirmed) {
+          state = const AsyncData(null);
+          return null;
+        }
+      }
       final updated = await actions.setStatus(task, status);
       if (!ref.mounted || generation != _generation) return null;
       state = AsyncData(updated);

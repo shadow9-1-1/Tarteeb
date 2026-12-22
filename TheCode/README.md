@@ -183,6 +183,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Personal Experience epic: requirement links, milestone risks, integration paths and demo readiness](docs/personal-experience.md)
 - [Personal calendar time blocks and manual verification](docs/personal-time-blocks.md)
 - [Personal schedule conflicts and manual verification](docs/personal-conflicts.md)
+- [Same-mode overlap warnings and verification (FR-I01)](docs/overlap-warnings.md)
 - [Personal goals, milestone progress and manual verification](docs/personal-goals.md)
 - [Personal projects, task membership and manual verification](docs/personal-projects.md)
 - [Reusable Personal routines and manual verification](docs/personal-routines.md)

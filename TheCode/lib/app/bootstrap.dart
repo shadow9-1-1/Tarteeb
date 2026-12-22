@@ -205,8 +205,9 @@ Widget createApp(
     if (firebase != null)
       persistentTasksEnabledProvider.overrideWithValue(true),
     personalTaskScheduleCheckProvider.overrideWithValue(confirmPersonalTask),
-    if (firebase != null)
-      taskScheduleCheckProvider.overrideWithValue(confirmCampusTask),
+    taskScheduleCheckProvider.overrideWithValue(
+      firebase == null ? confirmDemoCampusTask : confirmCampusTask,
+    ),
     if (firebase != null) liveDashboardEnabledProvider.overrideWithValue(true),
     if (firebase != null)
       dashboardRepositoryProvider.overrideWith(composeDashboardRepository),

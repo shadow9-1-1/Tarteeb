@@ -8,6 +8,7 @@ import '../../../../core/widgets/repository_error.dart';
 import '../application/task_status_view_model.dart';
 import '../application/task_feedback_view_model.dart';
 import '../domain/task.dart';
+import 'task_schedule_check.dart';
 
 Future<void> changeTaskStatus(
   BuildContext context,
@@ -16,9 +17,17 @@ Future<void> changeTaskStatus(
   TaskStatus status,
 ) async {
   ref.read(taskFeedbackProvider(task.mode).notifier).clear();
+  final check = scheduleCheckFor(ref, task.mode);
+  final start = task.startsAt, end = task.endsAt;
   final saved = await ref
       .read(taskStatusViewModelProvider((task.mode, task.id)).notifier)
-      .setStatus(task, status);
+      .setStatus(
+        task,
+        status,
+        confirmReopen: check == null || start == null || end == null
+            ? null
+            : () => check(context, ref, task.id, task.title, start, end),
+      );
   if (saved == null || !context.mounted) return;
   ref
       .read(taskFeedbackProvider(task.mode).notifier)

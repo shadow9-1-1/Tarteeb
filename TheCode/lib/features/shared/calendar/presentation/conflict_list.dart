@@ -1,14 +1,58 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/repository_error.dart';
 import '../../tasks/domain/task_deadline.dart';
+import '../application/schedule_review.dart';
 import '../domain/calendar.dart';
 import '../domain/schedule_conflict.dart';
+
+Future<bool> reviewSchedule(
+  BuildContext context, {
+  required bool Function() isCurrent,
+  required Future<ScheduleReview?> Function() read,
+}) => ScheduleReview.confirm(
+  isCurrent: () => context.mounted && isCurrent(),
+  read: read,
+  ask: (review, changed) => showConflictWarning(
+    context,
+    review.conflicts,
+    review.zone,
+    changed: changed,
+  ),
+  retry: (error) async {
+    final retry = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Could not check your schedule'),
+        content: Text(
+          repositoryReadMessage(
+            error,
+            'Your draft is still here. Please retry.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Retry check'),
+          ),
+        ],
+      ),
+    );
+    return retry == true;
+  },
+);
 
 Future<bool> showConflictWarning(
   BuildContext context,
   List<ScheduleConflict> conflicts,
-  String zone,
-) async {
+  String zone, {
+  bool changed = false,
+}) async {
   final keep = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -18,10 +62,12 @@ Future<bool> showConflictWarning(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'These times overlap. Adjust the schedule or keep both activities.',
+          if (changed)
+            const Text('Your schedule changed. Review the updated conflicts.'),
+          Text(
+            '“${conflicts.first.first.title}” overlaps ${conflicts.length == 1 ? 'this event' : '${conflicts.length} events'}.',
           ),
-          ConflictList(conflicts: conflicts, zone: zone),
+          ConflictList(conflicts: conflicts, zone: zone, proposed: true),
         ],
       ),
       actions: [
@@ -31,7 +77,7 @@ Future<bool> showConflictWarning(
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Keep both'),
+          child: Text(conflicts.length == 1 ? 'Keep both' : 'Keep all'),
         ),
       ],
     ),
@@ -40,8 +86,14 @@ Future<bool> showConflictWarning(
 }
 
 class ConflictList extends StatefulWidget {
-  const ConflictList({required this.conflicts, required this.zone, super.key});
+  const ConflictList({
+    required this.conflicts,
+    required this.zone,
+    this.proposed = false,
+    super.key,
+  });
   final List<ScheduleConflict> conflicts;
+  final bool proposed;
   final String zone;
   @override
   State<ConflictList> createState() => _ConflictListState();
@@ -88,8 +140,11 @@ class _ConflictListState extends State<ConflictList> {
                   '${_span(conflict)} · ${widget.zone}',
                   style: theme.textTheme.titleSmall,
                 ),
-                Text(conflict.first.title),
-                Text(conflict.second.title),
+                if (!widget.proposed) Text(conflict.first.title),
+                Text(
+                  conflict.second.title,
+                  style: widget.proposed ? theme.textTheme.titleMedium : null,
+                ),
               ],
             ),
           ),

@@ -23,7 +23,7 @@ void main() {
       LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
   testWidgets(
-    'FR-C04 / FR-C12 weekly classes and kept conflicts survive navigation and reload',
+    'FR-C04 / FR-C12 / FR-I01 weekly classes and kept conflicts survive navigation and reload',
     (tester) async {
       final config = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -33,6 +33,8 @@ void main() {
       if (firebase.mode != FirebaseMode.emulator) {
         throw StateError('Timetable tests require local Firebase emulators.');
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
       final clients = (await initializeFirebase(firebase))!;
       final account = await clients.auth.createUserWithEmailAndPassword(
         email:
@@ -131,6 +133,13 @@ void main() {
       const interval = '2026-12-07 09:30–10:00 · Africa/Cairo';
       await tap(find.text('Save study session'));
       await waitFor(find.text(interval));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('CS402 · State management · Fall'),
+        ),
+        findsOneWidget,
+      );
       await tap(find.text('Adjust time'));
       expect(await repos.calendar.list(TaskMode.campus), isEmpty);
       await tap(find.text('Save study session'));
@@ -146,6 +155,12 @@ void main() {
       await waitFor(find.text(interval));
       await tap(find.text('Personal'));
       await waitFor(find.byType(PersonalDayScreen));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('2026-12-02 · Africa/Cairo'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
       await waitFor(find.text('2026-12-02 · Africa/Cairo'));
       await tester.pumpAndSettle();
       expect(find.byType(TimetableScreen), findsNothing);

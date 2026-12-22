@@ -16,7 +16,9 @@ or scheduling a timed Campus task checks the signed-in user's latest schedule.
 **Adjust time** returns to the draft without writing. **Keep both** saves the
 proposed record and preserves existing activities. A recurring proposal shows
 the first overlap with each conflicting source across its inclusive term.
-Checking skips the old version of an edited record and does not run when
+The [shared overlap review](overlap-warnings.md) also covers a reopened task
+and a study slot that became occupied during review. It checks the latest
+conflicts again after consent. Checking skips the old version of an edited record and does not run when
 archiving a meeting. A failed read keeps the draft for retry.
 
 The check is advisory. Another device can change the schedule between the check
