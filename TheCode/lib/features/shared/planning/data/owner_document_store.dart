@@ -216,7 +216,8 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
                   codec.kind == DocumentKind.course ||
                   codec.kind == DocumentKind.meeting ||
                   codec.kind == DocumentKind.habit ||
-                  codec.kind == DocumentKind.goal) &&
+                  codec.kind == DocumentKind.goal ||
+                  codec.kind == DocumentKind.project) &&
               existing.metadata.updatedAt != document.metadata.updatedAt) {
             return StoreRejection(
               'Document changed since it was loaded.',
@@ -234,6 +235,9 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
           final target = await transaction.get(_reference(link.kind, link.id));
           final data = target.data();
           if (data == null ||
+              (link.kind == DocumentKind.project &&
+                  data['archived'] != false &&
+                  current.data()?['projectId'] != link.id) ||
               data['ownerId'] != ownerId ||
               data['mode'] != document.mode?.name) {
             return StoreRejection(

@@ -97,6 +97,7 @@ List<PlanningDocument> sampleDocuments(String uid, {bool resolved = true}) {
       sourceType: CalendarSource.habit,
       sourceId: 'habit-1',
     ),
+    ProjectDocument(metadata: meta('project-1'), title: 'Home improvements'),
     GoalDocument(
       metadata: meta('goal-1'),
       title: 'Read a novel',

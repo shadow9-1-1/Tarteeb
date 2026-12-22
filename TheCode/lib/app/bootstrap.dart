@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/goal_providers.dart';
+import '../features/personal/application/project_providers.dart';
 import '../features/personal/data/in_memory_personal_repository.dart';
 import '../features/personal/application/habit_providers.dart';
 import '../features/personal/application/time_block_providers.dart';
@@ -110,6 +111,11 @@ Widget createApp(
     holidayServiceProvider.overrideWith(
       (ref) => NagerHolidayService(clock: ref.watch(appClockProvider)),
     ),
+    if (firebase == null)
+      projectRepositoryProvider.overrideWith((ref) {
+        ref.watch(taskRepositoryProvider);
+        return InMemoryProjectRepository('demo');
+      }),
     if (firebase == null)
       goalRepositoryProvider.overrideWith((ref) {
         ref.watch(taskRepositoryProvider);

@@ -5,6 +5,13 @@ import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 /// Read-path test doubles deliberately fail if a test unexpectedly mutates data.
 abstract class ReadOnlyTaskRepository implements TaskRepository {
   @override
+  Future<Task> setPersonalProject({
+    required String id,
+    required String? expectedProjectId,
+    required String? projectId,
+  }) async => throw UnsupportedError('This test double only supports reads.');
+
+  @override
   Future<Task> setPersonalSchedule({
     required String id,
     required DateTime? start,

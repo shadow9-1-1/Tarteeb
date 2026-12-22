@@ -15,6 +15,27 @@ class InMemoryTaskRepository implements TaskRepository {
   int _nextId = 1;
 
   @override
+  Future<Task> setPersonalProject({
+    required String id,
+    required String? expectedProjectId,
+    required String? projectId,
+  }) async {
+    final index = _tasks.indexWhere(
+      (t) => t.id == id && t.mode == TaskMode.personal,
+    );
+    if (index < 0) throw const RepositoryFailure(FailureKind.notFound);
+    final current = _tasks[index];
+    if (current.projectId == projectId) return current;
+    if (current.projectId != expectedProjectId) {
+      throw const RepositoryFailure(FailureKind.conflict);
+    }
+    return _tasks[index] = current.copyWith(
+      projectId: projectId,
+      clearProject: projectId == null,
+    );
+  }
+
+  @override
   Future<Task> setPersonalSchedule({
     required String id,
     required DateTime? start,
@@ -99,6 +120,8 @@ class InMemoryTaskRepository implements TaskRepository {
       throw const RepositoryFailure(FailureKind.conflict);
     }
     final saved = task.copyWith(
+      projectId: current.projectId,
+      clearProject: current.projectId == null,
       completedAt: task.status == TaskStatus.completed
           ? current.isCompleted
                 ? current.completedAt

@@ -5,6 +5,14 @@ import 'task_mode.dart';
 /// Resolve a mutation only after its adapter accepts it. The demo adapter is
 /// session-only; the Firebase adapter awaits server acknowledgment.
 abstract interface class TaskRepository {
+  /// Patch only the project link. Reject a stale move, but allow a retry of
+  /// the same destination. Null removes membership without deleting the task.
+  Future<Task> setPersonalProject({
+    required String id,
+    required String? expectedProjectId,
+    required String? projectId,
+  });
+
   /// Personal-only schedule patch. Null endpoints remove the block; deadlines,
   /// checklist and other task fields must retain their latest saved values.
   Future<Task> setPersonalSchedule({

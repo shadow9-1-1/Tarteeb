@@ -25,6 +25,7 @@ import '../../features/campus/presentation/study_focus_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
+import '../../features/personal/presentation/personal_projects_screen.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -571,6 +572,14 @@ GoRouter createAppRouter({
                   ),
                 ),
                 GoRoute(
+                  path: 'projects',
+                  builder: (_, _) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-projects',
+                    child: const PersonalProjectsScreen(),
+                  ),
+                ),
+                GoRoute(
                   path: 'goals',
                   builder: (_, _) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
@@ -674,6 +683,10 @@ List<RouteBase> _taskRoutes(String workspaceLabel, TaskMode mode) => [
       child: TaskDetailScreen(
         key: ValueKey((mode, state.pathParameters['taskId'])),
         mode: mode,
+        projectControl: mode == TaskMode.personal
+            ? (task, enabled) =>
+                  TaskProjectControl(task: task, enabled: enabled)
+            : null,
         taskId: state.pathParameters['taskId']!,
       ),
     ),

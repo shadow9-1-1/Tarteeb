@@ -119,6 +119,13 @@ class FirebaseTaskRepository implements TaskRepository {
   }) => _mutate(id, mode, itemId: itemId, itemCompleted: completed);
 
   @override
+  Future<Task> setPersonalProject({
+    required String id,
+    required String? expectedProjectId,
+    required String? projectId,
+  }) => _mutate(id, TaskMode.personal, project: (expectedProjectId, projectId));
+
+  @override
   Future<Task> setPersonalSchedule({
     required String id,
     required DateTime? start,
@@ -147,6 +154,7 @@ class FirebaseTaskRepository implements TaskRepository {
     String? itemId,
     bool? itemCompleted,
     (DateTime?, DateTime?)? schedule,
+    (String?, String?)? project,
   }) => _run(() async {
     validateDocumentId(id);
     final reference = firestore.doc('users/${store.ownerId}/tasks/$id');
@@ -167,6 +175,34 @@ class FirebaseTaskRepository implements TaskRepository {
           final current = DocumentCodecs.tasks.fromSnapshot(snapshot, null);
           if (current.mode != mode || current.archived) {
             return const RepositoryFailure(FailureKind.notFound);
+          }
+          if (project != null) {
+            final (expected, destination) = project;
+            if (current.projectId == destination) return current.toDomain();
+            if (current.projectId != expected) {
+              return const RepositoryFailure(FailureKind.conflict);
+            }
+            if (destination != null) {
+              validateDocumentId(destination);
+              final target = await transaction.get(
+                firestore.doc('users/${store.ownerId}/projects/$destination'),
+              );
+              if (!_current) {
+                return const RepositoryFailure(FailureKind.unauthenticated);
+              }
+              if (!target.exists ||
+                  DocumentCodecs.projects.fromSnapshot(target, null).archived) {
+                return const RepositoryFailure(FailureKind.notFound);
+              }
+            }
+            transaction.update(reference, {
+              'projectId': destination ?? FieldValue.delete(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+            return current.toDomain().copyWith(
+              projectId: destination,
+              clearProject: destination == null,
+            );
           }
           if (schedule != null) {
             final (start, end) = schedule;

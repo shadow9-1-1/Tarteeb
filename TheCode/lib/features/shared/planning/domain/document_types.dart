@@ -54,6 +54,7 @@ final class TaskDocument extends PlanningDocument {
     String? category,
     List<String> tags = const [],
     String? courseId,
+    String? projectId,
     TaskChecklist checklist = const TaskChecklist.empty(),
   }) : super(metadata, DocumentKind.task, {
          'mode': mode.name,
@@ -71,6 +72,7 @@ final class TaskDocument extends PlanningDocument {
          'category': category,
          'tags': tags,
          'courseId': courseId,
+         'projectId': ?projectId,
          if (checklist.items.isNotEmpty)
            (mode == TaskMode.campus ? 'subtasks' : 'checklist'): checklist
                .toFields(),
@@ -93,6 +95,7 @@ final class TaskDocument extends PlanningDocument {
   String? get category => _fields['category'] as String?;
   List<String> get tags => _fields['tags'] as List<String>;
   String? get courseId => _fields['courseId'] as String?;
+  String? get projectId => _fields['projectId'] as String?;
   String get stepField => mode == TaskMode.campus ? 'subtasks' : 'checklist';
   TaskChecklist get checklist => _fields.containsKey(stepField)
       ? TaskChecklist.fromFields(_fields[stepField])
@@ -101,6 +104,7 @@ final class TaskDocument extends PlanningDocument {
   Task toDomain() => Task(
     id: metadata.id,
     courseId: courseId,
+    projectId: projectId,
     title: title,
     mode: mode!,
     notes: notes,
@@ -287,6 +291,25 @@ final class GoalDocument extends PlanningDocument {
   late final TaskChecklist milestones = TaskChecklist.fromFields(
     _fields['milestones'],
   );
+}
+
+/// Membership lives on Personal tasks so a project never duplicates task data.
+final class ProjectDocument extends PlanningDocument {
+  ProjectDocument({
+    required DocumentMetadata metadata,
+    required String title,
+    bool archived = false,
+  }) : super(metadata, DocumentKind.project, {
+         'mode': 'personal',
+         'archived': archived,
+         'title': title.trim(),
+       });
+  ProjectDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.project, fields);
+
+  String get title => _fields['title'] as String;
 }
 
 final class FocusDocument extends PlanningDocument {

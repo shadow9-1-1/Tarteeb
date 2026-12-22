@@ -59,6 +59,11 @@ abstract class InMemoryPersonalRepository<T extends PlanningDocument>
   }
 }
 
+class InMemoryProjectRepository
+    extends InMemoryPersonalRepository<ProjectDocument> {
+  InMemoryProjectRepository(String ownerId) : super(ownerId, 'project');
+}
+
 class InMemoryGoalRepository extends InMemoryPersonalRepository<GoalDocument> {
   InMemoryGoalRepository(String ownerId) : super(ownerId, 'goal');
 }

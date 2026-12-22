@@ -24,9 +24,15 @@ import '../../reminders/domain/reminder.dart';
 import '../../reminders/presentation/reminder_control.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
-  const TaskDetailScreen({required this.mode, required this.taskId, super.key});
+  const TaskDetailScreen({
+    required this.mode,
+    required this.taskId,
+    this.projectControl,
+    super.key,
+  });
   final TaskMode mode;
   final String taskId;
+  final Widget Function(Task task, bool enabled)? projectControl;
 
   @override
   ConsumerState<TaskDetailScreen> createState() => _TaskDetailScreenState();
@@ -187,6 +193,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       const SizedBox(height: AppSpacing.lg),
       Text(taskDueLabel(task)),
       TaskOverdueIndicator(task: task),
+      if (task.mode == TaskMode.personal)
+        ?widget.projectControl?.call(task, !_busy),
       if (ReminderTargets.task(task) case final target?)
         ReminderControl(
           key: ValueKey('reminder-${task.mode.name}-${task.id}'),

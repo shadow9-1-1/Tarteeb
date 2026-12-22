@@ -1,6 +1,8 @@
 import '../application/habit_completion_providers.dart';
 import 'habit_progress_control.dart';
 import 'personal_goals_screen.dart';
+import 'personal_projects_screen.dart';
+import '../application/project_providers.dart';
 import '../application/goal_providers.dart';
 import 'personal_conflicts.dart';
 
@@ -46,6 +48,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
     refreshDashboard(ref, TaskMode.personal);
     ref.invalidate(habitCompletionsProvider);
     ref.invalidate(personalGoalsProvider);
+    ref.invalidate(personalProjectsProvider);
   }
 
   @override
@@ -93,6 +96,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                   label: const Text('Habits'),
                 ),
                 const GoalsButton(),
+                const ProjectsButton(),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/calendar'),
                   icon: const Icon(Icons.calendar_today_outlined),
@@ -114,6 +118,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
         ),
       ),
       sectionBox(const GoalPreview()),
+      sectionBox(const ProjectPreview()),
       RepositoryStateView(
         sliver: true,
         state: ref.watch(personalDayProvider),

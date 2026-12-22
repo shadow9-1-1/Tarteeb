@@ -12,7 +12,7 @@ service cloud.firestore {
         && authenticated is int && authenticated <= now && now - authenticated <= 300;
     }
     function userCollection(collection) {
-      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'focusSessions', 'calendarEvents'];
+      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
       // String methods fail closed for nonstrings; combine length/character checks
@@ -793,12 +793,19 @@ service cloud.firestore {
         && (n <= 6 || checklistItem(entries[6]))
         && (n <= 7 || checklistItem(entries[7]));
     }
+    function projectLink(d, uid) {
+      let project = getAfter(/databases/$(database)/documents/users/$(uid)/projects/$(d.projectId)).data;
+      return d.mode == 'personal' && id(d.projectId)
+        && project.ownerId == uid && project.mode == 'personal'
+        && (project.archived == false || (resource != null && resource.data.get('projectId', null) == d.projectId));
+    }
     function task(d, uid) {
       // Required fields are accessed by common/entity and the checks below;
       // a missing required field fails closed. Legacy completion dates may be absent.
       return d.keys().hasOnly(['schemaVersion', 'ownerId', 'createdAt', 'updatedAt',
           'mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
-          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist', 'subtasks', 'completedAt'])
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'projectId', 'checklist', 'subtasks', 'completedAt'])
+        && (!('projectId' in d) || projectLink(d, uid))
         && (!('checklist' in d) || (d.mode == 'personal' && checklist(d.checklist)))
         && (!('subtasks' in d) || (d.courseId != null && checklist(d.subtasks)))
         && text(d.title, 160) && notes(d.notes, 10000)
@@ -853,6 +860,10 @@ service cloud.firestore {
         && d.endMinute > d.startMinute && zone(d.timeZone) && localDate(d.validFrom) && localDate(d.validUntil)
         && d.validUntil >= d.validFrom && notes(d.room, 80) && linked(uid, 'courses', d.courseId, d.mode)
         && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.courseId)).data.archived == false;
+    }
+    function project(d) {
+      return keys(d, ['mode', 'archived', 'title'])
+        && d.mode == 'personal' && text(d.title, 160);
     }
     function goal(d) {
       return keys(d, ['mode', 'archived', 'title', 'description', 'targetDate', 'milestones'])
@@ -933,6 +944,7 @@ service cloud.firestore {
         : collection == 'courseResources' ? courseResource(d, uid)
         : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
         : collection == 'goals' ? goal(d)
+        : collection == 'projects' ? project(d)
         : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }
     // A single immutable request outside the tree being purged. The trusted

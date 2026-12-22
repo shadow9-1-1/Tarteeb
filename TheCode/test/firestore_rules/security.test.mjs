@@ -13,7 +13,7 @@ const projectId = 'demo-tarteeb-rules';
 const root = new URL('../../', import.meta.url);
 const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
 const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
-const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'focusSessions', 'calendarEvents'];
+const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'focusSessions', 'calendarEvents'];
 let environment;
 
 function exampleFor(kind) {
@@ -459,6 +459,43 @@ test('default mode selection is owner-scoped, single-valued and cannot become in
   assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().defaultMode, dataFor('users', 'bob').defaultMode);
   await assertFails(updateDoc(own, { defaultModeSelected: false, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(own, { defaultModeSelected: deleteField(), updatedAt: serverTimestamp() }));
+});
+
+test('FR-P10 projects and task membership require an active Personal project owned by the caller', async () => {
+  const alice = db('alice');
+  const project = doc(alice, 'users/alice/projects/second');
+  const draft = dataFor('projects', 'alice', {create: true});
+  for (const patch of [{mode: 'campus'}, {title: '  '}, {title: 'x'.repeat(161)}, {tasks: ['t']}]) {
+    await assertFails(setDoc(project, {...draft, ...patch}));
+  }
+  await assertSucceeds(setDoc(project, draft));
+  await assertSucceeds(setDoc(doc(db('bob'), 'users/bob/projects/foreign'),
+    dataFor('projects', 'bob', {create: true})));
+  const task = doc(alice, 'users/alice/tasks/personal-task');
+  const assign = projectId => updateDoc(task, {projectId, updatedAt: serverTimestamp()});
+  for (const invalid of [null, '', 'missing', 'foreign', 'bad/id']) await assertFails(assign(invalid));
+  await assertFails(updateDoc(doc(alice, 'users/alice/tasks/task-1'),
+    {projectId: 'second', updatedAt: serverTimestamp()}));
+  await assertSucceeds(assign('project-1'));
+  await assertSucceeds(assign('second'));
+  await assertSucceeds(updateDoc(project, {archived: true, updatedAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(task, {title: 'Still editable', updatedAt: serverTimestamp()}));
+  await assertSucceeds(assign(deleteField()));
+  await assertFails(assign('second'));
+  assert.equal((await getDoc(task)).data().projectId, undefined);
+});
+
+test('FR-P10 project links coexist with full checklists, tags and completion stamps', async () => {
+  const task = doc(db('alice'), 'users/alice/tasks/full-project');
+  const items = Object.fromEntries(Array.from({length: 8}, (_, i) => ['m' + i, {title: 'Step', completed: true}]));
+  await assertSucceeds(setDoc(task, {
+    ...dataFor('tasks', 'alice', {create: true}), mode: 'personal', courseId: null, projectId: 'project-1',
+    dueAt: null, dueDate: '2000-02-29', tags: Array.from({length: 10}, (_, i) => 'tag' + i),
+    checklist: checklistFor(items), category: 'Home',
+    startsAt: Timestamp.fromMillis(1000), endsAt: Timestamp.fromMillis(2000),
+  }));
+  await assertSucceeds(updateDoc(task, {status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(task, {title: 'Renamed', updatedAt: serverTimestamp()}));
 });
 
 test('FR-P08 goals require Personal dates and well-formed, owned milestones', async () => {

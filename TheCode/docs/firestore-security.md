@@ -23,7 +23,7 @@ retires the lock. All other paths default to deny.
 | Collection-group queries, unknown/root/nested collections | Denied | Denied |
 
 The supported child collections are `tasks`, `courses`, `courseResources`, `meetings`, `habits`, `goals`,
-`focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
+`projects`, `focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
 and same-owner/same-mode relative links remain enforced; see the
 [schema contract](schema/firestore-schema.md). Campus and Personal belong to the
 same authenticated owner, so mode filtering controls app presentation rather
@@ -66,9 +66,9 @@ valid owner operations must succeed. Use the final test summary and exit code.
 
 ## Verified coverage
 
-The FR-P08 emulator run passed **81 tests**. It includes Personal-only goal
-writes, valid calendar dates, milestone ownership and explicit completion
-states. The emulator stopped after the successful run.
+The FR-P10 emulator run passed **88 tests**. Coverage includes Personal-only
+projects, valid task links, archived and cross-owner destinations, and
+assignment of tasks with full checklists, tags and completion timestamps.
 
 - All supported entity types allow owner reads, creates and updates. Owners can
   query and archive child records. Client hard deletion is denied.

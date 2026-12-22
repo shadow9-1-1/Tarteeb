@@ -1,6 +1,6 @@
 # Firestore schema v1
 
-This schema defines private user, task, course, course resource, meeting, habit, goal, focus-session and
+This schema defines private user, task, course, course resource, meeting, habit, goal, project, focus-session and
 calendar-event documents. Models and codecs live in
 `lib/features/shared/planning/data/`. They form a shared persistence contract;
 the existing Campus/Personal dashboard fixtures remain presentation/demo data.
@@ -20,6 +20,7 @@ and mode dashboards now use these repositories; see
 | Meeting / `MeetingDocument` | `users/{uid}/meetings/{id}` | `campus` |
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
 | Goal / `GoalDocument` | `users/{uid}/goals/{id}` | `personal` |
+| Project / `ProjectDocument` | `users/{uid}/projects/{id}` | `personal` |
 | Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
 | Calendar / `CalendarDocument` | `users/{uid}/calendarEvents/{id}` | `campus` or `personal` |
 
@@ -167,6 +168,7 @@ Profiles never store passwords, provider tokens, privileged roles or service key
 | `category` | Nullable nonblank string, max 80 |
 | `tags` | Up to 10 distinct nonblank strings, max 32 each |
 | `courseId` | Nullable same-owner course ID; Campus only |
+| `projectId` | Optional same-owner project ID for Personal tasks. Omit for unassigned tasks. |
 
 No deadline is represented by both due fields being null. Completion is the
 single `status` field, not a second potentially contradictory boolean. Scheduled
@@ -254,6 +256,15 @@ to the goal. No separate parent link or completion aggregate is written.
 The client rejects stale edits by comparing the last read `updatedAt` during
 the transaction. See [Personal goals](../personal-goals.md).
 
+### Project
+
+A Personal project has a required nonblank `title` of up to 160 characters.
+The common `archived` flag controls availability. Membership lives on each
+task. Assigning a new project requires an active target. An existing link to
+an archived project may remain during ordinary edits or be removed. Project
+renames preserve IDs. Counts and overdue labels are derived from active tasks.
+See [Personal projects](../personal-projects.md).
+
 ### Focus session
 
 | Field | Type / validation |
@@ -300,13 +311,14 @@ future versioned work; OAuth tokens do not belong in these documents.
 
 Only relative IDs are stored; full paths and Firestore `DocumentReference`
 objects are rejected. The owner comes from the authenticated session, never the
-link payload. Course/meeting targets require Campus mode; habits require Personal.
+link payload. Course and meeting targets require Campus mode. Habits and projects require Personal.
 Task targets must match the caller document's mode. The write store reads each
 target inside the write transaction. Rules use `getAfter()` to enforce the same
 relationship, including parents created in the same atomic batch. A referenced
 target must exist with the same `ownerId` and `mode`.
 
-There is no reparenting, owner transfer or in-place mode change. To move a record,
+Personal tasks can change projects within the same account. Owner transfers
+and in-place mode changes are disabled. To move a record between modes,
 a future explicit workflow must create a new record in the destination mode and
 review/rebuild its links. Mode queries always include explicit `mode` and
 `archived == false` filters. `OwnerDocumentStore.list()` applies both and exposes

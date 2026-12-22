@@ -419,6 +419,10 @@ void main() {
           },
           {'reminderMinute': 1440},
         ],
+        DocumentKind.project: [
+          {'mode': 'campus'},
+          {'title': ' '},
+        ],
         DocumentKind.goal: [
           {'mode': 'campus'},
           {'description': ' '},

@@ -46,6 +46,7 @@ class Task {
     required this.title,
     required this.mode,
     this.courseId,
+    this.projectId,
     this.notes = '',
     this.priority = TaskPriority.normal,
     this.dueDate,
@@ -57,11 +58,13 @@ class Task {
     this.attributes = const TaskAttributes.empty(),
     TaskStatus status = TaskStatus.toDo,
     bool isCompleted = false,
-  }) : status = isCompleted ? TaskStatus.completed : status;
+  }) : assert(projectId == null || mode == TaskMode.personal),
+       status = isCompleted ? TaskStatus.completed : status;
 
   final String id, title, notes;
   final TaskMode mode;
   final String? courseId;
+  final String? projectId;
   bool get isAssignment => mode == TaskMode.campus && courseId != null;
   final TaskPriority priority;
   final TaskStatus status;
@@ -85,6 +88,8 @@ class Task {
 
   /// Identity and mode cannot change when editing.
   Task copyWith({
+    String? projectId,
+    bool clearProject = false,
     String? title,
     String? notes,
     TaskPriority? priority,
@@ -102,6 +107,7 @@ class Task {
   }) => Task(
     id: id,
     courseId: courseId,
+    projectId: clearProject ? null : projectId ?? this.projectId,
     title: title ?? this.title,
     mode: mode,
     notes: notes ?? this.notes,

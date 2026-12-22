@@ -24,6 +24,7 @@ class TaskCalendarRepository implements CalendarRepository {
         TaskDocument(
           metadata: DocumentMetadata(id: task.id, ownerId: ownerId),
           mode: task.mode,
+          projectId: task.projectId,
           title: task.title,
           status: task.status,
           dueAt: task.dueAt,

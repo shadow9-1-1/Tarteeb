@@ -17,6 +17,7 @@ enum DocumentKind {
   meeting('meetings'),
   habit('habits'),
   goal('goals'),
+  project('projects'),
   focus('focusSessions'),
   calendar('calendarEvents');
 
@@ -83,6 +84,7 @@ sealed class PlanningDocument {
     DocumentKind.meeting => MeetingDocument._decoded(metadata, fields),
     DocumentKind.habit => HabitDocument._decoded(metadata, fields),
     DocumentKind.goal => GoalDocument._decoded(metadata, fields),
+    DocumentKind.project => ProjectDocument._decoded(metadata, fields),
     DocumentKind.focus => FocusDocument._decoded(metadata, fields),
     DocumentKind.calendar => CalendarDocument._decoded(metadata, fields),
   };
@@ -96,6 +98,7 @@ sealed class PlanningDocument {
     final result = <({DocumentKind kind, String id})>[];
     for (final link in const {
       'courseId': DocumentKind.course,
+      'projectId': DocumentKind.project,
       'taskId': DocumentKind.task,
       'studySessionId': DocumentKind.calendar,
     }.entries) {

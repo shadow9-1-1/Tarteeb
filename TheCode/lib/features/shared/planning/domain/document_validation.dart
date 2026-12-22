@@ -197,6 +197,10 @@ final _schemas = <DocumentKind, Map<String, _Validator>>{
     'timeZone': _zone,
     'startDate': _date,
   },
+  DocumentKind.project: {
+    ..._modeFields,
+    'title': (v) => _text(v, 'title', 160),
+  },
   DocumentKind.goal: {
     ..._modeFields,
     'title': (v) => _text(v, 'title', 160),
@@ -249,6 +253,8 @@ Map<String, Object?> _validateFields(
       'studySessionId': _id,
     if (kind == DocumentKind.task && fields.containsKey('completedAt'))
       'completedAt': (v) => _optional(v, (v) => _instant(v, 'completedAt')),
+    if (kind == DocumentKind.task && fields.containsKey('projectId'))
+      'projectId': _id,
     if (kind == DocumentKind.task && fields.containsKey('checklist'))
       'checklist': (v) => TaskChecklist.fromFields(v).toFields(),
     if (kind == DocumentKind.task && fields.containsKey('subtasks'))
@@ -274,7 +280,10 @@ Map<String, Object?> _validateFields(
   final mode = values['mode'];
   if ((kind == DocumentKind.course || kind == DocumentKind.meeting) &&
           mode != 'campus' ||
-      (kind == DocumentKind.habit || kind == DocumentKind.goal) &&
+      (kind == DocumentKind.habit ||
+              kind == DocumentKind.goal ||
+              kind == DocumentKind.project ||
+              values.containsKey('projectId')) &&
           mode != 'personal' ||
       values['courseId'] != null && mode != 'campus') {
     _invalid('mode');
