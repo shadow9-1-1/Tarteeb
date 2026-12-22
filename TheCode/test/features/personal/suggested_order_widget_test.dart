@@ -119,6 +119,78 @@ void main() {
     },
   );
 
+  testWidgets(
+    'FR-I03 Campus order opens the correct task and refreshes between ticks',
+    (t) async {
+      viewport(t, const Size(900, 1600));
+      repo = _Tasks([
+        Task(
+          id: 'lab',
+          mode: TaskMode.campus,
+          title: 'Lab',
+          courseId: 'course',
+          status: TaskStatus.inProgress,
+          dueAt: now.add(const Duration(seconds: 15)),
+          attributes: TaskAttributes(estimatedMinutes: 25),
+        ),
+        const Task(
+          id: 'quiz',
+          mode: TaskMode.campus,
+          title: 'Quiz',
+          dueDate: '2028-02-29',
+          priority: TaskPriority.high,
+        ),
+        const Task(
+          id: 'done',
+          mode: TaskMode.campus,
+          title: 'Closed',
+          isCompleted: true,
+        ),
+        const Task(id: 'private', mode: TaskMode.personal, title: 'Private'),
+      ]);
+      await mount(t, '/campus/tasks');
+      await tapVisible(t, find.text('Task order'));
+      expect(find.text('1. Quiz'), findsOneWidget);
+      expect(find.text('2. Lab'), findsOneWidget);
+      expect(find.textContaining('Private'), findsNothing);
+      expect(find.textContaining('Closed'), findsNothing);
+      now = now.add(const Duration(seconds: 16));
+      await tapVisible(t, find.text('Refresh order'));
+      expect(find.text('1. Lab'), findsOneWidget);
+      expect(find.text('Normal priority · 25 min'), findsOneWidget);
+      await tapVisible(t, find.text('1. Lab'));
+      expect(find.text('Lab'), findsOneWidget);
+      router(t).pop();
+      await t.pumpAndSettle();
+      await tapVisible(t, find.text('All tasks'));
+      expect(find.text('Campus tasks'), findsOneWidget);
+      expect((await repo.fetchTasks(TaskMode.campus)).map((t) => t.id), [
+        'lab',
+        'quiz',
+        'done',
+      ]);
+      await unmount(t);
+    },
+  );
+
+  testWidgets('Campus retry and empty state keep new tasks in Campus', (
+    t,
+  ) async {
+    viewport(t, const Size(900, 1600));
+    repo = _Tasks([])..fail = true;
+    await mount(t, '/campus/task-order');
+    expect(find.text('No open tasks'), findsNothing);
+    repo.fail = false;
+    await tapVisible(t, find.text('Retry'));
+    expect(find.text('No open tasks'), findsOneWidget);
+    await tapVisible(t, find.text('New task'));
+    expect(
+      router(t).routeInformationProvider.value.uri.path,
+      '/campus/tasks/new',
+    );
+    await unmount(t);
+  });
+
   testWidgets('read failure, retry, refresh and all-complete state', (t) async {
     viewport(t, const Size(750, 1150));
     repo

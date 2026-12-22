@@ -185,6 +185,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Personal schedule conflicts and manual verification](docs/personal-conflicts.md)
 - [Same-mode overlap warnings and verification (FR-I01)](docs/overlap-warnings.md)
 - [Find free calendar intervals within working or study hours (FR-I02)](docs/free-intervals.md)
+- [Deterministic pending task order in both modes (FR-I03)](docs/pending-task-order.md)
 - [Personal goals, milestone progress and manual verification](docs/personal-goals.md)
 - [Personal projects, task membership and manual verification](docs/personal-projects.md)
 - [Reusable Personal routines and manual verification](docs/personal-routines.md)

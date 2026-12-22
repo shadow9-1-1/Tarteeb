@@ -5,6 +5,7 @@ import 'task.dart';
 import 'task_deadline.dart';
 import 'task_mode.dart';
 
+/// Ranked from first to last in both workspaces.
 enum TaskUrgency { overdue, today, later, undated }
 
 /// A single pending occurrence with its deadline in the owner's calendar.
@@ -16,12 +17,20 @@ class RankedTask {
   final String? day;
   final DateTime? localDeadline;
 
-  // Undated items form their own group. An untimed deadline stays open
-  // through its local day, after every timed deadline on that date.
+  // Ranking is independent of the display order of the editor's chips.
+  static int _priority(TaskPriority value) => switch (value) {
+    TaskPriority.high => 0,
+    TaskPriority.normal => 1,
+    TaskPriority.low => 2,
+  };
+
+  // Untimed deadlines stay open through the local day. The final ID key
+  // makes the result independent of repository order and sort stability.
   static int _compare(RankedTask a, RankedTask b) {
     final group = a.urgency.index.compareTo(b.urgency.index);
     if (group != 0) return group;
-    final priority = b.task.priority.index.compareTo(a.task.priority.index);
+    final priority = _priority(a.task.priority)
+        .compareTo(_priority(b.task.priority));
     if (priority != 0) return priority;
     final date = (a.day ?? '').compareTo(b.day ?? '');
     if (date != 0) return date;
@@ -40,7 +49,9 @@ class RankedTask {
   }
 }
 
-/// A read-only order over one owner's validated, active task snapshot.
+/// FR-I03. A read-only order over one owner's validated, active task snapshot.
+/// Compare urgency, priority, local date, exact instant, estimated minutes,
+/// then unique ID. Missing dates and estimates follow known values.
 /// No clock reads, schedule changes or input-list mutations.
 class TaskOrder {
   TaskOrder._(this.today, this.timeZone, List<RankedTask> rows)

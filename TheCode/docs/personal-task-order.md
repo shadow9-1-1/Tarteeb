@@ -9,8 +9,9 @@ time blocks, calendar events or the ordinary task list order.
 
 ## Ranking rules
 
-The SRS specifies three inputs and leaves precedence open. Both views call
-`TaskOrder.suggest` with the same rules.
+The SRS specifies three inputs and leaves precedence open. Both views and
+[Campus Task order](pending-task-order.md) call `TaskOrder.suggest` with the
+same rules.
 
 1. Use active Personal tasks belonging to the current user. Include To do
    and In progress. Resolve each repeating task to its current occurrence
@@ -45,7 +46,7 @@ changes or Firestore rules are needed.
    30 minutes instead. Reopen Suggested order and check that Buy stamps
    now precedes Call. Change Call to Low and 1 minute. Buy stamps stays first.
 4. Reload while signed in and check the same order. Switch to Campus and
-   confirm the suggestion controls are absent. Sign in as a different user
+   confirm Task order shows only Campus tasks. Sign in as a different user
    and verify none of the first user's tasks appear.
 5. Across profile midnight, resume the app and verify unfinished tasks from
    yesterday show as overdue. A daily task completed yesterday should now

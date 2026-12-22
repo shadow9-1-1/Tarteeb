@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/lazy_sections.dart';
-import '../../../core/widgets/repository_state_view.dart';
-import '../../shared/dashboard/application/dashboard_view_model.dart';
-import '../../shared/planning/application/planning_providers.dart';
-import '../../shared/tasks/application/task_providers.dart';
-import '../../shared/tasks/domain/task_mode.dart';
-import '../../shared/tasks/domain/task_order.dart';
-import '../../shared/tasks/presentation/task_navigation.dart';
-import '../application/suggested_order_provider.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/lazy_sections.dart';
+import '../../../../core/widgets/repository_state_view.dart';
+import '../../dashboard/application/dashboard_view_model.dart';
+import '../../planning/application/planning_providers.dart';
+import '../application/task_order_provider.dart';
+import '../application/task_providers.dart';
+import '../domain/task_mode.dart';
+import '../domain/task_order.dart';
+import 'task_navigation.dart';
 
-const _path = '/personal/suggested-order';
+String _title(TaskMode mode) =>
+    mode == TaskMode.personal ? 'Suggested order' : 'Task order';
 
 String _deadline(RankedTask row) {
   final deadline = row.localDeadline;
@@ -33,13 +34,14 @@ String _factors(RankedTask row) {
   return '${row.task.priority.label} priority · ${minutes == null ? 'No estimate' : '$minutes min'}';
 }
 
-class SuggestedOrderButton extends StatelessWidget {
-  const SuggestedOrderButton({super.key});
+class TaskOrderButton extends StatelessWidget {
+  const TaskOrderButton({required this.mode, super.key});
+  final TaskMode mode;
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () => context.push(_path),
+    onPressed: () => context.push(TaskNavigation.order(mode)),
     icon: const Icon(Icons.format_list_numbered),
-    label: const Text('Suggested order'),
+    label: Text(_title(mode)),
   );
 }
 
@@ -48,13 +50,14 @@ class SuggestedOrderPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(suggestedOrderProvider(true));
+    const mode = TaskMode.personal;
+    final state = ref.watch(taskOrderProvider((mode: mode, dashboard: true)));
     final first = state.asData?.value.rows.firstOrNull;
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: InkWell(
-        onTap: () => context.push(_path),
+        onTap: () => context.push(TaskNavigation.order(mode)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -69,7 +72,7 @@ class SuggestedOrderPreview extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Suggested order',
+                      _title(mode),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -100,14 +103,14 @@ class SuggestedOrderPreview extends ConsumerWidget {
   }
 }
 
-class SuggestedOrderScreen extends ConsumerStatefulWidget {
-  const SuggestedOrderScreen({super.key});
+class TaskOrderScreen extends ConsumerStatefulWidget {
+  const TaskOrderScreen({required this.mode, super.key});
+  final TaskMode mode;
   @override
-  ConsumerState<SuggestedOrderScreen> createState() =>
-      _SuggestedOrderScreenState();
+  ConsumerState<TaskOrderScreen> createState() => _TaskOrderScreenState();
 }
 
-class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
+class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
     with WidgetsBindingObserver {
   @override
   void initState() {
@@ -122,10 +125,10 @@ class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
   }
 
   void _refresh() {
-    ref.invalidate(tasksProvider(TaskMode.personal));
+    ref.invalidate(tasksProvider(widget.mode));
     ref.invalidate(profileProvider);
     if (ref.read(liveDashboardEnabledProvider)) {
-      refreshDashboard(ref, TaskMode.personal);
+      refreshDashboard(ref, widget.mode);
     }
   }
 
@@ -137,7 +140,8 @@ class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final order = ref.watch(suggestedOrderProvider(false));
+    final mode = widget.mode;
+    final order = ref.watch(taskOrderProvider((mode: mode, dashboard: false)));
     return SliverMainAxisGroup(
       slivers: [
         sectionBox(
@@ -146,25 +150,24 @@ class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  'Suggested order',
-                  style: theme.textTheme.headlineSmall,
-                ),
+                child: Text(_title(mode), style: theme.textTheme.headlineSmall),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Open a task to review it or edit its priority, due date and effort. Your schedule stays unchanged.',
+              Text(
+                mode == TaskMode.campus
+                    ? 'Review open Campus tasks and assignments. Open a task to edit its deadline, priority or estimated effort.'
+                    : 'Open a task to review it or edit its priority, due date and effort. Your schedule stays unchanged.',
               ),
               Wrap(
                 spacing: 12,
                 children: [
                   TextButton.icon(
-                    onPressed: _refresh,
+                    onPressed: order.isLoading ? null : _refresh,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Refresh order'),
                   ),
                   TextButton.icon(
-                    onPressed: () => context.go('/personal/tasks'),
+                    onPressed: () => context.go(TaskNavigation.list(mode)),
                     icon: const Icon(Icons.checklist),
                     label: const Text('All tasks'),
                   ),
@@ -176,7 +179,7 @@ class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
                 childrenPadding: const EdgeInsets.only(bottom: 12),
                 children: const [
                   Text(
-                    'Overdue tasks come first, followed by tasks due today, later and those without a due date. Within each group, higher priority comes first, then earlier deadlines, then shorter estimates. A date without a time lasts through that day. Missing estimates come last in a tie.',
+                    'Overdue tasks come first, then tasks due today, later and those without a deadline. Within each group, higher priority wins, then earlier deadlines, then shorter estimates. Untimed deadlines come after timed ones on the same date. Missing estimates come last in a tie. Task ID breaks any remaining ties.',
                   ),
                 ],
               ),
@@ -193,10 +196,10 @@ class _SuggestedOrderScreenState extends ConsumerState<SuggestedOrderScreen>
           isEmpty: (value) => value.rows.isEmpty,
           empty: AppEmptyState(
             title: 'No open tasks',
-            message: 'Create a Personal task or reopen a completed one to see suggestions.',
+            message:
+                'Create a ${TaskNavigation.label(mode)} task or reopen a completed one to see suggestions.',
             actionLabel: 'New task',
-            onAction: () =>
-                context.go(TaskNavigation.create(TaskMode.personal)),
+            onAction: () => context.go(TaskNavigation.create(mode)),
           ),
           builder: (value) => SliverMainAxisGroup(
             slivers: [
@@ -236,7 +239,7 @@ class _SuggestionCard extends StatelessWidget {
       color: position == 1 ? colors.primaryContainer : null,
       child: InkWell(
         onTap: () =>
-            context.push(TaskNavigation.detail(TaskMode.personal, row.task.id)),
+            context.push(TaskNavigation.detail(row.task.mode, row.task.id)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

@@ -23,7 +23,7 @@ import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
 import 'personal_summary.dart';
 import 'quick_notes_screen.dart';
-import 'suggested_order_screen.dart';
+import '../../shared/tasks/presentation/task_order_screen.dart';
 import 'personal_widgets.dart';
 
 class PersonalScreen extends ConsumerWidget {

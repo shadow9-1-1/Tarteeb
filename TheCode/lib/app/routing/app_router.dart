@@ -29,7 +29,6 @@ import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
 import '../../features/personal/presentation/quick_notes_screen.dart';
-import '../../features/personal/presentation/suggested_order_screen.dart';
 import '../../features/personal/presentation/personal_routines_screen.dart';
 import '../../features/personal/presentation/personal_summary.dart';
 import '../../features/personal/application/personal_summary_providers.dart';
@@ -52,6 +51,8 @@ import '../../features/shared/calendar/presentation/calendar_screen.dart';
 import '../../features/shared/focus/presentation/focus_screen.dart';
 import '../../features/shared/tasks/presentation/task_detail_screen.dart';
 import '../../features/shared/tasks/presentation/task_editor_screen.dart';
+import '../../features/shared/tasks/presentation/task_navigation.dart';
+import '../../features/shared/tasks/presentation/task_order_screen.dart';
 import '../home_screen.dart';
 import 'access_screen.dart';
 import 'app_routes.dart';
@@ -387,6 +388,7 @@ GoRouter createAppRouter({
               routes: [
                 _searchRoute(workspaceLabel, TaskMode.campus),
                 _summaryRoute(workspaceLabel, TaskMode.campus),
+                _taskOrderRoute(workspaceLabel, TaskMode.campus),
                 GoRoute(
                   path: 'study-slots',
                   builder: (context, state) {
@@ -585,14 +587,7 @@ GoRouter createAppRouter({
                     child: const PersonalTasksScreen(),
                   ),
                 ),
-                GoRoute(
-                  path: 'suggested-order',
-                  builder: (_, _) => ModeWorkspace(
-                    workspaceLabel: workspaceLabel,
-                    mode: 'personal-suggested-order',
-                    child: const SuggestedOrderScreen(),
-                  ),
-                ),
+                _taskOrderRoute(workspaceLabel, TaskMode.personal),
                 GoRoute(
                   path: 'routines',
                   builder: (_, _) => ModeWorkspace(
@@ -678,6 +673,15 @@ GoRouter createAppRouter({
         ),
       ),
     ),
+  ),
+);
+
+GoRoute _taskOrderRoute(String workspaceLabel, TaskMode mode) => GoRoute(
+  path: TaskNavigation.orderSegment(mode),
+  builder: (_, _) => ModeWorkspace(
+    workspaceLabel: workspaceLabel,
+    mode: '${mode.name}-${TaskNavigation.orderSegment(mode)}',
+    child: TaskOrderScreen(mode: mode),
   ),
 );
 

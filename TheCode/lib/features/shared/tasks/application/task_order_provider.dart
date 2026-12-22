@@ -1,27 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/domain/repository_failure.dart';
-import '../../../core/state/app_clock.dart';
-import '../../../core/state/repository_async.dart';
-import '../../shared/dashboard/application/dashboard_view_model.dart';
-import '../../shared/planning/application/planning_providers.dart';
-import '../../shared/settings/application/account_settings_view_model.dart';
-import '../../shared/tasks/application/task_providers.dart';
-import '../../shared/tasks/domain/task.dart';
-import '../../shared/tasks/domain/task_mode.dart';
-import '../../shared/tasks/domain/task_order.dart';
+import '../../../../core/domain/repository_failure.dart';
+import '../../../../core/state/app_clock.dart';
+import '../../../../core/state/repository_async.dart';
+import '../../dashboard/application/dashboard_view_model.dart';
+import '../../planning/application/planning_providers.dart';
+import '../../settings/application/account_settings_view_model.dart';
+import '../domain/task.dart';
+import '../domain/task_mode.dart';
+import '../domain/task_order.dart';
+import 'task_providers.dart';
 
 /// Use the dashboard's existing owner-scoped snapshot for its preview. The
 /// full list can still load when an unrelated dashboard collection fails.
-final suggestedOrderProvider = Provider.autoDispose
-    .family<AsyncValue<TaskOrder>, bool>((ref, dashboard) {
-      const mode = TaskMode.personal;
+final taskOrderProvider = Provider.autoDispose
+    .family<AsyncValue<TaskOrder>, ({TaskMode mode, bool dashboard})>((
+      ref,
+      source,
+    ) {
+      final mode = source.mode;
       final settings = ref.watch(accountSettingsStateProvider).asData?.value;
       final zone = settings?.ready == true ? settings!.settings.timeZone : null;
       TaskOrder rank(Iterable<Task> tasks, String timeZone) {
-        final now =
-            ref.watch(appNowProvider).asData?.value ??
-            ref.read(appClockProvider)();
+        // Tick on resume and every minute. A manual refresh must also see
+        // a deadline that passed between ticks.
+        ref.watch(appNowProvider);
+        final now = ref.watch(appClockProvider)();
         return TaskOrder.suggest(
           tasks,
           mode: mode,
@@ -30,7 +34,7 @@ final suggestedOrderProvider = Provider.autoDispose
         );
       }
 
-      if (dashboard && ref.watch(liveDashboardEnabledProvider)) {
+      if (source.dashboard && ref.watch(liveDashboardEnabledProvider)) {
         return ref
             .watch(dashboardRecordsProvider(mode))
             .whenData(

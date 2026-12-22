@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../../shared/tasks/presentation/task_list_screen.dart';
 import 'personal_projects_screen.dart';
-import 'suggested_order_screen.dart';
+import '../../shared/tasks/presentation/task_order_screen.dart';
 
 class PersonalTasksScreen extends StatelessWidget {
   const PersonalTasksScreen({super.key});
@@ -14,7 +14,10 @@ class PersonalTasksScreen extends StatelessWidget {
     additionalAction: Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: [ProjectsButton(), SuggestedOrderButton()],
+      children: [
+        ProjectsButton(),
+        TaskOrderButton(mode: TaskMode.personal),
+      ],
     ),
   );
 }

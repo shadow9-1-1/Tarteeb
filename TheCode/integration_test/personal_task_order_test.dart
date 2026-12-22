@@ -17,7 +17,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-P17 suggested order reflects saved Personal tasks after refresh and reload',
+    'FR-P17/FR-I03 pending order survives refresh and reload in each mode',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -58,6 +58,7 @@ void main() {
           auth: clients.auth,
           firestore: clients.firestore,
         );
+        expect(await store.read(DocumentCodecs.users, store.ownerId), isNull);
         await store.create(
           DocumentCodecs.users,
           UserDocument(
@@ -82,13 +83,13 @@ void main() {
       }
 
       Future<void> go(String path) async {
-        GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
+        GoRouter.of(tester.element(find.byType(HomeScreen))).go(path);
         await tester.pumpAndSettle();
       }
 
       // Firestore transactions can outlast a frame with no scheduled animation.
       Future<void> waitFor(Finder finder) async {
-        final limit = DateTime.now().add(const Duration(seconds: 30));
+        final limit = DateTime.now().add(const Duration(seconds: 45));
         while (finder.evaluate().isEmpty && DateTime.now().isBefore(limit)) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -141,12 +142,39 @@ void main() {
       await seed('long', 'Paint', 45);
       await seed('short', 'Call', 10);
       await seed('other', 'Campus exam', 1, mode: TaskMode.campus);
+      await seed('b', 'Lab report', 25, mode: TaskMode.campus);
+      await seed(
+        'a',
+        'Study notes',
+        25,
+        mode: TaskMode.campus,
+        status: TaskStatus.inProgress,
+      );
+      await seed(
+        'closed',
+        'Completed lab',
+        1,
+        mode: TaskMode.campus,
+        status: TaskStatus.completed,
+      );
+      await seed(
+        'archived',
+        'Old exam',
+        1,
+        mode: TaskMode.campus,
+        archived: true,
+      );
       await seed('done', 'Already complete', 1, status: TaskStatus.completed);
       await seed('hidden', 'Archived', 1, archived: true);
       final before = (await store.read(DocumentCodecs.tasks, 'old'))!;
       await mount();
       await waitFor(find.byType(HomeScreen));
       await go('/personal');
+      await tester.scrollUntilVisible(
+        find.text('Suggested order'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
       await waitFor(find.text('First up · Collect parcel'));
       await tap(find.text('Suggested order'));
       await waitFor(find.text('1. Collect parcel'));
@@ -181,6 +209,34 @@ void main() {
       await waitFor(find.text('2. Paint'));
       await go('/campus/tasks');
       expect(find.text('Suggested order'), findsNothing);
+      final original = (await store.read(DocumentCodecs.tasks, 'a'))!;
+      Future<void> checkCampus() async {
+        await waitFor(find.text('1. Campus exam'));
+        expect(
+          find.text('3 open tasks · 2026-12-05 · Africa/Cairo'),
+          findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.text('3. Lab report'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await waitFor(find.text('2. Study notes'));
+        expect(find.text('1. Call'), findsNothing);
+      }
+
+      await tap(find.text('Task order'));
+      await checkCampus();
+      await tap(find.text('Refresh order'));
+      await checkCampus();
+      await mount();
+      await waitFor(find.byType(HomeScreen));
+      await go('/campus/task-order');
+      await checkCampus();
+      expect(
+        (await store.read(DocumentCodecs.tasks, 'a'))!.metadata.updatedAt,
+        original.metadata.updatedAt,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       await clients.auth.signOut();
@@ -190,6 +246,9 @@ void main() {
       await go('/personal/suggested-order');
       await waitFor(find.text('No open tasks'));
       expect(find.text('1. Call'), findsNothing);
+      await go('/campus/task-order');
+      await waitFor(find.text('No open tasks'));
+      expect(find.text('1. Campus exam'), findsNothing);
     },
   );
 }
