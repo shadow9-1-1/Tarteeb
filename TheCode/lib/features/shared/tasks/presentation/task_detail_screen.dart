@@ -28,11 +28,13 @@ class TaskDetailScreen extends ConsumerStatefulWidget {
     required this.mode,
     required this.taskId,
     this.projectControl,
+    this.noteControl,
     super.key,
   });
   final TaskMode mode;
   final String taskId;
   final Widget Function(Task task, bool enabled)? projectControl;
+  final Widget Function(Task task, bool enabled)? noteControl;
 
   @override
   ConsumerState<TaskDetailScreen> createState() => _TaskDetailScreenState();
@@ -232,6 +234,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       const SizedBox(height: AppSpacing.sm),
       Text(task.description.isEmpty ? 'No description yet.' : task.description),
       if (task.mode == TaskMode.personal || task.isAssignment) ...[
+        if (task.mode == TaskMode.personal)
+          ?widget.noteControl?.call(task, !_busy),
         const SizedBox(height: AppSpacing.lg),
         Text(
           task.isAssignment ? 'Subtasks' : 'Checklist',

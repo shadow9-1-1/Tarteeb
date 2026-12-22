@@ -4,6 +4,8 @@ import 'personal_goals_screen.dart';
 import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
 import 'personal_summary.dart';
+import 'quick_notes_screen.dart';
+import '../application/quick_note_providers.dart';
 import '../application/routine_providers.dart';
 import '../application/project_providers.dart';
 import '../application/goal_providers.dart';
@@ -53,6 +55,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
     ref.invalidate(personalGoalsProvider);
     ref.invalidate(personalProjectsProvider);
     ref.invalidate(personalRoutinesProvider);
+    ref.invalidate(quickNotesProvider);
   }
 
   @override
@@ -102,6 +105,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                 const GoalsButton(),
                 const ProjectsButton(),
                 const RoutinesButton(),
+                const QuickNotesButton(),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/calendar'),
                   icon: const Icon(Icons.calendar_today_outlined),
@@ -123,6 +127,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
         ),
       ),
       sectionBox(const PersonalSummaryPreview()),
+      sectionBox(const QuickNotePreview()),
       sectionBox(const GoalPreview()),
       sectionBox(const ProjectPreview()),
       sectionBox(const RoutinePreview()),

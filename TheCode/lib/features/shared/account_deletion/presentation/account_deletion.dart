@@ -104,7 +104,7 @@ class _DeletionDialogState extends ConsumerState<_DeletionDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'You will be signed out. Your profile, tasks, courses, habits, goals, projects, routines, calendar and focus history in both modes will be queued for permanent deletion. This includes archived records.',
+                'You will be signed out. Your profile, tasks, quick notes, courses, habits, goals, projects, routines, calendar and focus history in both modes will be queued for permanent deletion. This includes archived records.',
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(

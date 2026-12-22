@@ -426,6 +426,11 @@ void main() {
           },
           {'reminderMinute': 1440},
         ],
+        DocumentKind.quickNote: [
+          {'mode': 'campus'},
+          {'body': ' '},
+          {'taskId': 'task-1'},
+        ],
         DocumentKind.project: [
           {'mode': 'campus'},
           {'title': ' '},

@@ -21,6 +21,7 @@ and mode dashboards now use these repositories; see
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
 | Goal / `GoalDocument` | `users/{uid}/goals/{id}` | `personal` |
 | Project / `ProjectDocument` | `users/{uid}/projects/{id}` | `personal` |
+| Quick note / `QuickNoteDocument` | `users/{uid}/quickNotes/{id}` | `personal` |
 | Routine / `RoutineDocument` | `users/{uid}/routines/{id}` | `personal` |
 | Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
 | Calendar / `CalendarDocument` | `users/{uid}/calendarEvents/{id}` | `campus` or `personal` |
@@ -273,6 +274,13 @@ task. Assigning a new project requires an active target. An existing link to
 an archived project may remain during ordinary edits or be removed. Project
 renames preserve IDs. Counts and overdue labels are derived from active tasks.
 See [Personal projects](../personal-projects.md).
+
+### Quick note
+
+A note requires a nonblank `body` of up to 10,000 characters and a `taskId`
+that is either null or the ID of an active Personal task under this owner.
+Archiving the task preserves existing notes. Clear or replace an unavailable
+link before saving an edit. See [Personal quick notes](../personal-quick-notes.md).
 
 ### Routine
 

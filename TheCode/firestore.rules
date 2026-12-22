@@ -12,7 +12,7 @@ service cloud.firestore {
         && authenticated is int && authenticated <= now && now - authenticated <= 300;
     }
     function userCollection(collection) {
-      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'routines', 'focusSessions', 'calendarEvents'];
+      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'quickNotes', 'routines', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
       // String methods fail closed for nonstrings; combine length/character checks
@@ -887,6 +887,12 @@ service cloud.firestore {
         && d.validUntil >= d.validFrom && notes(d.room, 80) && linked(uid, 'courses', d.courseId, d.mode)
         && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.courseId)).data.archived == false;
     }
+    function quickNote(d, uid) {
+      return keys(d, ['mode', 'archived', 'body', 'taskId'])
+        && d.mode == 'personal' && text(d.body, 10000)
+        && (d.taskId == null || (linked(uid, 'tasks', d.taskId, 'personal')
+          && getAfter(/databases/$(database)/documents/users/$(uid)/tasks/$(d.taskId)).data.archived == false));
+    }
     function project(d) {
       return keys(d, ['mode', 'archived', 'title'])
         && d.mode == 'personal' && text(d.title, 160);
@@ -977,6 +983,7 @@ service cloud.firestore {
         : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
         : collection == 'goals' ? goal(d)
         : collection == 'projects' ? project(d)
+        : collection == 'quickNotes' ? quickNote(d, uid)
         : collection == 'routines' ? routine(d)
         : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }

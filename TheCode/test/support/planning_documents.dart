@@ -98,6 +98,7 @@ List<PlanningDocument> sampleDocuments(String uid, {bool resolved = true}) {
       sourceId: 'habit-1',
     ),
     ProjectDocument(metadata: meta('project-1'), title: 'Home improvements'),
+    QuickNoteDocument(metadata: meta('note-1'), body: 'Try the new trail'),
     RoutineDocument(
       metadata: meta('routine-1'),
       title: 'Wake up',

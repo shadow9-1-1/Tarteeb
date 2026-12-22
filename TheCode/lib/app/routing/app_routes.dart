@@ -95,7 +95,7 @@ abstract final class AppRoutes {
           ? Uri(path: uri.path, queryParameters: {'study': study}).toString()
           : uri.path;
     }
-    if (uri.path == '/personal/focus') {
+    if (uri.path == '/personal/focus' || uri.path == '/personal/notes') {
       final task = uri.queryParameters['task'];
       return task != null && RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(task)
           ? Uri(path: uri.path, queryParameters: {'task': task}).toString()

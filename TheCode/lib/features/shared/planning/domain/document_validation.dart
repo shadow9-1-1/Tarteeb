@@ -197,6 +197,11 @@ final _schemas = <DocumentKind, Map<String, _Validator>>{
     'timeZone': _zone,
     'startDate': _date,
   },
+  DocumentKind.quickNote: {
+    ..._modeFields,
+    'body': (v) => _text(v, 'body', QuickNoteDocument.maxLength),
+    'taskId': (v) => _optional(v, _id),
+  },
   DocumentKind.project: {
     ..._modeFields,
     'title': (v) => _text(v, 'title', 160),
@@ -296,6 +301,7 @@ Map<String, Object?> _validateFields(
       (kind == DocumentKind.habit ||
               kind == DocumentKind.goal ||
               kind == DocumentKind.project ||
+              kind == DocumentKind.quickNote ||
               kind == DocumentKind.routine ||
               values.containsKey('projectId')) &&
           mode != 'personal' ||

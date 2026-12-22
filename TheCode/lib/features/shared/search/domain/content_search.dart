@@ -18,6 +18,7 @@ class ContentResult {
     HabitDocument() => 'Habit',
     GoalDocument() => 'Goal',
     ProjectDocument() => 'Project',
+    QuickNoteDocument() => 'Quick note',
     RoutineDocument() => 'Routine',
     FocusDocument() => 'Focus session',
     CalendarDocument() => 'Calendar event',
@@ -80,6 +81,7 @@ abstract final class ContentSearch {
           HabitDocument d => (d.title, d.notes),
           GoalDocument d => (d.title, d.description),
           ProjectDocument d => (d.title, ''),
+          QuickNoteDocument d => (d.body, ''),
           RoutineDocument d => (d.title, d.type.label),
           FocusDocument d => (
             'Focus session',

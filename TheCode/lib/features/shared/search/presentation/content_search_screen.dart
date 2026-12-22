@@ -136,6 +136,7 @@ class _ResultCard extends StatelessWidget {
       HabitDocument() => '/personal/habits',
       GoalDocument() => '/personal/goals',
       ProjectDocument() => '/personal/projects',
+      QuickNoteDocument() => '/personal/notes',
       RoutineDocument() => '/personal/routines',
       FocusDocument() => '/${result.mode.name}/focus',
       CalendarDocument() => '/${result.mode.name}/calendar',

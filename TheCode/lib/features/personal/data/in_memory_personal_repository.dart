@@ -2,11 +2,13 @@ import '../../../core/domain/repository_failure.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import '../../shared/tasks/domain/task_repository.dart';
 
 /// Session-only demo storage using the same validated, owner-bound documents.
 abstract class InMemoryPersonalRepository<T extends PlanningDocument>
     implements ModeRepository<T> {
-  InMemoryPersonalRepository(this.ownerId, this._prefix);
+  InMemoryPersonalRepository(this.ownerId, this._prefix, {this.clock});
+  final DateTime Function()? clock;
   final String _prefix;
   @override
   final String ownerId;
@@ -30,7 +32,7 @@ abstract class InMemoryPersonalRepository<T extends PlanningDocument>
   @override
   Future<WriteAcknowledgement> update(T document) async =>
       _save(document, false);
-  WriteAcknowledgement _save(T value, bool create) {
+  Future<WriteAcknowledgement> _save(T value, bool create) async {
     if (value.metadata.ownerId != ownerId || value.mode != TaskMode.personal) {
       throw const RepositoryFailure(FailureKind.forbidden);
     }
@@ -44,7 +46,9 @@ abstract class InMemoryPersonalRepository<T extends PlanningDocument>
     if (!create && old!.metadata.updatedAt != value.metadata.updatedAt) {
       throw const RepositoryFailure(FailureKind.conflict);
     }
-    final stamp = DateTime.utc(2026).add(Duration(microseconds: ++_revision));
+    final stamp =
+        clock?.call().toUtc() ??
+        DateTime.utc(2026).add(Duration(microseconds: ++_revision));
     _records[value.metadata.id] = PlanningDocument.fromFields(
       DocumentMetadata(
         id: value.metadata.id,
@@ -56,6 +60,30 @@ abstract class InMemoryPersonalRepository<T extends PlanningDocument>
       value.fields,
     ) as T;
     return WriteAcknowledgement(value.metadata.id);
+  }
+}
+
+class InMemoryQuickNoteRepository
+    extends InMemoryPersonalRepository<QuickNoteDocument> {
+  InMemoryQuickNoteRepository(
+    String ownerId,
+    this.tasks,
+    DateTime Function() clock,
+  ) : super(ownerId, 'note', clock: clock);
+  final TaskRepository tasks;
+
+  @override
+  Future<WriteAcknowledgement> _save(
+    QuickNoteDocument value,
+    bool create,
+  ) async {
+    if (value.taskId case final id?) {
+      final available = await tasks.fetchTasks(TaskMode.personal);
+      if (!available.any((t) => t.mode == TaskMode.personal && t.id == id)) {
+        throw const RepositoryFailure(FailureKind.conflict);
+      }
+    }
+    return super._save(value, create);
   }
 }
 

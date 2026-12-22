@@ -13,7 +13,7 @@ const projectId = 'demo-tarteeb-rules';
 const root = new URL('../../', import.meta.url);
 const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
 const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
-const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'routines', 'focusSessions', 'calendarEvents'];
+const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'quickNotes', 'routines', 'focusSessions', 'calendarEvents'];
 let environment;
 
 function exampleFor(kind) {
@@ -499,6 +499,25 @@ test('FR-P11 routines require a valid Personal template, date and ordered steps'
     type: 'custom', 'steps.items.water.completed': true, updatedAt: serverTimestamp(),
   }));
   await assertFails(updateDoc(target, {type: 'weekly', updatedAt: serverTimestamp()}));
+});
+
+test('FR-P15 quick notes are independent or link to an active Personal task of this owner', async () => {
+  const alice = db('alice');
+  const note = doc(alice, 'users/alice/quickNotes/new');
+  const draft = dataFor('quickNotes', 'alice', {create: true});
+  await assertSucceeds(setDoc(doc(db('bob'), 'users/bob/tasks/foreign'),
+    {...dataFor('tasks', 'bob', {create: true}), mode: 'personal', courseId: null}));
+  for (const patch of [{body: '  \n '}, {body: 'x'.repeat(10001)}, {mode: 'campus'},
+    {taskId: 'task-1'}, {taskId: 'foreign'}, {taskId: 'bad/id'}, {taskId: ''}, {taskId: 'missing'}]) {
+    await assertFails(setDoc(note, {...draft, ...patch}));
+  }
+  await assertSucceeds(setDoc(note, {...draft, taskId: 'personal-task'}));
+  const task = doc(alice, 'users/alice/tasks/personal-task');
+  await assertSucceeds(updateDoc(task, {archived: true, updatedAt: serverTimestamp()}));
+  assert.equal((await getDoc(note)).data().body, draft.body);
+  await assertFails(setDoc(doc(alice, 'users/alice/quickNotes/late'), {...draft, taskId: 'personal-task'}));
+  await assertSucceeds(updateDoc(note, {taskId: null, updatedAt: serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(alice, 'users/alice/quickNotes/standalone'), draft));
 });
 
 test('FR-P10 projects and task membership require an active Personal project owned by the caller', async () => {

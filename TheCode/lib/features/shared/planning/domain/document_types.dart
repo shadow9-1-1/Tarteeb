@@ -315,6 +315,29 @@ final class GoalDocument extends PlanningDocument {
   );
 }
 
+/// Each Personal note stands alone, even when its linked task is archived.
+final class QuickNoteDocument extends PlanningDocument {
+  static const maxLength = 10000;
+  QuickNoteDocument({
+    required DocumentMetadata metadata,
+    required String body,
+    String? taskId,
+    bool archived = false,
+  }) : super(metadata, DocumentKind.quickNote, {
+         'mode': 'personal',
+         'archived': archived,
+         'body': body.trim(),
+         'taskId': taskId,
+       });
+  QuickNoteDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.quickNote, fields);
+
+  String get body => _fields['body'] as String;
+  String? get taskId => _fields['taskId'] as String?;
+}
+
 /// Membership lives on Personal tasks so a project never duplicates task data.
 final class ProjectDocument extends PlanningDocument {
   ProjectDocument({

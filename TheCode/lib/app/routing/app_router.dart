@@ -26,6 +26,7 @@ import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
+import '../../features/personal/presentation/quick_notes_screen.dart';
 import '../../features/personal/presentation/personal_routines_screen.dart';
 import '../../features/personal/presentation/personal_summary.dart';
 import '../../features/personal/application/personal_summary_providers.dart';
@@ -583,6 +584,17 @@ GoRouter createAppRouter({
                   ),
                 ),
                 GoRoute(
+                  path: 'notes',
+                  builder: (_, state) {
+                    final taskId = state.uri.queryParameters['task'];
+                    return ModeWorkspace(
+                      workspaceLabel: workspaceLabel,
+                      mode: 'personal-notes-${taskId ?? 'all'}',
+                      child: QuickNotesScreen(taskId: taskId),
+                    );
+                  },
+                ),
+                GoRoute(
                   path: 'projects',
                   builder: (_, _) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
@@ -698,6 +710,10 @@ List<RouteBase> _taskRoutes(String workspaceLabel, TaskMode mode) => [
       child: TaskDetailScreen(
         key: ValueKey((mode, state.pathParameters['taskId'])),
         mode: mode,
+        noteControl: mode == TaskMode.personal
+            ? (task, enabled) =>
+                  QuickNotesButton(taskId: task.id, enabled: enabled)
+            : null,
         projectControl: mode == TaskMode.personal
             ? (task, enabled) =>
                   TaskProjectControl(task: task, enabled: enabled)

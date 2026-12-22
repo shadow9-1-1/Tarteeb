@@ -84,7 +84,8 @@ These are observed boundaries and proposed next steps, not completed integration
 | Habits and streaks — #76–#77, #82 | [Habit schedules](personal-habits.md), [dated completions](personal-habit-completion.md) and [daily/weekly repeats](personal-repeats.md) share local dates. | Verify distinct task deadlines and habit actions across local midnight and daylight saving changes. |
 | Goals, projects and routines — #78–#81 | [FR-P08 and FR-P09](personal-goals.md) derive goal progress from checked milestones. [FR-P10](personal-projects.md) groups Personal tasks by project ID. [FR-P11](personal-routines.md) supports reusable daily checklists. | Verify routine reuse and persistence across a local date change. |
 | Focus and summaries — #83–#84 | [Personal summaries](personal-summary.md) combine dated task completions, saved focus seconds and scheduled habit check-ins. | Verify date ranges, refresh, reload and owner isolation with the manual scenario. |
-| Notes and suggested order — #85, #87 | Task models contain notes, priority, due-date and effort fields; the task UI exposes only a subset. No independent-note repository exists | Implement independent/task-linked quick notes and stable deterministic ordering using validated inputs. Reuse shared ranking/confirmation behavior; suggested order must not silently reschedule tasks. |
+| Notes — #85 | [Personal quick notes](personal-quick-notes.md) support independent notes and optional links to Personal tasks. | Verify task links, reloads and account isolation with the manual scenario. |
+| Suggested order — #87 | Task models contain priority, due-date and effort fields. | Implement stable deterministic ordering using validated inputs. Reuse shared ranking and confirmation behavior. |
 | Eisenhower view — #86 | No acceptance evidence linked | Keep Future scope separate; define urgency/importance inputs before implementation. |
 
 Foundation dependencies:

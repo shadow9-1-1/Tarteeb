@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/goal_providers.dart';
 import '../features/personal/application/project_providers.dart';
+import '../features/personal/application/quick_note_providers.dart';
 import '../features/personal/application/routine_providers.dart';
 import '../features/personal/data/in_memory_personal_repository.dart';
 import '../features/personal/application/habit_providers.dart';
@@ -117,6 +118,14 @@ Widget createApp(
         ref.watch(taskRepositoryProvider);
         return InMemoryRoutineRepository('demo');
       }),
+    if (firebase == null)
+      quickNoteRepositoryProvider.overrideWith(
+        (ref) => InMemoryQuickNoteRepository(
+          'demo',
+          ref.watch(taskRepositoryProvider),
+          ref.watch(appClockProvider),
+        ),
+      ),
     if (firebase == null)
       projectRepositoryProvider.overrideWith((ref) {
         ref.watch(taskRepositoryProvider);

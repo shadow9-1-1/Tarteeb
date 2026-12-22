@@ -23,7 +23,7 @@ retires the lock. All other paths default to deny.
 | Collection-group queries, unknown/root/nested collections | Denied | Denied |
 
 The supported child collections are `tasks`, `courses`, `courseResources`, `meetings`, `habits`, `goals`,
-`projects`, `routines`, `focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
+`projects`, `quickNotes`, `routines`, `focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
 and same-owner/same-mode relative links remain enforced; see the
 [schema contract](schema/firestore-schema.md). Campus and Personal belong to the
 same authenticated owner, so mode filtering controls app presentation rather
@@ -70,6 +70,8 @@ The FR-P12 emulator run passed **95 tests**. Repeat checks cover Personal
 deadlines, duplicate dates, retained history, consecutive completions and
 full tasks with project links, tags and checklists. Coverage includes owner-only
 Personal routines, valid types, ordered steps and local progress dates.
+Quick notes require Personal mode and a nonblank body. A linked note can
+only be saved against an active Personal task in the owner's account.
 Project coverage includes valid task links, archived and cross-owner destinations, and
 assignment of tasks with full checklists, tags and completion timestamps.
 
