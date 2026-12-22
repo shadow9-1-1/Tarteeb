@@ -1,3 +1,4 @@
+import '../../calendar/domain/task_suggestion.dart';
 import 'task.dart';
 import 'task_mode.dart';
 
@@ -5,6 +6,9 @@ import 'task_mode.dart';
 /// Resolve a mutation only after its adapter accepts it. The demo adapter is
 /// session-only; the Firebase adapter awaits server acknowledgment.
 abstract interface class TaskRepository {
+  /// Commit only the reviewed task's interval if its saved state still matches.
+  Future<void> applySuggestion(TaskSuggestion suggestion);
+
   /// Patch only the project link. Reject a stale move, but allow a retry of
   /// the same destination. Null removes membership without deleting the task.
   Future<Task> setPersonalProject({

@@ -1,3 +1,4 @@
+import '../../calendar/domain/task_suggestion.dart';
 import '../domain/task.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
@@ -35,6 +36,21 @@ class InMemoryTaskRepository implements TaskRepository {
     return _tasks[index] = current.copyWith(
       projectId: projectId,
       clearProject: projectId == null,
+    );
+  }
+
+  @override
+  Future<void> applySuggestion(TaskSuggestion suggestion) async {
+    if (suggestion.ownerId != 'demo') {
+      throw const RepositoryFailure(FailureKind.forbidden);
+    }
+    final index = _tasks.indexWhere(suggestion.matches);
+    if (index < 0) throw const RepositoryFailure(FailureKind.conflict);
+    final saved = _tasks[index];
+    _tasks[index] = saved.copyWith(
+      startsAt: suggestion.start,
+      endsAt: suggestion.end,
+      revision: saved.repeat == null ? null : _stamp,
     );
   }
 

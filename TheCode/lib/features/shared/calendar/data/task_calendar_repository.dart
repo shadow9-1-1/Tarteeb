@@ -37,8 +37,15 @@ class TaskCalendarRepository implements CalendarRepository {
       tasks: [
         for (final task in await tasks.fetchTasks(mode))
           TaskDocument(
-            metadata: DocumentMetadata(id: task.id, ownerId: ownerId),
+            metadata: DocumentMetadata(
+              id: task.id,
+              ownerId: ownerId,
+              updatedAt: task.revision,
+            ),
             mode: task.mode,
+            priority: task.priority,
+            estimatedMinutes: task.estimatedMinutes,
+            courseId: task.courseId,
             projectId: task.projectId,
             title: task.title,
             status: task.status,

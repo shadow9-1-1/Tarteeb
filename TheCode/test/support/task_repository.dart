@@ -1,9 +1,14 @@
+import 'package:tarteeb/features/shared/calendar/domain/task_suggestion.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
 /// Read-path test doubles deliberately fail if a test unexpectedly mutates data.
 abstract class ReadOnlyTaskRepository implements TaskRepository {
+  @override
+  Future<void> applySuggestion(TaskSuggestion suggestion) async =>
+      throw UnsupportedError('This test double only supports reads.');
+
   @override
   Future<Task> setPersonalProject({
     required String id,

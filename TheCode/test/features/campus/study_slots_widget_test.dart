@@ -70,6 +70,16 @@ void main() {
       await tapVisible(tester, find.text('Review slot').first);
       expect(find.text('2026-12-07'), findsOneWidget);
       expect(find.text('10:30'), findsOneWidget);
+      expect(find.textContaining('Add one study session'), findsOneWidget);
+      expect(find.textContaining('11:00 UTC+02:00'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('study-duration')),
+        '15',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('10:45 UTC+02:00'), findsOneWidget);
+      expect(find.textContaining('11:00 UTC+02:00'), findsNothing);
+      expect(store.writes, 0);
       await tapVisible(tester, find.text('Cancel'));
       expect(store.writes, 0);
       await tapVisible(tester, find.text('Review slot').first);

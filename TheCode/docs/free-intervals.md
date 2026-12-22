@@ -7,7 +7,9 @@ range working hours and Campus calls it study hours.
 
 Each check reads the current account's calendar again. Editing the form clears
 the last result. A failed read leaves the inputs available for **Retry search**.
-A changed account invalidates the open search. This is a read-only calculation.
+A changed account invalidates the open search. The calculation is read-only.
+Use [Preview tasks](suggestion-confirmation.md) to review a separate proposed
+change. Only an explicit confirmation can schedule or move a task.
 Closing the dialog discards the search and leaves calendar selection unchanged.
 
 ## Rules

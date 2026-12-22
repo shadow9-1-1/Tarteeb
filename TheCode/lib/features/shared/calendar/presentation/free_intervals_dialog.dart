@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/state/app_clock.dart';
 import '../../../../core/widgets/repository_error.dart';
+import '../../planning/domain/planning_records.dart';
 import '../../tasks/domain/task_deadline.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../application/calendar_view_model.dart';
 import '../domain/calendar.dart';
 import '../domain/calendar_repository.dart';
 import '../domain/free_intervals.dart';
+import '../domain/task_suggestion.dart';
+import 'task_suggestion_dialog.dart';
 
 Future<void> showFreeIntervals(
   BuildContext context,
@@ -68,6 +72,49 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
         _error = e.message;
         _window = null;
       });
+    }
+  }
+
+  Future<void> _preview(PlanningRecords records, TimeInterval gap) async {
+    final choices = TaskSuggestion.forGap(
+      records,
+      widget.page.mode,
+      gap,
+      ref.read(appClockProvider)(),
+    );
+    if (choices.isEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('No task fits this interval'),
+          content: const Text(
+            'Choose a longer future interval or add an open task. Tasks with separate linked blocks are excluded.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => TaskSuggestionDialog(
+        choices: choices,
+        calendar: widget.repository,
+        busyEntries: widget.busyEntries,
+      ),
+    );
+    if (mounted &&
+        saved == true &&
+        identical(widget.repository, ref.read(calendarRepositoryProvider))) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Task schedule saved.')));
+      Navigator.pop(context);
     }
   }
 
@@ -200,6 +247,7 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
                             w,
                             FreeIntervals.between(w.start, w.end, busy),
                             page.timeZone,
+                            (gap) => _preview(snapshot, gap),
                           );
                         },
                       ),
@@ -219,7 +267,8 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
 }
 
 class _Results extends StatelessWidget {
-  const _Results(this.window, this.intervals, this.zone);
+  const _Results(this.window, this.intervals, this.zone, this.preview);
+  final ValueChanged<TimeInterval> preview;
   final TimeInterval window;
   final List<TimeInterval> intervals;
   final String zone;
@@ -254,9 +303,19 @@ class _Results extends StatelessWidget {
         for (final interval in intervals)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${_clock(interval.start)} – ${_clock(interval.end)}',
-              style: theme.textTheme.bodyLarge,
+            child: Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${_clock(interval.start)} – ${_clock(interval.end)}',
+                  style: theme.textTheme.bodyLarge,
+                ),
+                TextButton(
+                  onPressed: () => preview(interval),
+                  child: const Text('Preview tasks'),
+                ),
+              ],
             ),
           ),
       ],

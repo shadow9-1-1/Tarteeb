@@ -27,6 +27,8 @@ regardless of which course you select.
   filters and minute ticks run locally. Resume or refresh reloads the schedule.
   Filters are temporary and suggestions are recomputed on entry.
 - **Review slot** opens an editable [study session](study-sessions.md).
+  The [preview](suggestion-confirmation.md) shows the proposed date, start
+  and end. Changing the inputs updates the preview before saving.
   Only **Save study session** writes a record. The app rechecks the current
   course ID, zone, time and availability before writing. If another activity
   now occupies that time, [review the conflict](overlap-warnings.md) and

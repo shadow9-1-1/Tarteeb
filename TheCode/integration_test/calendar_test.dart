@@ -12,6 +12,7 @@ import 'package:tarteeb/app/firebase_bootstrap.dart';
 import 'package:tarteeb/app/home_screen.dart';
 import 'package:tarteeb/core/domain/repository_failure.dart';
 import 'package:tarteeb/features/shared/calendar/application/calendar_view_model.dart';
+import 'package:tarteeb/features/shared/calendar/domain/task_suggestion.dart';
 import 'package:tarteeb/features/shared/calendar/presentation/calendar_screen.dart';
 import 'package:tarteeb/features/shared/calendar/presentation/calendar_views.dart';
 import 'package:tarteeb/features/shared/planning/data/document_codec.dart';
@@ -19,13 +20,14 @@ import 'package:tarteeb/features/shared/planning/data/owner_document_store.dart'
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
 import 'package:tarteeb/features/shared/settings/application/account_settings_view_model.dart';
 import 'package:tarteeb/features/shared/settings/domain/profile_preferences.dart';
+import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S12/FR-I02 calendar views, free intervals, timezone dates and owner isolation',
+    'FR-S12/FR-I02/FR-I04 calendar views, confirmed suggestions and owner isolation',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -306,7 +308,7 @@ void main() {
       await tap(find.byTooltip('Close'));
       final oldRepository = container().read(calendarRepositoryProvider);
       await clients.auth.signOut();
-      await account('bob');
+      final second = await account('bob');
       await mount();
       await go('/campus/calendar');
       expect(find.text('No events in this period'), findsOneWidget);
@@ -315,6 +317,86 @@ void main() {
       await hours('09:00', '10:00');
       await waitFor(find.text('09:00 – 10:00'));
       await tap(find.byTooltip('Close'));
+
+      // A free interval is only a proposal. Move a task in this account
+      // without changing either its deadline or another commitment.
+      DateTime at(int hour, [int minute = 0]) =>
+          DateTime.utc(2026, 12, 3, hour, minute);
+      final original = TaskDocument(
+        metadata: second.newMetadata(),
+        mode: TaskMode.campus,
+        title: 'Prepare slides',
+        startsAt: at(14),
+        endsAt: at(14, 30),
+        dueDate: '2026-12-04',
+        estimatedMinutes: 15,
+      );
+      await second.create(DocumentCodecs.tasks, original);
+      Future<TaskDocument> readTask() async =>
+          (await second.read(DocumentCodecs.tasks, original.metadata.id))!;
+      final before = await readTask();
+      final stale = TaskSuggestion.forGap(
+        await container()
+            .read(calendarRepositoryProvider)
+            .read(TaskMode.campus),
+        TaskMode.campus,
+        (start: at(15), end: at(16)),
+        now,
+      ).single;
+      await tap(find.text('Find free time'));
+      await hours('13:00', '14:00');
+      await tap(find.text('Preview tasks'));
+      await waitFor(find.text('Proposed time'));
+      expect(find.textContaining('14:30 UTC+00:00'), findsOneWidget);
+      expect(find.textContaining('13:30 UTC+00:00'), findsOneWidget);
+      await tap(find.text('Cancel'));
+      expect((await readTask()).metadata.updatedAt, before.metadata.updatedAt);
+      await tap(find.text('Preview tasks'));
+      final blocker = CalendarDocument(
+        metadata: second.newMetadata(),
+        mode: TaskMode.campus,
+        title: 'Office hours',
+        startsAt: at(13),
+        endsAt: at(13, 15),
+        timeZone: 'UTC',
+      );
+      await second.create(DocumentCodecs.calendar, blocker);
+      await tap(find.text('Confirm move'));
+      await waitFor(find.textContaining('task or schedule changed'));
+      expect((await readTask()).metadata.updatedAt, before.metadata.updatedAt);
+      await tap(find.widgetWithText(TextButton, 'Close'));
+      await waitFor(find.text('13:15 – 14:00'));
+      await tap(find.text('Preview tasks'));
+      await waitFor(find.textContaining('13:45 UTC+00:00'));
+      await tap(find.text('Confirm move'));
+      await waitFor(find.text('Find free time'));
+      expect(find.text('Review suggestion'), findsNothing);
+      await mount();
+      await go('/campus/calendar');
+      final moved = await readTask();
+      expect(moved.startsAt, at(13, 15));
+      expect(moved.endsAt, at(13, 45));
+      expect(moved.dueDate, original.dueDate);
+      expect(moved.estimatedMinutes, original.estimatedMinutes);
+      // Simulate a client that completed its availability check before
+      // the confirmed move. The transaction must still reject its old task.
+      await expectLater(
+        container().read(taskRepositoryProvider).applySuggestion(stale),
+        throwsA(
+          isA<RepositoryFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.conflict,
+          ),
+        ),
+      );
+      expect((await readTask()).metadata.updatedAt, moved.metadata.updatedAt);
+      final unchanged = (await second.read(
+        DocumentCodecs.calendar,
+        blocker.metadata.id,
+      ))!;
+      expect(unchanged.startsAt, blocker.startsAt);
+      expect(unchanged.endsAt, blocker.endsAt);
       await expectLater(
         oldRepository.read(TaskMode.campus),
         throwsA(

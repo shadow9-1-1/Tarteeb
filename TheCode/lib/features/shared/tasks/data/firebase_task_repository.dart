@@ -5,6 +5,7 @@ import '../../../../core/domain/field_validation.dart';
 
 import '../../../../core/domain/repository_failure.dart';
 import '../../../../core/firebase/repository_error_mapping.dart';
+import '../../calendar/domain/task_suggestion.dart';
 import '../../planning/data/document_codec.dart';
 import '../../planning/data/owner_document_store.dart';
 import '../../planning/data/planning_document_store.dart';
@@ -128,6 +129,19 @@ class FirebaseTaskRepository implements TaskRepository {
   }) => _mutate(id, TaskMode.personal, project: (expectedProjectId, projectId));
 
   @override
+  Future<void> applySuggestion(TaskSuggestion suggestion) async {
+    if (suggestion.ownerId != store.ownerId) {
+      throw const RepositoryFailure(FailureKind.forbidden);
+    }
+    await _mutate(
+      suggestion.task.id,
+      suggestion.task.mode,
+      schedule: (suggestion.start, suggestion.end),
+      suggestion: suggestion,
+    );
+  }
+
+  @override
   Future<Task> setPersonalSchedule({
     required String id,
     required DateTime? start,
@@ -156,6 +170,7 @@ class FirebaseTaskRepository implements TaskRepository {
     String? itemId,
     bool? itemCompleted,
     (DateTime?, DateTime?)? schedule,
+    TaskSuggestion? suggestion,
     (String?, String?)? project,
   }) => _run(() async {
     validateDocumentId(id);
@@ -207,6 +222,9 @@ class FirebaseTaskRepository implements TaskRepository {
             );
           }
           if (schedule != null) {
+            if (suggestion != null && !suggestion.matches(current.toDomain())) {
+              return const RepositoryFailure(FailureKind.conflict);
+            }
             final (start, end) = schedule;
             if (validateTimeInterval(start, end) != null) {
               return const RepositoryFailure(FailureKind.invalidData);

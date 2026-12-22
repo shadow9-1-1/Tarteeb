@@ -9,6 +9,7 @@ import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/repository_error.dart';
 import '../../shared/dashboard/domain/dashboard.dart';
 import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/calendar/presentation/schedule_span.dart';
 import '../../shared/planning/application/planning_providers.dart';
 import '../../shared/planning/application/planning_revision.dart';
 import '../../shared/planning/domain/planning_document.dart';
@@ -156,7 +157,12 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
             if (widget.suggestion == null) return true;
             if (records.timeZone != widget.zone ||
                 !records.courses.any(
-                  (c) => !c.archived && c.metadata.id == event.sourceId,
+                  (c) =>
+                      !c.archived &&
+                      c.metadata.id == event.sourceId &&
+                      c.code == widget.course.code &&
+                      c.term == widget.course.term &&
+                      c.title == widget.course.title,
                 ) ||
                 !event.startsAt.isAfter(ref.read(appClockProvider)())) {
               _message = 'This slot is no longer available. Close the form and choose again.';
@@ -204,7 +210,11 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
   }
 
   void _validateChanges() {
-    if (_errors.isNotEmpty) setState(() => _errors = _draft.errors);
+    if (_errors.isNotEmpty || widget.suggestion != null) {
+      setState(() {
+        if (_errors.isNotEmpty) _errors = _draft.errors;
+      });
+    }
   }
 
   Future<void> _pick(CourseEventField field) async {
@@ -349,6 +359,15 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
                   )
                 else
                   _field(CourseEventField.location, 'Location', hint: 'Hall A'),
+                if (widget.suggestion != null)
+                  if (_draft.preview case final span?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Add one study session\n${scheduleSpan(span.start, span.end, widget.zone)}\nExisting events stay in place.',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
                 if (_message != null)
                   AppErrorBanner(key: _banner, message: _message!),
                 Wrap(

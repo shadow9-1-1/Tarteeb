@@ -24,6 +24,12 @@ class CourseEventForm {
       ? int.tryParse(duration.trim())
       : null;
 
+  ({DateTime start, DateTime end})? get preview {
+    if (errors.isNotEmpty) return null;
+    final start = _start()!;
+    return (start: start, end: start.add(Duration(minutes: _minutes!)));
+  }
+
   DateTime? _start() {
     if (!ProfilePreferences.validTimeZone(zone)) return null;
     final wall = DateTime.parse('${date.trim()}T${time.trim()}:00Z');

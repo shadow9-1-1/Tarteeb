@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/task.dart';
+import '../../calendar/domain/task_suggestion.dart';
 import '../domain/task_mode.dart';
 import '../domain/task_repository.dart';
 import 'task_providers.dart';
@@ -32,6 +33,16 @@ class TaskActions {
   final TaskRepository _repository;
   final void Function(TaskMode) _onChanged;
 
+  Future<void> applySuggestion(TaskSuggestion suggestion) async {
+    await _repository.applySuggestion(suggestion);
+    await scheduleChanged(suggestion.task.mode);
+  }
+
+  Future<void> scheduleChanged(TaskMode mode) async {
+    _onChanged(mode);
+    await onReminderChange?.call(mode);
+  }
+
   Future<Task> schedule(Task task, DateTime? start, DateTime? end) async {
     if (task.mode != TaskMode.personal) {
       throw ArgumentError('Personal tasks only.');
@@ -41,8 +52,7 @@ class TaskActions {
       start: start,
       end: end,
     );
-    await onReminderChange?.call(TaskMode.personal);
-    _onChanged(TaskMode.personal);
+    await scheduleChanged(TaskMode.personal);
     return updated;
   }
 
