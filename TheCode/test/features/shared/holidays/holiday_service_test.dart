@@ -30,6 +30,8 @@ void main() {
     () async {
       final client = TrackingHolidayClient((request) async {
         expect(request.method, 'GET');
+        expect(request.headers, isEmpty);
+        expect(request.bodyBytes, isEmpty);
         expect(
           request.url.toString(),
           'https://date.nager.at/api/v4/Holidays/US/2026',

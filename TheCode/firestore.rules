@@ -5,6 +5,10 @@ service cloud.firestore {
     function owner(uid) {
       return self(uid) && !exists(/databases/$(database)/documents/accountDeletions/$(uid));
     }
+    function ownerWrite(uid) {
+      // Include a deletion request created in the same batch or transaction.
+      return self(uid) && !existsAfter(/databases/$(database)/documents/accountDeletions/$(uid));
+    }
     function recentPasswordLogin() {
       let authenticated = request.auth.token.auth_time;
       let now = request.time.toMillis() / 1000;
@@ -945,7 +949,8 @@ service cloud.firestore {
       let fields = ['mode', 'archived', 'startedAt', 'endedAt', 'durationSeconds', 'taskId', 'courseId'];
       return keys(d, 'studySessionId' in d ? fields.concat(['studySessionId']) : fields)
         && (!('studySessionId' in d) || studyLink(d, uid))
-        && (resource == null || d.get('studySessionId', null) == resource.data.get('studySessionId', null))
+        // Preserve the recorded interval, duration and links across archive edits.
+        && (resource == null || d.diff(resource.data).affectedKeys().hasOnly(['archived', 'updatedAt']))
         && interval(d.startedAt, d.endedAt) && integer(d.durationSeconds, 1, 86400)
         && duration.value(d.durationSeconds, 's') <= d.endedAt - d.startedAt
         && (d.taskId == null || d.courseId == null) && (d.courseId == null || d.mode == 'campus')
@@ -1005,7 +1010,7 @@ service cloud.firestore {
       // A missing own document can still be read for create transactions.
       allow get: if owner(uid);
       allow list: if false;
-      allow create: if owner(uid) && id(uid) && common(request.resource.data, uid)
+      allow create: if ownerWrite(uid) && id(uid) && common(request.resource.data, uid)
         && auditCreate(request.resource.data) && profile(request.resource.data);
       // Scale-only edits leave every other profile field unchanged. Avoid
       // evaluating both the full zone table and the scale on this write.
@@ -1016,7 +1021,7 @@ service cloud.firestore {
         return d.diff(resource.data).affectedKeys().hasOnly(['gradingScale', 'updatedAt'])
           && 'gradingScale' in d && gradingScale(d.gradingScale);
       }
-      allow update: if owner(uid) && common(request.resource.data, uid)
+      allow update: if ownerWrite(uid) && common(request.resource.data, uid)
         && auditUpdate(request.resource.data, uid) && (scaleEdit() || profile(request.resource.data))
         && (resource.data.get('defaultModeSelected', false) != true
           || request.resource.data.get('defaultModeSelected', false) == true);
@@ -1033,23 +1038,23 @@ service cloud.firestore {
       }
       match /habits/{habitId}/completions/{date} {
         allow get, list: if owner(uid);
-        allow create: if owner(uid) && id(habitId) && common(request.resource.data, uid)
+        allow create: if ownerWrite(uid) && id(habitId) && common(request.resource.data, uid)
           && auditCreate(request.resource.data) && habitCompletion(request.resource.data, uid, habitId, date)
           && request.resource.data.completed == true
           && request.resource.data.timeZone == getAfter(/databases/$(database)/documents/users/$(uid)/habits/$(habitId)).data.timeZone;
-        allow update: if owner(uid) && common(request.resource.data, uid)
+        allow update: if ownerWrite(uid) && common(request.resource.data, uid)
           && auditUpdate(request.resource.data, uid) && habitCompletion(request.resource.data, uid, habitId, date)
           && request.resource.data.timeZone == resource.data.timeZone;
         allow delete: if false;
       }
       match /{collection}/{documentId} {
         allow get, list: if owner(uid) && userCollection(collection);
-        allow create: if owner(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)
+        allow create: if ownerWrite(uid) && userCollection(collection) && id(documentId) && common(request.resource.data, uid)
           && auditCreate(request.resource.data) && entity(collection, request.resource.data, uid)
           && (collection != 'tasks' || completionCreate(request.resource.data))
           && (collection != 'tasks' || request.resource.data.courseId == null
             || getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(request.resource.data.courseId)).data.archived == false);
-        allow update: if owner(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
+        allow update: if ownerWrite(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
           && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid)
           && (collection != 'tasks' || completionUpdate(request.resource.data));
         allow delete: if false;

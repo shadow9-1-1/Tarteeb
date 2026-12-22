@@ -17,10 +17,11 @@ retires the lock. All other paths default to deny.
 | List, update or delete requests | Denied | Denied |
 | Get `/users/{uid}` | Allowed, including a missing own profile | Denied |
 | List/query `/users` | Denied, including filters for the caller's UID | Denied |
-| Get/list supported child collections | Allowed under the caller's UID | Denied |
-| Create/update a profile or child | Allowed with valid schema and server audit timestamps | Denied |
-| Hard delete | Denied; child records use `archived` | Denied |
-| Collection-group queries, unknown/root/nested collections | Denied | Denied |
+| Get/list supported direct child collections | Allowed under the caller's UID | Denied |
+| Create/update a profile or direct child | Requires valid schema and server audit timestamps. Focus receipt edits can change only `archived` and `updatedAt` | Denied |
+| `users/{uid}/habits/{habitId}/completions/{date}` | Get/list history. Create and toggle only under an active Personal habit with matching owner and date | Denied |
+| `users/{uid}/courses/{courseId}/materials/{fileId}` | Get/list only for an active owned Campus course. Only the backend writes metadata | Denied |
+| Client hard delete, collection-group queries and all other paths | Denied | Denied |
 
 The supported child collections are `tasks`, `courses`, `courseResources`, `meetings`, `habits`, `goals`,
 `projects`, `quickNotes`, `routines`, `focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
@@ -64,9 +65,71 @@ Expected rejected writes produce `PERMISSION_DENIED` SDK logs. These do not
 indicate a failed test: assertions specifically require permission denial, and
 valid owner operations must succeed. Use the final test summary and exit code.
 
+## Privacy audit
+
+On 2026-12-23 the local suite passed **109 rules tests**, **2 deletion worker
+tests**, **1 private file integration test** and **118 targeted Flutter tests**.
+The 15 collection paths comprise the two roots, the 11 direct children above
+and both nested collections. The Dart codec test requires a fixture for every
+`DocumentKind`. The rules suite checks that the fixture names match its test matrix.
+
+### Owner isolation and deletion
+
+- Signed-out users and a second authenticated user could neither read nor write
+  the target's data. Tests cover both directions, filtered queries, collection
+  groups, creates at unused paths, updates, overwrites and deletes. Owner
+  controls verify allowed operations against populated fixtures.
+- The original rules accepted edits to recorded focus durations and an atomic
+  batch combining a deletion request with a new task. Both regression tests
+  failed before the rule changes and passed afterward. Writes now check the
+  deletion lock after all operations in the batch. Reads check the current lock.
+- [Account deletion](account-deletion.md) requires recent password authentication,
+  confirmation and an existing profile. Tests covered receipt immutability,
+  loss of access while queued and after removal, and blocked profile recreation.
+  The worker retried interrupted Auth and file removal, removed every collection
+  under the selected UID including orphan descendants, and retired its lock.
+  Another user's identity, documents and private file survived, including a
+  file with the same course and material IDs.
+- The worker now requires storage before processing. The [course file service](course-files.md)
+  derives the UID from a verified token, checks the parent and deletion lock,
+  and uses a UID-specific object prefix. Direct client Storage access is denied.
+  These backend checks matter because [server SDKs bypass client rules](https://firebase.google.com/docs/firestore/security/rules-query).
+
+### Logs, local data and network credentials
+
+- [Application diagnostics](privacy-safe-diagnostics.md) emit fixed categories and
+  a boolean only in debug builds. No direct logging calls were found in the
+  application Functions. Course file errors return status codes. Queue reads
+  and lock retirement now share the worker's sanitized error boundary so raw
+  SDK errors cannot reach the scheduler through that path.
+- The app signs out and attempts owner-specific cleanup of settings, language,
+  timers and reminders. Server-confirmed reads and session checks guard the
+  planning store. This audit does not establish erasure of SDK caches, files
+  exported by the user, backups or other devices.
+- A pattern scan of tracked text found no matching Google API keys, private
+  key headers, JWTs, common provider tokens or long key/token query parameters.
+  Local Firebase settings and service credentials are ignored by Git. This
+  check covers the current checkout only. Firebase Android client keys are
+  visible in builds. Verify application and API restrictions for each environment
+  using [Firebase's key guidance](https://firebase.google.com/docs/projects/api-keys).
+- Holiday requests send country and year to the fixed HTTPS endpoint without
+  credentials or a body. Course transfers use an ID token in the Authorization
+  header, disable redirects and use HTTPS in live builds. The HTTP emulator
+  endpoint is limited to local hosts in development debug builds.
+
+### Verification limits
+
+Use the rules command above and the backend commands in the
+[security workflow](../../.github/workflows/firestore-security.yml). Tests used
+Node 24 and Java 21 locally. The Functions deployment target is Node 22.
+The emulator reported expression-limit diagnostics on some denied writes.
+All tested valid owner operations succeeded. The file run also emitted Node
+stream listener warnings. Production rules, IAM, scheduler execution, platform
+log retention and live key restrictions were outside the local checks.
+
 ## Verified coverage
 
-The FR-P12 emulator run passed **95 tests**. Repeat checks cover Personal
+Repeat checks cover Personal
 deadlines, duplicate dates, retained history, consecutive completions and
 full tasks with project links, tags and checklists. Coverage includes owner-only
 Personal routines, valid types, ordered steps and local progress dates.
@@ -75,19 +138,15 @@ only be saved against an active Personal task in the owner's account.
 Project coverage includes valid task links, archived and cross-owner destinations, and
 assignment of tasks with full checklists, tags and completion timestamps.
 
-- All supported entity types allow owner reads, creates and updates. Owners can
-  query and archive child records. Client hard deletion is denied.
-- Both directions, Alice to Bob and Bob to Alice: get/list/create/update/full
-  overwrite/delete denied, including valid payloads at fresh foreign paths.
-- Signed-out get/list/create/update/overwrite/delete denied for every type.
-- Ownership spoofing, transfer and removal denied.
-- Profile enumeration, collection-group queries and misleading owner filters
-  denied; unrecognized paths and custom admin-claim bypasses denied.
+- Owners can query and archive direct planning records. Clients cannot
+  hard-delete records, transfer ownership or remove ownership fields.
+- Rules reject profile enumeration, misleading owner filters, unrecognized
+  paths and attempts to override ownership with custom admin claims.
 - Mixed-owner batches fail atomically. Own transactions succeed; a foreign read
   prevents the transaction from committing.
-- Foreign/missing/wrong-mode links, mode changes, forged audit fields, unknown
-  privileged fields and schema-version changes denied. An atomic own parent/child
-  create succeeds.
+- Rules reject foreign, missing or wrong-mode links, mode changes, forged audit
+  fields, unknown privileged fields and schema-version changes. Owners can
+  create a parent and child in the same batch.
 
 The [GitHub Actions workflow](../../.github/workflows/firestore-security.yml)
 runs the same command on relevant pull requests, pushes to `main`/`develop`, and
@@ -101,9 +160,8 @@ passed. The workflow needs no secrets and performs no deployment.
 
 ## Deployment status
 
-These changes implement and test the local policy. No live rules were deployed
-or live records accessed by this task. The previously deployed deny-all baseline
-remains in place; live rollout is a separate operation.
+These checks used local emulators. No live rules were deployed or live records
+accessed. Verify the deployed policy separately before release.
 
 References: [official rules unit testing](https://firebase.google.com/docs/rules/unit-tests)
 and [query authorization](https://firebase.google.com/docs/firestore/security/rules-query).

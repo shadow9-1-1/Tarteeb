@@ -84,6 +84,10 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+test('every planning fixture has owner isolation tests', () => {
+  assert.deepEqual(new Set(kinds), new Set(examples.map(({ path }) => path.split('/')[2] ?? 'users')));
+});
+
 test('FR-C14 resources require a web URL or note and stay with one active course', async () => {
   const client = db('alice');
   const target = doc(client, 'users/alice/courseResources/new-record');
@@ -225,17 +229,54 @@ test('FR-S22 requests require recent password authentication, own profile and ex
   await assertFails(deleteDoc(target));
 });
 
+for (const [target, other] of [['alice', 'bob'], ['bob', 'alice']]) {
+  test(`accountDeletions: only ${target} may submit and read their immutable request`, async () => {
+    const path = 'accountDeletions/' + target;
+    const owner = deletionClient(target);
+    const outsiders = [deletionClient(other), db(null)];
+    for (const client of outsiders) {
+      await assertFails(setDoc(doc(client, path), deletionRequest()));
+    }
+    await assertSucceeds(setDoc(doc(owner, path), deletionRequest()));
+    for (const client of [owner, ...outsiders]) {
+      const ref = doc(client, path);
+      if (client === owner) assert.equal((await getDoc(ref)).data().status, 'queued');
+      else await assertFails(getDoc(ref));
+      await assertFails(getDocs(collection(client, 'accountDeletions')));
+      await assertFails(getDocs(query(collection(client, 'accountDeletions'), where(documentId(), '==', target))));
+      await assertFails(updateDoc(ref, { confirmed: false }));
+      await assertFails(setDoc(ref, deletionRequest()));
+      await assertFails(deleteDoc(ref));
+    }
+  });
+}
+
+test('FR-S22 a batch cannot queue deletion and mutate the owner tree together', async () => {
+  const client = deletionClient('alice');
+  const request = doc(client, 'accountDeletions/alice');
+  const task = doc(client, 'users/alice/tasks/new-record');
+  const batch = writeBatch(client);
+  batch.set(request, deletionRequest());
+  batch.set(task, dataFor('tasks', 'alice', { create: true }));
+  await assertFails(batch.commit());
+  assert.equal((await getDoc(request)).exists(), false);
+  assert.equal((await getDoc(task)).exists(), false);
+});
+
 test('FR-S22 an accepted request freezes only that owner, including nested and archived records', async () => {
   const alice = deletionClient('alice');
+  const bob = db('bob');
   await assertSucceeds(setDoc(doc(alice, 'accountDeletions/alice'), deletionRequest()));
   for (const kind of kinds) {
     await assertFails(getDoc(doc(alice, pathFor(kind, 'alice'))));
-    await assertSucceeds(getDoc(doc(db('bob'), pathFor(kind, 'bob'))));
+    await assertSucceeds(getDoc(doc(bob, pathFor(kind, 'bob'))));
+    await assertFails(updateDoc(doc(alice, pathFor(kind, 'alice')), { updatedAt: serverTimestamp() }));
+    if (kind !== 'users') {
+      await assertFails(getDocs(collection(alice, 'users/alice/' + kind)));
+      await assertFails(setDoc(doc(alice, pathFor(kind, 'alice', true)), dataFor(kind, 'alice', { create: true })));
+    }
   }
-  await assertFails(getDocs(collection(alice, 'users/alice/tasks')));
-  await assertFails(getDoc(doc(alice, 'users/alice/habits/h1/completions/2026-01-01')));
-  await assertFails(updateDoc(doc(alice, 'users/alice'), { theme: 'dark', updatedAt: serverTimestamp() }));
-  await assertFails(setDoc(doc(alice, 'users/alice/tasks/new'), dataFor('tasks', 'alice', { create: true })));
+  await assertSucceeds(setDoc(doc(bob, 'users/bob/tasks/new'), dataFor('tasks', 'bob', { create: true })));
 });
 
 test('FR-C03 meetings require valid Campus times, weekdays and a stable active course', async () => {
@@ -622,6 +663,7 @@ for (const kind of kinds) {
       await assertFails(deleteDoc(existing));
       const path = await freshTarget(kind, target);
       await assertFails(setDoc(doc(client, path), dataFor(kind, target, { create: true })));
+      await assertFails(setDoc(doc(client, path), dataFor(kind, actor, { create: true })));
       assert.equal((await getDoc(doc(db(target), path))).exists(), false);
     });
   }
@@ -649,6 +691,114 @@ for (const kind of kinds) {
   });
 }
 
+// Use past scheduled dates so an otherwise valid completion is never denied
+// just because of the emulator's local date. Metadata is server-published.
+async function nestedFixtures(uid) {
+  const habit = pathFor('habits', uid);
+  const course = pathFor('courses', uid);
+  const completions = habit + '/completions';
+  const materials = course + '/materials';
+  const completion = (date) => ({
+    schemaVersion: 1, ownerId: uid, mode: 'personal', habitId: habit.split('/').at(-1),
+    date, timeZone: dataFor('habits', uid).timeZone, completed: true,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+  const file = {
+    ownerId: uid, courseId: course.split('/').at(-1), mode: 'campus', name: 'sample.pdf',
+    type: 'application/pdf', size: 20, key: '00000000-0000-0000-0000-000000000001',
+    sha256: '0'.repeat(64), createdAt: serverTimestamp(),
+  };
+  await environment.withSecurityRulesDisabled(async context => {
+    const client = context.firestore();
+    const batch = writeBatch(client);
+    batch.update(doc(client, habit), { startDate: '2024-01-01', weekdays: [1, 3] });
+    batch.set(doc(client, completions, '2024-01-01'), completion('2024-01-01'));
+    batch.set(doc(client, materials, 'a'.repeat(20)), file);
+    await batch.commit();
+  });
+  return [
+    { path: completions, existing: '2024-01-01', fresh: '2024-01-03',
+      create: completion('2024-01-03'), edit: { completed: false, updatedAt: serverTimestamp() } },
+    { path: materials, existing: 'a'.repeat(20), fresh: 'b'.repeat(20),
+      create: file, edit: { name: 'changed.pdf' } },
+  ];
+}
+
+async function denyNestedAccess(client, fixture) {
+  const { path, existing, fresh, create, edit } = fixture;
+  const ref = doc(client, path, existing);
+  await assertFails(getDoc(ref));
+  await assertFails(getDocs(collection(client, path)));
+  await assertFails(getDocs(query(collection(client, path), where('ownerId', '==', create.ownerId))));
+  await assertFails(setDoc(doc(client, path, fresh), create));
+  await assertFails(updateDoc(ref, edit));
+  await assertFails(setDoc(ref, edit, { merge: true }));
+  await assertFails(deleteDoc(ref));
+}
+
+for (const [target, other] of [['alice', 'bob'], ['bob', 'alice']]) {
+  test(`completions and materials: ${target} alone can read, with writes limited by type`, async () => {
+    const owner = db(target);
+    const stranger = db(other);
+    const outsiders = [stranger, db(null)];
+    const fixtures = await nestedFixtures(target);
+    for (const fixture of fixtures) {
+      const { path, existing, fresh, create, edit } = fixture;
+      for (const client of outsiders) await denyNestedAccess(client, fixture);
+      const ref = doc(owner, path, existing);
+      const saved = (await assertSucceeds(getDoc(ref))).data();
+      assert.equal(saved.ownerId, target);
+      assert.equal((await assertSucceeds(getDocs(collection(owner, path)))).size, 1);
+      await assertFails(deleteDoc(ref));
+      for (const client of outsiders) {
+        await assertFails(setDoc(doc(client, path, existing), { ...saved, ...edit }));
+      }
+      const next = doc(owner, path, fresh);
+      await assertFails(setDoc(doc(stranger, path, fresh), { ...create, ownerId: other }));
+      if (path.endsWith('/completions')) {
+        await assertFails(setDoc(next, { ...create, ownerId: other }));
+        await assertFails(updateDoc(ref, { ...edit, ownerId: other }));
+        await assertSucceeds(setDoc(next, create));
+        await assertSucceeds(updateDoc(ref, edit));
+      } else {
+        await assertFails(setDoc(next, create));
+        await assertFails(updateDoc(ref, edit));
+        await assertFails(setDoc(ref, create));
+        await assertSucceeds(updateDoc(doc(owner, pathFor('courses', target)),
+          { archived: true, updatedAt: serverTimestamp() }));
+        await assertFails(getDoc(ref));
+        await assertFails(getDocs(collection(owner, path)));
+      }
+    }
+  });
+}
+
+test('deletion locks populated nested collections through the removed state', async () => {
+  const owner = deletionClient('alice');
+  const fixtures = await nestedFixtures('alice');
+  const path = 'accountDeletions/alice';
+  await assertSucceeds(setDoc(doc(owner, path), deletionRequest()));
+  for (const fixture of fixtures) await denyNestedAccess(owner, fixture);
+  await environment.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), path), { status: 'removed', retireAfter: serverTimestamp() });
+  });
+  assert.equal((await getDoc(doc(owner, path))).data().status, 'removed');
+  for (const fixture of fixtures) await denyNestedAccess(owner, fixture);
+  const profile = await freshTarget('users', 'alice');
+  await assertFails(setDoc(doc(owner, profile), dataFor('users', 'alice', { create: true })));
+  await assertFails(setDoc(doc(owner, 'users/alice/tasks/new'), dataFor('tasks', 'alice', { create: true })));
+});
+
+test('focus receipts preserve elapsed time and links when archived', async () => {
+  const receipt = doc(db('alice'), pathFor('focusSessions', 'alice'));
+  const saved = (await getDoc(receipt)).data();
+  for (const patch of [{ durationSeconds: 1 }, { taskId: null },
+    { endedAt: Timestamp.fromMillis(saved.endedAt.toMillis() + 1000) }]) {
+    await assertFails(updateDoc(receipt, { ...patch, archived: true, updatedAt: serverTimestamp() }));
+  }
+  await assertSucceeds(updateDoc(receipt, { archived: true, updatedAt: serverTimestamp() }));
+});
+
 test('profiles cannot be listed, even with an own-UID filter', async () => {
   for (const uid of ['alice', 'bob', null]) {
     await assertFails(getDocs(collection(db(uid), 'users')));
@@ -658,7 +808,7 @@ test('profiles cannot be listed, even with an own-UID filter', async () => {
 });
 
 test('collection-group queries cannot enumerate owners, even with an ownerId filter', async () => {
-  for (const kind of kinds.filter((kind) => kind !== 'users')) {
+  for (const kind of [...kinds, 'completions', 'materials', 'accountDeletions']) {
     await assertFails(getDocs(collectionGroup(db('alice'), kind)));
     await assertFails(getDocs(query(collectionGroup(db('alice'), kind), where('ownerId', '==', 'alice'))));
   }

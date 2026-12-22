@@ -68,6 +68,12 @@ test('private course uploads, enforced limits, idempotency, archive and deletion
   assert.ok(bytes.equals(Buffer.from(await read.arrayBuffer())));
   await status(403, 'GET', undefined, other.idToken);
   await status(403, 'DELETE', undefined, other.idToken);
+  // Identical course and material IDs must still resolve to separate objects.
+  await db.doc('users/' + other.localId + '/courses/math').set({
+    ownerId: other.localId, mode: 'campus', archived: false,
+  });
+  await status(204, 'POST', pdf, other.idToken);
+  assert.ok(bytes.equals(Buffer.from(await (await send('GET')).arrayBuffer())));
   const docUrl = 'http://127.0.0.1:8085/v1/projects/demo-tarteeb/databases/(default)/documents/' + file.path;
   const owner = { Authorization: 'Bearer ' + idToken };
   assert.equal((await fetch(docUrl, { headers: owner })).status, 200);
@@ -91,7 +97,12 @@ test('private course uploads, enforced limits, idempotency, archive and deletion
     status: 'queued', confirmed: true, attemptAfter: Timestamp.now(),
   });
   await status(403, 'GET');
+  await status(403, 'POST', pdf);
+  await status(403, 'DELETE');
   await processDeletions(db, getAuth(app), Timestamp.now(), bucket);
   assert.equal((await bucket.getFiles({ prefix }))[0].length, 0);
   assert.equal((await file.get()).exists, false);
+  const retained = await send('GET', undefined, other.idToken);
+  assert.equal(retained.status, 200);
+  assert.ok(pdf.equals(Buffer.from(await retained.arrayBuffer())));
 });

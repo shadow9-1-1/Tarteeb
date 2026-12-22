@@ -234,6 +234,7 @@ void main() {
     final examples = jsonDecode(
       File('docs/schema/examples.json').readAsStringSync(),
     ) as List;
+    final covered = <DocumentKind>{};
     for (final example in examples) {
       final path = (example['path'] as String).split('/');
       final collection = path.length == 2 ? 'users' : path[2];
@@ -242,6 +243,13 @@ void main() {
       );
       final json = Map<String, dynamic>.from(example['data'] as Map);
       expect(codec.toJson(codec.fromJson(path.last, path[1], json)), json);
+      covered.add(codec.kind);
     }
+    expect(
+      covered,
+      unorderedEquals(DocumentKind.values),
+      reason:
+          'Every collection needs an example for the rules isolation suite.',
+    );
   });
 }

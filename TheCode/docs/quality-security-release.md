@@ -64,7 +64,7 @@ deployments or signing configuration were changed by this review.
 - [ ] [#96 — Campus and Personal feature scenarios](https://github.com/shadow9-1-1/Tarteeb/issues/96) · [UC-03 to UC-05 test map](feature-scenarios.md)
 - [ ] [#99 — Timezones, daylight savings and timer resume](https://github.com/shadow9-1-1/Tarteeb/issues/99) · [Boundary and Android resume checks](focus-timer.md#automated-verification)
 - [ ] [#100 — Accessibility, responsive layouts and localization readiness](https://github.com/shadow9-1-1/Tarteeb/issues/100) · [Device and widget checks](accessibility.md)
-- [ ] [#101 — Privacy and rules audit for all Firestore collections](https://github.com/shadow9-1-1/Tarteeb/issues/101)
+- [ ] [#101 — Privacy and rules audit for all Firestore collections](https://github.com/shadow9-1-1/Tarteeb/issues/101) · [Owner isolation and privacy checks](firestore-security.md#privacy-audit)
 - [ ] [#102 — Release smoke testing and defect triage](https://github.com/shadow9-1-1/Tarteeb/issues/102)
 - [ ] [#103 — Requirement-to-test traceability matrix](https://github.com/shadow9-1-1/Tarteeb/issues/103)
 
