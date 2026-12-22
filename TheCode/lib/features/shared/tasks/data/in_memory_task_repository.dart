@@ -13,6 +13,9 @@ class InMemoryTaskRepository implements TaskRepository {
 
   final List<Task> _tasks;
   int _nextId = 1;
+  int _revision = 0;
+  DateTime get _stamp =>
+      DateTime.utc(2026).add(Duration(microseconds: ++_revision));
 
   @override
   Future<Task> setPersonalProject({
@@ -69,12 +72,21 @@ class InMemoryTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    TaskRepeat? repeat,
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
     TaskAttributes attributes = const TaskAttributes.empty(),
   }) async {
     _validate(title, notes, dueDate, startsAt, endsAt);
+    if (repeat != null &&
+        (mode != TaskMode.personal ||
+            dueDate == null ||
+            !repeat.schedule.includes(dueDate) ||
+            repeat.completed.contains(dueDate) !=
+                (status == TaskStatus.completed))) {
+      throw const RepositoryFailure(FailureKind.invalidData);
+    }
     if (mode != TaskMode.personal && checklist.items.isNotEmpty) {
       throw const RepositoryFailure(FailureKind.invalidData);
     }
@@ -91,6 +103,8 @@ class InMemoryTaskRepository implements TaskRepository {
       status: status,
       completedAt: status == TaskStatus.completed ? _clock().toUtc() : null,
       dueDate: dueDate,
+      repeat: repeat,
+      revision: repeat == null ? null : _stamp,
       startsAt: startsAt?.toUtc(),
       endsAt: endsAt?.toUtc(),
       checklist: checklist,
@@ -107,7 +121,20 @@ class InMemoryTaskRepository implements TaskRepository {
       (stored) => stored.id == task.id && stored.mode == task.mode,
     );
     if (index < 0) throw StateError('Task not found in this mode.');
-    final current = _tasks[index];
+    final stored = _tasks[index];
+    if ((task.repeat != null || stored.repeat != null) &&
+        task.revision != stored.revision) {
+      throw const RepositoryFailure(FailureKind.conflict);
+    }
+    if (task.repeat != null &&
+        (task.mode != TaskMode.personal ||
+            task.dueDate == null ||
+            !task.repeat!.schedule.includes(task.dueDate!) ||
+            task.repeat!.completed.contains(task.dueDate) !=
+                task.isCompleted)) {
+      throw const RepositoryFailure(FailureKind.invalidData);
+    }
+    final current = task.dueDate == null ? stored : stored.onDay(task.dueDate!);
     if (task.courseId != current.courseId ||
         (task.mode != TaskMode.personal &&
             !current.isAssignment &&
@@ -120,6 +147,7 @@ class InMemoryTaskRepository implements TaskRepository {
       throw const RepositoryFailure(FailureKind.conflict);
     }
     final saved = task.copyWith(
+      revision: task.repeat != null || stored.repeat != null ? _stamp : null,
       projectId: current.projectId,
       clearProject: current.projectId == null,
       completedAt: task.status == TaskStatus.completed
@@ -192,6 +220,11 @@ class InMemoryTaskRepository implements TaskRepository {
     final current = _tasks[index];
     final updated = current.copyWith(
       status: status,
+      repeat: current.repeat?.record(
+        current.dueDate!,
+        status == TaskStatus.completed,
+      ),
+      revision: current.repeat == null ? null : _stamp,
       completedAt: status == TaskStatus.completed && !current.isCompleted
           ? _clock().toUtc()
           : current.completedAt,

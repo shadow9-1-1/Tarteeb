@@ -53,6 +53,8 @@ class TaskActions {
     required TaskPriority priority,
     required TaskStatus status,
     Task? original,
+    RepeatFrequency? repeat,
+    bool clearRepeat = false,
     String? dueDate,
     bool dueDateChanged = false,
     DateTime? startsAt,
@@ -79,6 +81,26 @@ class TaskActions {
         validateTaskDueDate(dueDate) ??
         validateTimeInterval(start, end);
     if (error != null) throw ArgumentError(error);
+    final previous = original?.repeat;
+    final frequency = clearRepeat ? null : repeat ?? previous?.frequency;
+    final first = original == null || dueDateChanged
+        ? dueDate
+        : previous?.start ?? original.dueDate ?? dueDate;
+    final sameRule =
+        frequency != null &&
+        previous?.frequency == frequency &&
+        previous?.start == first;
+    TaskRepeat? rule;
+    if (frequency != null) {
+      if (mode != TaskMode.personal || first == null) {
+        throw ArgumentError('A Personal repeat needs a first due date.');
+      }
+      rule = sameRule ? previous! : TaskRepeat(frequency, first);
+      rule = rule.record(
+        sameRule ? original!.dueDate! : first,
+        status == TaskStatus.completed,
+      );
+    }
     final task = original == null
         ? await _repository.createTask(
             mode: mode,
@@ -87,6 +109,7 @@ class TaskActions {
             priority: priority,
             status: status,
             dueDate: dueDate,
+            repeat: rule,
             startsAt: start,
             endsAt: end,
             checklist: checklist ?? const TaskChecklist.empty(),
@@ -98,9 +121,13 @@ class TaskActions {
               notes: notes,
               priority: priority,
               status: status,
-              dueDate: dueDateChanged ? dueDate : original.dueDate,
+              repeat: rule,
+              clearRepeat: rule == null,
+              dueDate: dueDateChanged || rule != null && !sameRule
+                  ? first
+                  : original.dueDate,
               clearDueDate: dueDateChanged && dueDate == null,
-              clearDueAt: dueDateChanged,
+              clearDueAt: dueDateChanged || rule != null,
               startsAt: start,
               endsAt: end,
               clearInterval: intervalChanged && start == null && end == null,
@@ -119,11 +146,21 @@ class TaskActions {
   }
 
   Future<Task> setStatus(Task task, TaskStatus status) async {
-    final updated = await _repository.setTaskStatus(
-      id: task.id,
-      mode: task.mode,
-      status: status,
-    );
+    final updated = task.repeat != null
+        ? await _repository.updateTask(
+            task.copyWith(
+              status: status,
+              repeat: task.repeat!.record(
+                task.dueDate!,
+                status == TaskStatus.completed,
+              ),
+            ),
+          )
+        : await _repository.setTaskStatus(
+            id: task.id,
+            mode: task.mode,
+            status: status,
+          );
     await onReminderChange?.call(task.mode);
     _onChanged(task.mode);
     return updated;
@@ -137,12 +174,31 @@ class TaskActions {
     if (task.mode != TaskMode.personal && !task.isAssignment) {
       throw ArgumentError('Campus subtasks need an assignment.');
     }
-    final updated = await _repository.setChecklistItem(
-      id: task.id,
-      mode: task.mode,
-      itemId: itemId,
-      completed: completed,
-    );
+    final Task updated;
+    if (task.repeat != null) {
+      if (!task.checklist.items.any((item) => item.id == itemId)) {
+        throw ArgumentError('Unknown checklist item.');
+      }
+      updated = await _repository.updateTask(
+        task.copyWith(
+          checklist: TaskChecklist(
+            task.checklist.items.map(
+              (item) => item.id == itemId
+                  ? item.copyWith(isCompleted: completed)
+                  : item,
+            ),
+          ),
+        ),
+        expectedChecklist: task.checklist,
+      );
+    } else {
+      updated = await _repository.setChecklistItem(
+        id: task.id,
+        mode: task.mode,
+        itemId: itemId,
+        completed: completed,
+      );
+    }
     _onChanged(task.mode);
     return updated;
   }

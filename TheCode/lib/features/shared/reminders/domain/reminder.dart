@@ -131,6 +131,7 @@ abstract final class ReminderTargets {
             mode: task.mode,
             kind: CalendarEntryKind.task,
             id: task.id,
+            occurrenceDate: task.repeat == null ? null : task.dueDate,
           ),
           task.title,
           at: task.dueDate == null ? task.dueAt ?? task.startsAt : null,
@@ -154,7 +155,16 @@ abstract final class ReminderTargets {
               )) {
             return null;
           }
-          return task(t.toDomain());
+          final date = source.occurrenceDate;
+          if (t.repeat case final rule?) {
+            if (date == null ||
+                !rule.schedule.includes(date) ||
+                rule.completed.contains(date)) {
+              return null;
+            }
+            return task(t.toDomain().onDay(date));
+          }
+          return date == null ? task(t.toDomain()) : null;
         }
       }
       return null;

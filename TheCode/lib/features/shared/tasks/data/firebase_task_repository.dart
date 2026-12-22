@@ -72,6 +72,7 @@ class FirebaseTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    TaskRepeat? repeat,
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),
@@ -85,6 +86,7 @@ class FirebaseTaskRepository implements TaskRepository {
       priority: priority,
       status: status,
       dueDate: dueDate,
+      repeat: repeat,
       startsAt: startsAt,
       endsAt: endsAt,
       checklist: checklist,
@@ -93,7 +95,7 @@ class FirebaseTaskRepository implements TaskRepository {
       estimatedMinutes: attributes.estimatedMinutes,
     );
     await store.create(DocumentCodecs.tasks, document);
-    if (status == TaskStatus.completed) {
+    if (status == TaskStatus.completed || repeat != null) {
       return (await store.read(
         DocumentCodecs.tasks,
         document.metadata.id,
@@ -246,6 +248,10 @@ class FirebaseTaskRepository implements TaskRepository {
             if (current.status != status) {
               transaction.update(reference, {
                 'status': status.name,
+                if (current.repeat case final rule?)
+                  'repeat': rule
+                      .record(current.dueDate!, status == TaskStatus.completed)
+                      .toFields(),
                 'completedAt': status == TaskStatus.completed
                     ? FieldValue.serverTimestamp()
                     : null,
@@ -262,9 +268,18 @@ class FirebaseTaskRepository implements TaskRepository {
             return current.toDomain();
           }
           final task = edit!;
+          if ((task.repeat != null || current.repeat != null) &&
+              task.revision != current.metadata.updatedAt) {
+            return const RepositoryFailure(FailureKind.conflict);
+          }
+          final rollover =
+              current.repeat != null && task.dueDate != current.dueDate;
+          final previous = rollover && task.dueDate != null
+              ? current.onDay(task.dueDate!)
+              : current;
           if (expectedChecklist != null &&
-              !current.checklist.sameItems(expectedChecklist.items) &&
-              !current.checklist.sameItems(task.checklist.items)) {
+              !previous.checklist.sameItems(expectedChecklist.items) &&
+              !previous.checklist.sameItems(task.checklist.items)) {
             return const RepositoryFailure(FailureKind.conflict);
           }
           if (mode == TaskMode.campus &&
@@ -276,7 +291,8 @@ class FirebaseTaskRepository implements TaskRepository {
             current.metadata,
             DocumentKind.task,
             {
-              ...current.fields,
+              ...(Map.of(current.fields)..remove('repeat')),
+              if (task.repeat != null) 'repeat': task.repeat!.toFields(),
               'title': task.title.trim(),
               'notes': task.notes.trim(),
               'category': task.category,
@@ -286,14 +302,15 @@ class FirebaseTaskRepository implements TaskRepository {
               'status': task.status.name,
               'completedAt':
                   task.status == TaskStatus.completed &&
-                      current.status == TaskStatus.completed
+                      current.status == TaskStatus.completed &&
+                      !rollover
                   ? current.completedAt
                   : null,
               'dueDate': task.dueDate,
               'dueAt': task.dueAt,
               'startsAt': task.startsAt,
               'endsAt': task.endsAt,
-              if (expectedChecklist != null)
+              if (expectedChecklist != null || rollover)
                 current.stepField: task.checklist.toFields(),
             },
           ) as TaskDocument;
@@ -308,7 +325,13 @@ class FirebaseTaskRepository implements TaskRepository {
           'estimatedMinutes': updated.estimatedMinutes,
           'priority': updated.priority.name,
           'status': updated.status.name,
-          if (snapshot.data()!['status'] != updated.status.name)
+          if (updated.repeat != null)
+            'repeat': updated.repeat!.toFields()
+          else if (snapshot.data()!.containsKey('repeat'))
+            'repeat': FieldValue.delete(),
+          if (snapshot.data()!['status'] != updated.status.name ||
+              snapshot.data()!.containsKey('repeat') &&
+                  updated.dueDate != snapshot.data()!['dueDate'])
             'completedAt': updated.status == TaskStatus.completed
                 ? FieldValue.serverTimestamp()
                 : null,
@@ -323,7 +346,9 @@ class FirebaseTaskRepository implements TaskRepository {
           'endsAt': updated.endsAt == null
               ? null
               : Timestamp.fromDate(updated.endsAt!),
-          if (expectedChecklist != null)
+          if (expectedChecklist != null ||
+              snapshot.data()!.containsKey('repeat') &&
+                  updated.dueDate != snapshot.data()!['dueDate'])
             updated.stepField: updated.checklist.toFields(),
         });
         return updated.toDomain();
@@ -332,7 +357,8 @@ class FirebaseTaskRepository implements TaskRepository {
       maxAttempts: 3,
     );
     if (result is RepositoryFailure) throw result;
-    if ((result as Task).isCompleted && result.completedAt == null) {
+    if ((result as Task).repeat != null ||
+        result.isCompleted && result.completedAt == null) {
       return (await store.read(DocumentCodecs.tasks, id))!.toDomain();
     }
     return result;

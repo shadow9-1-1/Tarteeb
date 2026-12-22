@@ -29,6 +29,7 @@ class TaskCalendarRepository implements CalendarRepository {
           status: task.status,
           dueAt: task.dueAt,
           dueDate: task.dueDate,
+          repeat: task.repeat,
           startsAt: task.startsAt,
           endsAt: task.endsAt,
         ),

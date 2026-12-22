@@ -461,6 +461,28 @@ test('default mode selection is owner-scoped, single-valued and cannot become in
   await assertFails(updateDoc(own, { defaultModeSelected: deleteField(), updatedAt: serverTimestamp() }));
 });
 
+test('FR-P12 Personal deadlines have one completion per repeat date', async () => {
+  const target = doc(db('alice'), 'users/alice/tasks/repeated');
+  const repeat = {frequency: 'daily', start: '2028-02-29', completed: []};
+  const task = {...dataFor('tasks', 'alice', {create: true}), mode: 'personal',
+    dueAt: null, dueDate: repeat.start, courseId: null, repeat};
+  for (const patch of [{mode: 'campus'}, {dueDate: null}, {repeat: null},
+    {repeat: {...repeat, frequency: 'monthly'}}, {repeat: {...repeat, start:'2027-02-29'}},
+    {repeat: {...repeat, completed:['2028-03-01']}}]) {
+    await assertFails(setDoc(target, {...task, ...patch}));
+  }
+  await assertSucceeds(setDoc(target, task));
+  const finish = (dueDate, completed) => updateDoc(target, {dueDate, status:'completed',
+    repeat: {...repeat, completed}, updatedAt: serverTimestamp(), completedAt: serverTimestamp()});
+  await assertSucceeds(finish(repeat.start, [repeat.start]));
+  await assertFails(finish('2028-03-01', [repeat.start, repeat.start, '2028-03-01']));
+  await assertFails(finish('2028-03-01', ['2028-03-01']));
+  await assertSucceeds(finish('2028-03-01', [repeat.start, '2028-03-01']));
+  await assertSucceeds(updateDoc(target, {repeat: {...repeat, frequency: 'weekly'},
+    dueDate: repeat.start, status:'toDo', completedAt:null, updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(target, {repeat:deleteField(),updatedAt:serverTimestamp()}));
+});
+
 test('FR-P11 routines require a valid Personal template, date and ordered steps', async () => {
   const target = doc(db('alice'), 'users/alice/routines/new');
   const draft = dataFor('routines', 'alice', {create: true});
@@ -508,12 +530,14 @@ test('FR-P10 project links coexist with full checklists, tags and completion sta
   const items = Object.fromEntries(Array.from({length: 8}, (_, i) => ['m' + i, {title: 'Step', completed: true}]));
   await assertSucceeds(setDoc(task, {
     ...dataFor('tasks', 'alice', {create: true}), mode: 'personal', courseId: null, projectId: 'project-1',
-    dueAt: null, dueDate: '2000-02-29', tags: Array.from({length: 10}, (_, i) => 'tag' + i),
+    dueAt: null, dueDate: '2000-02-29', tags: Array.from({length: 10}, (_, i) => 'tag, number ' + i),
     checklist: checklistFor(items), category: 'Home',
     startsAt: Timestamp.fromMillis(1000), endsAt: Timestamp.fromMillis(2000),
   }));
   await assertSucceeds(updateDoc(task, {status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp()}));
   await assertSucceeds(updateDoc(task, {title: 'Renamed', updatedAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(task, {repeat: {frequency:'weekly',start:'2000-02-29',completed:['2000-02-29']},
+    updatedAt:serverTimestamp()}));
 });
 
 test('FR-P08 goals require Personal dates and well-formed, owned milestones', async () => {

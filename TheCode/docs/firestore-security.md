@@ -66,7 +66,9 @@ valid owner operations must succeed. Use the final test summary and exit code.
 
 ## Verified coverage
 
-The FR-P11 emulator run passed **94 tests**. Coverage includes owner-only
+The FR-P12 emulator run passed **95 tests**. Repeat checks cover Personal
+deadlines, duplicate dates, retained history, consecutive completions and
+full tasks with project links, tags and checklists. Coverage includes owner-only
 Personal routines, valid types, ordered steps and local progress dates.
 Project coverage includes valid task links, archived and cross-owner destinations, and
 assignment of tasks with full checklists, tags and completion timestamps.

@@ -1,4 +1,6 @@
 import 'task_mode.dart';
+import 'task_repeat.dart';
+export 'task_repeat.dart';
 import 'task_checklist.dart';
 import 'task_attributes.dart';
 export 'task_attributes.dart';
@@ -50,6 +52,8 @@ class Task {
     this.notes = '',
     this.priority = TaskPriority.normal,
     this.dueDate,
+    this.repeat,
+    this.revision,
     this.dueAt,
     this.startsAt,
     this.endsAt,
@@ -69,6 +73,8 @@ class Task {
   final TaskPriority priority;
   final TaskStatus status;
   final String? dueDate;
+  final TaskRepeat? repeat;
+  final DateTime? revision;
   final DateTime? dueAt;
   final DateTime? startsAt, endsAt;
 
@@ -82,12 +88,36 @@ class Task {
   int? get estimatedMinutes => attributes.estimatedMinutes;
 
   String? get editableDueDate =>
-      dueDate ?? dueAt?.toLocal().toIso8601String().substring(0, 10);
+      repeat?.start ??
+      dueDate ??
+      dueAt?.toLocal().toIso8601String().substring(0, 10);
+
+  /// Show the current occurrence or the first one if the series hasn't begun.
+  /// A saved time block stays attached to its original instant.
+  Task onDay(String today) {
+    final rule = repeat;
+    if (rule == null) return this;
+    final date = rule.activeDate(today);
+    if (date == dueDate) return this;
+    return copyWith(
+      dueDate: date,
+      status: rule.completed.contains(date)
+          ? TaskStatus.completed
+          : TaskStatus.toDo,
+      clearCompletedAt: true,
+      checklist: TaskChecklist(
+        checklist.items.map((i) => i.copyWith(isCompleted: false)),
+      ),
+    );
+  }
 
   bool get isCompleted => status == TaskStatus.completed;
 
   /// Identity and mode cannot change when editing.
   Task copyWith({
+    TaskRepeat? repeat,
+    bool clearRepeat = false,
+    DateTime? revision,
     String? projectId,
     bool clearProject = false,
     String? title,
@@ -106,6 +136,8 @@ class Task {
     TaskAttributes? attributes,
   }) => Task(
     id: id,
+    repeat: clearRepeat ? null : repeat ?? this.repeat,
+    revision: revision ?? this.revision,
     courseId: courseId,
     projectId: clearProject ? null : projectId ?? this.projectId,
     title: title ?? this.title,

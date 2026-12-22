@@ -33,6 +33,7 @@ class TaskEditorViewModel {
     required String title,
     required String notes,
     required String dueDate,
+    bool repeating = false,
     required Map<IntervalField, String> schedule,
     Task? original,
     List<ChecklistItem> checklist = const [],
@@ -60,7 +61,9 @@ class TaskEditorViewModel {
         : validateIntervalInput(schedule);
     final candidates = <TaskEditorField, String?>{
       TaskEditorField.title: validateTaskTitle(title),
-      TaskEditorField.dueDate: validateTaskDueDate(dueDate.trim()),
+      TaskEditorField.dueDate: repeating && dueDate.trim().isEmpty
+          ? 'Enter a due date.'
+          : validateTaskDueDate(dueDate.trim()),
       for (final field in IntervalField.values)
         TaskEditorField.values.byName(field.name): interval.errors[field],
       TaskEditorField.category: validateTaskCategory(category),

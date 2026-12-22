@@ -148,7 +148,7 @@ void main() {
       await enter('Habit title', 'Read daily');
       await enter('Start date', '2026-12-01');
       await enter('Reminder time', '09:15');
-      await tap(find.byType(DropdownButtonFormField<bool>));
+      await tap(find.byType(DropdownButtonFormField<String>));
       await tap(find.text('Selected weekdays').last);
       for (final label in ['Tue', 'Thu', 'Sat', 'Sun']) {
         await tap(find.widgetWithText(FilterChip, label));
@@ -218,7 +218,7 @@ void main() {
         tester.widget<TextFormField>(field('Notes')).controller!.text,
         'Remote note',
       );
-      await tap(find.byType(DropdownButtonFormField<bool>));
+      await tap(find.byType(DropdownButtonFormField<String>));
       await tap(find.text('Daily').last);
       await enter('Reminder time', '23:59');
       await tap(find.widgetWithText(FilledButton, 'Save habit'));

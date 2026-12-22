@@ -75,7 +75,7 @@ class CalendarEntryCard extends StatelessWidget {
             Text(entry.title, style: Theme.of(context).textTheme.titleSmall),
             Text(
               entry.allDay
-                  ? 'All day · Task deadline'
+                  ? 'All day · ${entry.detail}'
                   : entry.until == null
                   ? time(entry.at!)
                   : '${time(entry.at!)} – ${time(entry.until!)}',

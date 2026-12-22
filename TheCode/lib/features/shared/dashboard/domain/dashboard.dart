@@ -89,6 +89,7 @@ abstract final class DashboardCalculator {
     final end = tz.TZDateTime(zone, today.year, today.month, today.day + 7);
     final tasks = records.tasks
         .where((t) => t.mode == mode && !t.archived)
+        .map((t) => t.onDay(todayKey))
         .toList();
     final open = tasks.where((t) => t.status != TaskStatus.completed).toList();
     final courses = mode == TaskMode.campus
@@ -117,7 +118,35 @@ abstract final class DashboardCalculator {
     bool inWindow(DateTime start, DateTime? finish) =>
         start.isBefore(end) &&
         (finish == null ? !start.isBefore(now) : finish.isAfter(now));
-    for (final task in open) {
+    for (final task in tasks) {
+      if (task.repeat case final rule?) {
+        final from = DateTime.utc(today.year, today.month, today.day);
+        for (final key in rule.schedule.between(
+          from,
+          from.add(const Duration(days: 7)),
+        )) {
+          if (rule.completed.contains(key)) continue;
+          final date = LocalRepeat.parse(key);
+          final at = tz.TZDateTime(zone, date.year, date.month, date.day);
+          if (dateKey(at) != key) continue;
+          if (key == todayKey) dueToday++;
+          activities.add(
+            UpcomingActivity(
+              id: task.metadata.id,
+              kind: ActivityKind.task,
+              title: task.title,
+              at: at,
+              allDay: true,
+              detail: '${rule.frequency.label} deadline',
+            ),
+          );
+        }
+        if (TaskDeadline.isOverdue(task.toDomain(), now: now, today: today)) {
+          overdue++;
+        }
+        continue;
+      }
+      if (task.status == TaskStatus.completed) continue;
       if (TaskDeadline.isOverdue(task.toDomain(), now: now, today: today)) {
         overdue++;
       }
@@ -204,16 +233,12 @@ abstract final class DashboardCalculator {
     } else {
       for (final habit in records.habits.where((h) => !h.archived)) {
         final habitToday = local(now, habit.timeZone);
-        if (dateKey(habitToday).compareTo(habit.startDate) >= 0 &&
-            habit.weekdays.contains(habitToday.weekday)) {
+        if (habit.schedule.includes(dateKey(habitToday))) {
           habitsToday++;
         }
         if (habit.reminderMinute == null) continue;
         for (final date in dates(habit.timeZone)) {
-          if (dateKey(date).compareTo(habit.startDate) < 0 ||
-              !habit.weekdays.contains(date.weekday)) {
-            continue;
-          }
+          if (!habit.schedule.includes(dateKey(date))) continue;
           final at = _wallTime(date, habit.reminderMinute!);
           if (at != null && inWindow(at, null)) {
             activities.add(
@@ -311,7 +336,8 @@ abstract final class DashboardCalculator {
     var day = DateTime.utc(first.year, first.month, first.day);
     final stop = DateTime.utc(last.year, last.month, last.day);
     while (!day.isAfter(stop)) {
-      yield tz.TZDateTime(first.location, day.year, day.month, day.day);
+      final wall = tz.TZDateTime(first.location, day.year, day.month, day.day);
+      if (wall.day == day.day) yield wall;
       day = day.add(const Duration(days: 1));
     }
   }

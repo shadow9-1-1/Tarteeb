@@ -32,7 +32,7 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
   late final Map<HabitField, String> _initial;
   late final Map<HabitField, TextEditingController> _inputs;
   late Set<int> _days;
-  late bool _daily;
+  late String _frequency;
   DocumentMetadata? _metadata;
   HabitDocument? _submitted;
   bool _busy = false, _allowExit = false, _uncertain = false;
@@ -45,7 +45,11 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
     final habit = widget.habit;
     _metadata = habit?.metadata;
     _days = (habit?.weekdays ?? [1, 2, 3, 4, 5, 6, 7]).toSet();
-    _daily = _days.length == 7;
+    _frequency = _days.length == 7
+        ? 'Daily'
+        : _days.length == 1
+        ? 'Weekly'
+        : 'Selected weekdays';
     _initial = {
       HabitField.title: habit?.title ?? '',
       HabitField.notes: habit?.notes ?? '',
@@ -260,22 +264,31 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                   ),
                   input(HabitField.title, 'Habit title'),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<bool>(
-                    initialValue: _daily,
+                  DropdownButtonFormField<String>(
+                    initialValue: _frequency,
                     isExpanded: true,
                     itemHeight: null,
                     decoration: const InputDecoration(labelText: 'Frequency'),
-                    items: const [
-                      DropdownMenuItem(value: true, child: Text('Daily')),
-                      DropdownMenuItem(
-                        value: false,
-                        child: Text('Selected weekdays'),
-                      ),
+                    items: [
+                      for (final option in [
+                        'Daily',
+                        'Weekly',
+                        'Selected weekdays',
+                      ])
+                        DropdownMenuItem(value: option, child: Text(option)),
                     ],
                     onChanged: enabled
-                        ? (daily) => setState(() {
-                            _daily = daily!;
-                            if (_daily) _days = {1, 2, 3, 4, 5, 6, 7};
+                        ? (frequency) => setState(() {
+                            _frequency = frequency!;
+                            if (_frequency == 'Daily') {
+                              _days = {1, 2, 3, 4, 5, 6, 7};
+                            }
+                            if (_frequency == 'Weekly') {
+                              final start = DateTime.tryParse(
+                                '${_form.startDate.trim()}T00:00:00Z',
+                              );
+                              _days = {start?.weekday ?? 1};
+                            }
                           })
                         : null,
                   ),
@@ -286,11 +299,13 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _daily
+                          _frequency == 'Daily'
                               ? 'Every day · 7 days each week'
+                              : _frequency == 'Weekly'
+                              ? 'Choose one weekday'
                               : 'Select weekdays',
                         ),
-                        if (!_daily)
+                        if (_frequency != 'Daily')
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
@@ -301,7 +316,9 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                                   selected: _days.contains(day),
                                   onSelected: enabled
                                       ? (selected) => setState(() {
-                                          if (selected) {
+                                          if (_frequency == 'Weekly') {
+                                            _days = {day};
+                                          } else if (selected) {
                                             _days.add(day);
                                           } else {
                                             _days.remove(day);

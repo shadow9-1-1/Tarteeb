@@ -133,7 +133,9 @@ abstract final class CalendarCalculator {
     final tasks = records.tasks
         .where(
           (t) =>
-              t.mode == mode && !t.archived && t.status != TaskStatus.completed,
+              t.mode == mode &&
+              !t.archived &&
+              (t.repeat != null || t.status != TaskStatus.completed),
         )
         .toList();
     final courses = records.courses
@@ -149,7 +151,27 @@ abstract final class CalendarCalculator {
         .where((h) => h.mode == mode && !h.archived)
         .toList();
     for (final task in tasks) {
-      if (task.dueDate != null) {
+      if (task.repeat case final rule?) {
+        for (final date in rule.schedule.between(
+          selection.start,
+          selection.end,
+        )) {
+          if (rule.completed.contains(date) ||
+              TaskDeadline.dateKey(boundary(LocalRepeat.parse(date))) != date) {
+            continue;
+          }
+          entries.add(
+            CalendarEntry(
+              id: task.metadata.id,
+              kind: CalendarEntryKind.task,
+              title: task.title,
+              date: date,
+              occurrenceDate: date,
+              detail: '${rule.frequency.label} deadline',
+            ),
+          );
+        }
+      } else if (task.dueDate != null) {
         final date = task.dueDate!;
         final day = calendarDate(DateTime.parse(date));
         if (!day.isBefore(selection.start) && day.isBefore(selection.end)) {
@@ -186,10 +208,7 @@ abstract final class CalendarCalculator {
     for (final habit in habits) {
       if (habit.reminderMinute == null) continue;
       for (final date in _dates(start, end, habit.timeZone)) {
-        if (TaskDeadline.dateKey(date).compareTo(habit.startDate) < 0 ||
-            !habit.weekdays.contains(date.weekday)) {
-          continue;
-        }
+        if (!habit.schedule.includes(TaskDeadline.dateKey(date))) continue;
         final at = wallTime(date, habit.reminderMinute!);
         if (at != null && overlaps(at, null)) {
           entries.add(
@@ -333,7 +352,8 @@ abstract final class CalendarCalculator {
       !day.isAfter(calendarDate(last));
       day = day.add(const Duration(days: 1))
     ) {
-      yield tz.TZDateTime(first.location, day.year, day.month, day.day);
+      final wall = tz.TZDateTime(first.location, day.year, day.month, day.day);
+      if (calendarDate(wall) == day) yield wall;
     }
   }
 

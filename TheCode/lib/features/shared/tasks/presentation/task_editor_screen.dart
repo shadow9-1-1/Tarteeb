@@ -126,6 +126,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   late final TextEditingController _dueDate;
   late TaskPriority _priority;
   late TaskStatus _status;
+  late RepeatFrequency? _repeat;
   bool _saving = false;
   bool _confirming = false;
   bool _allowExit = false;
@@ -147,6 +148,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     );
     _priority = widget.original?.priority ?? TaskPriority.normal;
     _status = widget.original?.status ?? TaskStatus.toDo;
+    _repeat = widget.original?.repeat?.frequency;
     _initialInterval = intervalInputFor(
       widget.original?.startsAt,
       widget.original?.endsAt,
@@ -180,6 +182,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   }
 
   bool get _dirty =>
+      _repeat != widget.original?.repeat?.frequency ||
       _attributesDirty ||
       !(widget.original?.checklist ?? const TaskChecklist.empty()).sameItems(
         _checklist,
@@ -211,6 +214,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     tags: _tags,
     estimatedMinutes: _effort.text,
     dueDate: _dueDate.text,
+    repeating: _repeat != null,
     checklist: _checklist,
     schedule: {
       for (final entry in _interval.entries) entry.key: entry.value.text,
@@ -325,6 +329,8 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
           .save(
             mode: widget.mode,
             original: widget.original,
+            repeat: _repeat,
+            clearRepeat: _repeat == null,
             title: _title.text,
             notes: _notes.text,
             attributes: _attributesDirty
@@ -427,12 +433,45 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             const SizedBox(height: AppSpacing.lg),
             TaskDueDateField(
               key: _dueDateKey,
+              isRequired: _repeat != null,
               controller: _dueDate,
               focusNode: _dueDateFocus,
               enabled: !_saving,
               onChanged: _changed,
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (widget.mode == TaskMode.personal) ...[
+              Text('Repeat', style: Theme.of(context).textTheme.titleMedium),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final option in [null, ...RepeatFrequency.values])
+                    ChoiceChip(
+                      label: Text(option?.label ?? 'Does not repeat'),
+                      selected: _repeat == option,
+                      onSelected: _saving
+                          ? null
+                          : (_) {
+                              setState(() => _repeat = option);
+                              if (_submitted) {
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (mounted) _form.currentState?.validate();
+                                });
+                              }
+                            },
+                    ),
+                ],
+              ),
+              if (_repeat != null)
+                Text(
+                  _repeat == RepeatFrequency.daily
+                      ? 'The due date is the first day. Only the deadline repeats each day.'
+                      : 'The deadline repeats every week on the weekday of the first due date.',
+                ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
             AppIntervalFields(
               controllers: _interval,
               focusNodes: _intervalFocus,

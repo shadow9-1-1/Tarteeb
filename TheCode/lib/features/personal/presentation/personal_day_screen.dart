@@ -340,6 +340,8 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
               Text(task.title, style: Theme.of(context).textTheme.titleMedium),
               Text('${task.status.label}${late ? ' · Overdue' : ''}'),
               if (task.dueDate != null) Text('Due ${task.dueDate}'),
+              if (task.repeat case final rule?)
+                Text('Repeats ${rule.frequency.label.toLowerCase()}'),
               if (task.dueAt != null)
                 Text('Due ${_instant(task.dueAt!, day.summary.timeZone)}'),
               if (task.startsAt != null)

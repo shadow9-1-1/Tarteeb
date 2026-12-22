@@ -25,6 +25,7 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
     TaskPriority priority = TaskPriority.normal,
     TaskStatus status = TaskStatus.toDo,
     String? dueDate,
+    TaskRepeat? repeat,
     DateTime? startsAt,
     DateTime? endsAt,
     TaskChecklist checklist = const TaskChecklist.empty(),

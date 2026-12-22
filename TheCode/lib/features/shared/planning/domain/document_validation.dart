@@ -266,6 +266,8 @@ Map<String, Object?> _validateFields(
       'completedAt': (v) => _optional(v, (v) => _instant(v, 'completedAt')),
     if (kind == DocumentKind.task && fields.containsKey('projectId'))
       'projectId': _id,
+    if (kind == DocumentKind.task && fields.containsKey('repeat'))
+      'repeat': (v) => TaskRepeat.fromFields(v).toFields(),
     if (kind == DocumentKind.task && fields.containsKey('checklist'))
       'checklist': (v) => TaskChecklist.fromFields(v).toFields(),
     if (kind == DocumentKind.task && fields.containsKey('subtasks'))
@@ -311,6 +313,16 @@ Map<String, Object?> _validateFields(
 
   switch (kind) {
     case DocumentKind.task:
+      if (values.containsKey('repeat')) {
+        final rule = TaskRepeat.fromFields(values['repeat']);
+        final day = values['dueDate'];
+        if (mode != 'personal' ||
+            day is! String ||
+            !rule.schedule.includes(day) ||
+            rule.completed.contains(day) != (values['status'] == 'completed')) {
+          _invalid('Personal repeat rule');
+        }
+      }
       if (values['completedAt'] != null && values['status'] != 'completed') {
         _invalid('completion timestamp');
       }

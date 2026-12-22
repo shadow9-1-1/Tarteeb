@@ -37,7 +37,9 @@ class PersonalProjects {
     final unassigned = <Task>[];
     for (final task in tasks) {
       if (task.mode == TaskMode.personal) {
-        (members[task.projectId] ?? unassigned).add(task);
+        (members[task.projectId] ?? unassigned).add(
+          task.onDay(TaskDeadline.dateKey(today)),
+        );
       }
     }
     ProjectGroup group(ProjectDocument? project, List<Task> entries) {

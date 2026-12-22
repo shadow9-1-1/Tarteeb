@@ -80,6 +80,8 @@ abstract final class HabitSchedule {
       : '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';
   static String frequency(HabitDocument habit) => habit.weekdays.length == 7
       ? 'Daily'
+      : habit.weekdays.length == 1
+      ? 'Weekly'
       : '${habit.weekdays.length} days each week';
   static String days(HabitDocument habit) => (habit.weekdays.toList()..sort())
       .map((d) => weekdayLabels[d - 1])
@@ -100,39 +102,40 @@ abstract final class HabitSchedule {
     final start = DateTime.parse('${habit.startDate}T00:00:00Z');
     if (day.isBefore(start)) day = start;
     final result = <HabitOccurrence>[];
-    for (
-      var i = 0;
-      i < count * 7 && result.length < count && day.year <= 9999;
-      i++, day = day.add(const Duration(days: 1))
-    ) {
-      if (!habit.weekdays.contains(day.weekday)) continue;
+    for (final key in habit.schedule.between(
+      day,
+      day.add(Duration(days: (count + 1) * 7)),
+    )) {
+      if (result.length == count) break;
+      final date = DateTime.parse('${key}T00:00:00Z');
+      final midnight = tz.TZDateTime(
+        local.location,
+        date.year,
+        date.month,
+        date.day,
+      );
+      if (midnight.day != date.day) continue;
       final minute = habit.reminderMinute;
       DateTime? at;
       var skipped = false;
       if (minute != null) {
         final wall = tz.TZDateTime(
           local.location,
-          day.year,
-          day.month,
-          day.day,
+          date.year,
+          date.month,
+          date.day,
           minute ~/ 60,
           minute % 60,
         );
         skipped =
-            wall.year != day.year ||
-            wall.month != day.month ||
-            wall.day != day.day ||
+            wall.year != date.year ||
+            wall.month != date.month ||
+            wall.day != date.day ||
             wall.hour != minute ~/ 60 ||
             wall.minute != minute % 60;
         if (!skipped) at = wall.toUtc();
       }
-      result.add(
-        HabitOccurrence(
-          day.toIso8601String().substring(0, 10),
-          at,
-          skipped: skipped,
-        ),
-      );
+      result.add(HabitOccurrence(key, at, skipped: skipped));
     }
     return List.unmodifiable(result);
   }

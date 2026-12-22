@@ -48,6 +48,7 @@ final class TaskDocument extends PlanningDocument {
     TaskPriority priority = TaskPriority.normal,
     DateTime? dueAt,
     String? dueDate,
+    TaskRepeat? repeat,
     DateTime? startsAt,
     DateTime? endsAt,
     int? estimatedMinutes,
@@ -66,6 +67,7 @@ final class TaskDocument extends PlanningDocument {
          'priority': priority.name,
          'dueAt': dueAt,
          'dueDate': dueDate,
+         if (repeat != null) 'repeat': repeat.toFields(),
          'startsAt': startsAt,
          'endsAt': endsAt,
          'estimatedMinutes': estimatedMinutes,
@@ -89,6 +91,23 @@ final class TaskDocument extends PlanningDocument {
       TaskPriority.values.byName(_fields['priority']! as String);
   DateTime? get dueAt => _fields['dueAt'] as DateTime?;
   String? get dueDate => _fields['dueDate'] as String?;
+  late final TaskRepeat? repeat = _fields.containsKey('repeat')
+      ? TaskRepeat.fromFields(_fields['repeat'])
+      : null;
+
+  TaskDocument onDay(String today) {
+    if (repeat == null || repeat!.activeDate(today) == dueDate) return this;
+    final occurrence = toDomain().onDay(today);
+    return TaskDocument._decoded(metadata, {
+      ...fields,
+      'dueDate': occurrence.dueDate,
+      'status': occurrence.status.name,
+      'completedAt': null,
+      if (fields.containsKey('checklist'))
+        'checklist': occurrence.checklist.toFields(),
+    });
+  }
+
   DateTime? get startsAt => _fields['startsAt'] as DateTime?;
   DateTime? get endsAt => _fields['endsAt'] as DateTime?;
   int? get estimatedMinutes => _fields['estimatedMinutes'] as int?;
@@ -103,6 +122,8 @@ final class TaskDocument extends PlanningDocument {
 
   Task toDomain() => Task(
     id: metadata.id,
+    revision: metadata.updatedAt,
+    repeat: repeat,
     courseId: courseId,
     projectId: projectId,
     title: title,
@@ -260,6 +281,7 @@ final class HabitDocument extends PlanningDocument {
   String get title => _fields['title'] as String;
   String get notes => _fields['notes'] as String;
   List<int> get weekdays => _fields['weekdays'] as List<int>;
+  late final LocalRepeat schedule = LocalRepeat(startDate, weekdays);
   int? get reminderMinute => _fields['reminderMinute'] as int?;
   String get timeZone => _fields['timeZone'] as String;
   String get startDate => _fields['startDate'] as String;

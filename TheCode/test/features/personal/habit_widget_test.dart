@@ -127,7 +127,7 @@ void main() {
       expect(find.text('Enter a habit title.'), findsOneWidget);
       await tester.enterText(field('Habit title'), 'Read a book');
       await tester.enterText(field('Reminder time'), '09:15');
-      await tapVisible(tester, find.byType(DropdownButtonFormField<bool>));
+      await tapVisible(tester, find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tap(tester, 'Selected weekdays');
       for (final label in weekdayLabels) {
@@ -151,7 +151,7 @@ void main() {
       await mount(tester, repo);
       expect(find.text('Read a book'), findsOneWidget);
       await tap(tester, 'Edit habit');
-      await tapVisible(tester, find.byType(DropdownButtonFormField<bool>));
+      await tapVisible(tester, find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tap(tester, 'Daily');
       await tester.enterText(field('Reminder time'), '');

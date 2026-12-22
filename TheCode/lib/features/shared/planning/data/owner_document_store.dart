@@ -284,7 +284,9 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
           if (document.status.name != 'completed') {
             data['completedAt'] = null;
           } else if (current.exists &&
-              current.data()!['status'] == 'completed') {
+              current.data()!['status'] == 'completed' &&
+              (!current.data()!.containsKey('repeat') ||
+                  current.data()!['dueDate'] == document.dueDate)) {
             data['completedAt'] = current.data()!['completedAt'];
           } else {
             data['completedAt'] = FieldValue.serverTimestamp();

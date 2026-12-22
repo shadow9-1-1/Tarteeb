@@ -42,9 +42,7 @@ abstract final class HabitProgress {
       ).toIso8601String().substring(0, 10);
 
   static bool scheduled(HabitDocument habit, String date) =>
-      validateDate(date, required: true) == null &&
-      date.compareTo(habit.startDate) >= 0 &&
-      habit.weekdays.contains(DateTime.parse('${date}T00:00:00Z').weekday);
+      habit.schedule.includes(date);
 
   static String? dateError(HabitDocument habit, String date, DateTime now) {
     final error = validateDate(date, required: true);

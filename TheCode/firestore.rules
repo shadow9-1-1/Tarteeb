@@ -695,11 +695,21 @@ service cloud.firestore {
       return targetId == null || linked(uid, collection, targetId, targetMode);
     }
     function tags(v) {
+      // Validate lengths and blank entries together to keep a fully populated
+      // recurring task within the expression budget. Never interpret a tag
+      // containing the delimiter as multiple tags.
+      let joined = v.join('\u0001');
+      return v is list && v.size() <= 10 && v.toSet().size() == v.size()
+        && (v.size() == 0 || (v.join('').matches('[^\\x01]*')
+          ? joined.matches('[^\\x01]{1,32}(\\x01[^\\x01]{1,32})*')
+            && !joined.matches('(?s)(.*\\x01)?[\\s\\x{0085}\\x{00a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}]*(\\x01.*)?')
+          : individualTags(v)));
+    }
+    function individualTags(v) {
       // Pad short lists with a known valid string so every index is safe.
       // This leaves enough rule evaluations for a full assignment and course link.
       let values = v.concat(['x','x','x','x','x','x','x','x','x','x']);
-      return v is list && v.size() <= 10 && v.toSet().size() == v.size()
-        && values[0].size() <= 32 && values[0].trim() != ''
+      return values[0].size() <= 32 && values[0].trim() != ''
         && values[1].size() <= 32 && values[1].trim() != ''
         && values[2].size() <= 32 && values[2].trim() != ''
         && values[3].size() <= 32 && values[3].trim() != ''
@@ -799,12 +809,27 @@ service cloud.firestore {
         && project.ownerId == uid && project.mode == 'personal'
         && (project.archived == false || (resource != null && resource.data.get('projectId', null) == d.projectId));
     }
+    function taskRepeat(d) {
+      let r = d.repeat;
+      let old = resource == null ? {} : resource.data.get('repeat', {});
+      let history = old.get('start', '') == r.start && old.frequency == r.frequency
+        ? old.completed : [];
+      // Historical dates were validated when they were the current deadline.
+      // Only this occurrence may be added or reopened in one write.
+      return d.mode == 'personal' && d.dueDate != null
+        && r.keys().size() == 3 && r.frequency in ['daily', 'weekly']
+        && localDate(r.start) && r.start <= d.dueDate
+        && r.completed is list && r.completed.toSet().size() == r.completed.size()
+        && (d.dueDate in r.completed) == (d.status == 'completed')
+        && r.completed.removeAll([d.dueDate]) == history.removeAll([d.dueDate]);
+    }
     function task(d, uid) {
       // Required fields are accessed by common/entity and the checks below;
       // a missing required field fails closed. Legacy completion dates may be absent.
       return d.keys().hasOnly(['schemaVersion', 'ownerId', 'createdAt', 'updatedAt',
           'mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
-          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'projectId', 'checklist', 'subtasks', 'completedAt'])
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'projectId', 'checklist', 'subtasks', 'completedAt', 'repeat'])
+        && (!('repeat' in d) || taskRepeat(d))
         && (!('projectId' in d) || projectLink(d, uid))
         && (!('checklist' in d) || (d.mode == 'personal' && checklist(d.checklist)))
         && (!('subtasks' in d) || (d.courseId != null && checklist(d.subtasks)))
@@ -822,7 +847,8 @@ service cloud.firestore {
     function completionUpdate(d) {
       let stamp = d.get('completedAt', null);
       return stamp == (d.status != 'completed' ? null
-        : resource.data.status != 'completed' ? request.time
+        : resource.data.status != 'completed' ||
+          ('repeat' in resource.data && resource.data.dueDate != d.dueDate) ? request.time
         : resource.data.get('completedAt', null));
     }
     function courseGrade(d) {

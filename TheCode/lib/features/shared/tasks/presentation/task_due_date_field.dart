@@ -78,6 +78,9 @@ class TaskDueDateField extends StatelessWidget {
 }
 
 String taskDueLabel(Task task) {
+  if (task.repeat case final rule?) {
+    return 'Due ${task.dueDate} · ${rule.frequency.label}';
+  }
   if (task.dueDate != null) return 'Due ${task.dueDate}';
   if (task.dueAt != null) {
     return 'Due ${task.dueAt!.toLocal().toString().substring(0, 16)}';

@@ -393,6 +393,13 @@ void main() {
           {'theme': 'neon'},
         ],
         DocumentKind.task: [
+          {
+            'repeat': {
+              'frequency': 'monthly',
+              'start': '2028-02-29',
+              'completed': [],
+            },
+          },
           {'title': '   '},
           {'status': 'done'},
           {

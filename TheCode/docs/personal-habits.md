@@ -8,10 +8,12 @@ Dated completion and scheduled-day streaks are covered by [FR-P07](personal-habi
 
 ## Frequency and dates
 
-The SRS specifies frequency, selected weekdays and reminder time without a
-separate interval vocabulary. The form supports **Daily** and **Selected
-weekdays** using the existing weekly recurrence model:
+The form supports **Daily**, **Weekly** and **Selected weekdays** using the
+existing weekday schedule. See [FR-P12](personal-repeats.md) for task and
+habit repeat behavior.
 
+- Weekly selects one weekday and starts on or after the chosen start date.
+- Schedules with one selected day reopen as Weekly.
 - Daily saves weekdays 1–7 (Monday–Sunday).
 - Selected weekdays requires one or more distinct days. The saved frequency
   is displayed as the number of selected days each week, with the day names.

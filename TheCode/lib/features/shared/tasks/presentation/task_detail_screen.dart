@@ -192,6 +192,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(taskDueLabel(task)),
+      if (task.repeat case final rule?)
+        Text(
+          'Repeats ${rule.frequency.label.toLowerCase()} from ${rule.start}. Completing a date leaves future deadlines open.',
+        ),
       TaskOverdueIndicator(task: task),
       if (task.mode == TaskMode.personal)
         ?widget.projectControl?.call(task, !_busy),

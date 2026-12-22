@@ -72,7 +72,7 @@ abstract final class PersonalDayCalculator {
     final activeTasks = {
       for (final task in records.tasks)
         if (task.mode == TaskMode.personal && !task.archived)
-          task.metadata.id: task,
+          task.metadata.id: task.onDay(key),
     };
     final activeHabits = {
       for (final habit in records.habits)
@@ -144,8 +144,7 @@ abstract final class PersonalDayCalculator {
     for (final habit in activeHabits.values) {
       final day = DashboardCalculator.local(now, habit.timeZone);
       final date = DashboardCalculator.dateKey(day);
-      if (date.compareTo(habit.startDate) < 0 ||
-          !habit.weekdays.contains(day.weekday)) {
+      if (!habit.schedule.includes(date)) {
         continue;
       }
       final minute = habit.reminderMinute;

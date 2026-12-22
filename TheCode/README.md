@@ -186,6 +186,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Personal goals, milestone progress and manual verification](docs/personal-goals.md)
 - [Personal projects, task membership and manual verification](docs/personal-projects.md)
 - [Reusable Personal routines and manual verification](docs/personal-routines.md)
+- [Daily and weekly task and habit repeats](docs/personal-repeats.md)
 - [Smart Planning and Integrations epic: requirement links, milestone risks, integration paths and demo readiness](docs/smart-planning-integrations.md)
 - [Quality, Security and Release epic: verification issues, CI evidence, milestone risks and release gates](docs/quality-security-release.md)
 - [Repository contracts, loading, offline feedback and acknowledged writes](docs/repository-conventions.md)

@@ -170,6 +170,14 @@ Profiles never store passwords, provider tokens, privileged roles or service key
 | `tags` | Up to 10 distinct nonblank strings, max 32 each |
 | `courseId` | Nullable same-owner course ID; Campus only |
 | `projectId` | Optional same-owner project ID for Personal tasks. Omit for unassigned tasks. |
+| `repeat` | Optional Personal deadline rule with `frequency` (daily or weekly), `start` (first due date) and `completed` (distinct local dates). Requires `dueDate`. |
+
+For a repeating task, `dueDate` identifies the saved occurrence for the
+status and checklist. The repeat start stays fixed when completing later
+dates. The saved date is in `completed` exactly when its status is completed.
+The next occurrence starts with an unchecked checklist. The server records
+a new `completedAt` when completing a different date. The rule is absent on
+older records. See [Personal repeats](../personal-repeats.md).
 
 No deadline is represented by both due fields being null. Completion is the
 single `status` field, not a second potentially contradictory boolean. Scheduled
