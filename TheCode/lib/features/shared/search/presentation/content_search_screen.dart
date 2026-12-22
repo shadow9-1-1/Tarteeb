@@ -131,6 +131,8 @@ class _ResultCard extends StatelessWidget {
       CourseDocument d =>
         '/campus/courses/${Uri.encodeComponent(d.metadata.id)}',
       MeetingDocument d => '/campus/courses/${Uri.encodeComponent(d.courseId)}',
+      CourseResourceDocument d =>
+        '/campus/resources/${Uri.encodeComponent(d.courseId)}',
       HabitDocument() => '/personal/habits',
       FocusDocument() => '/${result.mode.name}/focus',
       CalendarDocument() => '/${result.mode.name}/calendar',

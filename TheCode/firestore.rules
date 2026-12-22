@@ -12,7 +12,7 @@ service cloud.firestore {
         && authenticated is int && authenticated <= now && now - authenticated <= 300;
     }
     function userCollection(collection) {
-      return collection in ['tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
       // String methods fail closed for nonstrings; combine length/character checks
@@ -836,10 +836,22 @@ service cloud.firestore {
         && d.color is string && d.color.matches('#[0-9A-Fa-f]{6}')
         && (d.credits == null || (d.credits is number && d.credits >= 0 && d.credits <= 30));
     }
+    function courseResource(d, uid) {
+      let label = '[a-z0-9]([a-z0-9-]*[a-z0-9])?';
+      let port = '(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?';
+      return keys(d, ['mode', 'archived', 'courseId', 'url', 'notes'])
+        && d.mode == 'campus' && notes(d.notes, 10000)
+        && (resource == null || resource.data.courseId == d.courseId)
+        && (d.url == null ? d.notes.trim() != ''
+          : text(d.url, 2048) && d.url.matches('(?i)https?://' + label + '(\\.' + label + ')*' + port + '([/?#][^\\s\\\\\\x00-\\x1f\\x7f]*)?'))
+        && linked(uid, 'courses', d.courseId, d.mode)
+        && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.courseId)).data.archived == false;
+    }
     function meeting(d, uid) {
       return keys(d, ['mode', 'archived', 'courseId', 'title', 'kind', 'weekday', 'startMinute', 'endMinute',
           'timeZone', 'validFrom', 'validUntil', 'room'])
         && d.mode == 'campus' && text(d.title, 160) && d.kind in ['lecture', 'lab', 'tutorial']
+        && (resource == null || resource.data.courseId == d.courseId)
         && integer(d.weekday, 1, 7) && integer(d.startMinute, 0, 1439) && integer(d.endMinute, 1, 1440)
         && d.endMinute > d.startMinute && zone(d.timeZone) && localDate(d.validFrom) && localDate(d.validUntil)
         && d.validUntil >= d.validFrom && notes(d.room, 80) && linked(uid, 'courses', d.courseId, d.mode)
@@ -916,6 +928,7 @@ service cloud.firestore {
     function entity(collection, d, uid) {
       return mode(d.mode) && d.archived is bool && (
         collection == 'tasks' ? task(d, uid) : collection == 'courses' ? course(d)
+        : collection == 'courseResources' ? courseResource(d, uid)
         : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
         : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }
@@ -974,7 +987,6 @@ service cloud.firestore {
             || getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(request.resource.data.courseId)).data.archived == false);
         allow update: if owner(uid) && userCollection(collection) && common(request.resource.data, uid) && auditUpdate(request.resource.data, uid)
           && request.resource.data.mode == resource.data.mode && entity(collection, request.resource.data, uid)
-          && (collection != 'meetings' || request.resource.data.courseId == resource.data.courseId)
           && (collection != 'tasks' || completionUpdate(request.resource.data));
         allow delete: if false;
       }

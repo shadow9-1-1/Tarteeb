@@ -113,7 +113,8 @@ abstract final class AppRoutes {
     if (RegExp(
           r'^/campus/(deadlines|courses|resources|tasks|upcoming|calendar|focus|reminders|exams|gpa)$',
         ).hasMatch(uri.path) ||
-        RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}$').hasMatch(uri.path)) {
+        RegExp(r'^/campus/(courses|resources)/[A-Za-z0-9_-]{1,128}$')
+            .hasMatch(uri.path)) {
       return uri.path;
     }
     return switch (uri.path) {

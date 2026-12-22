@@ -97,5 +97,11 @@ List<PlanningDocument> sampleDocuments(String uid, {bool resolved = true}) {
       sourceType: CalendarSource.habit,
       sourceId: 'habit-1',
     ),
+    CourseResourceDocument(
+      metadata: meta('resource-1'),
+      courseId: 'course-1',
+      url: 'https://example.org/reading',
+      notes: 'Read chapter 2',
+    ),
   ];
 }

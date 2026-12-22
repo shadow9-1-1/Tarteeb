@@ -148,6 +148,9 @@ abstract final class DocumentCodecs {
   static const users = DocumentCodec<UserDocument>._(DocumentKind.user);
   static const tasks = DocumentCodec<TaskDocument>._(DocumentKind.task);
   static const courses = DocumentCodec<CourseDocument>._(DocumentKind.course);
+  static const courseResources = DocumentCodec<CourseResourceDocument>._(
+    DocumentKind.courseResource,
+  );
   static const meetings = DocumentCodec<MeetingDocument>._(
     DocumentKind.meeting,
   );
@@ -160,6 +163,7 @@ abstract final class DocumentCodecs {
     users,
     tasks,
     courses,
+    courseResources,
     meetings,
     habits,
     focus,

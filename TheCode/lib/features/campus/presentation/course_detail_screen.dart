@@ -184,6 +184,16 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
         ),
         const SizedBox(height: 12),
         CourseManagement(courseId: widget.courseId),
+        if (!course.archived)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  context.go('/campus/resources/${course.metadata.id}'),
+              icon: const Icon(Icons.folder_open_outlined),
+              label: const Text('Links and notes'),
+            ),
+          ),
         const SizedBox(height: 16),
         CourseProgress(metrics: detail.metrics),
         if (!course.archived) ...[

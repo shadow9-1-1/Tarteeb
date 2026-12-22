@@ -112,6 +112,12 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                       label: const Text('GPA estimator'),
                     ),
                   if (mode == TaskMode.campus)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/campus/resources'),
+                      icon: const Icon(Icons.folder_open_outlined),
+                      label: const Text('Resources'),
+                    ),
+                  if (mode == TaskMode.campus)
                     OutlinedButton(
                       onPressed: () => context.go('/campus/assignments'),
                       child: const Text('View assignments'),

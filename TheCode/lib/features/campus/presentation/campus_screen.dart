@@ -14,6 +14,7 @@ import '../application/campus_providers.dart';
 import '../domain/campus_data.dart';
 import 'course_management.dart';
 import 'course_detail_screen.dart';
+import 'course_resources_screen.dart';
 
 /// Every section scrolls with the workspace, including at large text sizes.
 class CampusScreen extends ConsumerWidget {
@@ -21,8 +22,9 @@ class CampusScreen extends ConsumerWidget {
   final String? section, courseId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(liveDashboardEnabledProvider) && section != 'resources'
+  Widget build(BuildContext context, WidgetRef ref) => section == 'resources'
+      ? const CourseResourcesScreen()
+      : ref.watch(liveDashboardEnabledProvider)
       ? section == 'course' && courseId != null
             ? CourseDetailScreen(key: ValueKey(courseId), courseId: courseId!)
             : ModeDashboardScreen(
@@ -78,17 +80,6 @@ class CampusScreen extends ConsumerWidget {
         );
 
   Widget _content(BuildContext context, CampusData data) {
-    if (section == 'resources') {
-      return const Column(
-        children: [
-          CampusIllustration(icon: Icons.folder_open_outlined),
-          AppEmptyState(
-            title: 'Your resource shelf',
-            message: 'Course files and shared notes will live here. Uploads are not available in Phase 1.',
-          ),
-        ],
-      );
-    }
     if (section == 'course') {
       final matches = data.courses.where((course) => course.id == courseId);
       if (matches.isEmpty) {
@@ -117,7 +108,7 @@ class CampusScreen extends ConsumerWidget {
           const AppEmptyState(
             icon: Icons.folder_open_outlined,
             title: 'Course materials',
-            message: 'Files and lecture notes are a Phase 1 placeholder.',
+            message: 'Sign in to add course links and notes.',
           ),
         ],
       );

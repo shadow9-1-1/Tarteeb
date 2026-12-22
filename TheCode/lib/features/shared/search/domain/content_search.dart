@@ -13,6 +13,7 @@ class ContentResult {
   String get kindLabel => switch (document) {
     TaskDocument() => 'Task',
     CourseDocument() => 'Course',
+    CourseResourceDocument() => 'Course resource',
     MeetingDocument() => 'Meeting',
     HabitDocument() => 'Habit',
     FocusDocument() => 'Focus session',
@@ -68,6 +69,7 @@ abstract final class ContentSearch {
             '${d.code} · ${d.title}',
             '${d.term} ${d.instructor} ${d.room}',
           ),
+          CourseResourceDocument d => (d.url ?? 'Course note', d.notes),
           MeetingDocument d => (
             d.title,
             '${d.meetingKind.name} ${d.room} ${courses[d.courseId]?.title ?? ''} ${courses[d.courseId]?.code ?? ''}',

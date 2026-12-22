@@ -204,7 +204,15 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.invalidData,
             );
           }
+          if (codec.kind == DocumentKind.courseResource &&
+              existing.fields['courseId'] != document.fields['courseId']) {
+            return StoreRejection(
+              'Cannot change the course.',
+              FailureKind.invalidData,
+            );
+          }
           if ((codec.kind == DocumentKind.user ||
+                  codec.kind == DocumentKind.courseResource ||
                   codec.kind == DocumentKind.course ||
                   codec.kind == DocumentKind.meeting ||
                   codec.kind == DocumentKind.habit) &&
@@ -243,6 +251,7 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
             );
           }
           if ((codec.kind == DocumentKind.meeting ||
+                  codec.kind == DocumentKind.courseResource ||
                   (document is CalendarDocument &&
                       (document.isExam || document.isStudySession)) ||
                   (create && codec.kind == DocumentKind.task)) &&

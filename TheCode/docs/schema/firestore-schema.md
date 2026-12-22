@@ -1,6 +1,6 @@
 # Firestore schema v1
 
-This schema defines private user, task, course, meeting, habit, focus-session and
+This schema defines private user, task, course, course resource, meeting, habit, focus-session and
 calendar-event documents. Models and codecs live in
 `lib/features/shared/planning/data/`. They form a shared persistence contract;
 the existing Campus/Personal dashboard fixtures remain presentation/demo data.
@@ -16,6 +16,7 @@ and mode dashboards now use these repositories; see
 | User / `UserDocument` | `users/{uid}` | Profile has `defaultMode` only |
 | Task / `TaskDocument` | `users/{uid}/tasks/{id}` | `campus` or `personal` |
 | Course / `CourseDocument` | `users/{uid}/courses/{id}` | `campus` |
+| Course resource / `CourseResourceDocument` | `users/{uid}/courseResources/{id}` | `campus` |
 | Meeting / `MeetingDocument` | `users/{uid}/meetings/{id}` | `campus` |
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
 | Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
@@ -185,6 +186,19 @@ stored aggregate or extra index is needed.
 Course codes are display values, not unique keys. IDs are the stable identity
 across course edits and repeated terms.
 
+### Course resource
+
+| Field | Type / validation |
+| --- | --- |
+| `courseId` | Immutable relative ID of an active Campus course belonging to the same user |
+| `url` | Nullable HTTP or HTTPS URL with host, up to 2,048 characters. Embedded credentials and whitespace are rejected. |
+| `notes` | Plain text up to 10,000 characters. A nonblank note is required when `url` is null. |
+
+[FR-C14](../course-resources.md) uses stable document IDs for independent
+attachments. The per-course query filters by `mode`, `archived` and `courseId`
+and pages by document ID. Archive preserves the record. Course renames and
+grade updates leave attachments unchanged.
+
 ### Meeting
 
 | Field | Type / validation |
@@ -276,7 +290,7 @@ immutable results; a direct read also returns archived records for historical
 links/details. Feature adapters must check the returned mode before displaying
 an ID in a mode-specific route.
 
-Hard deletes are blocked for all seven entities so they cannot leave dangling
+Hard deletes are blocked for all eight entities so they cannot leave dangling
 links. Archive a record by updating `archived`; archived targets remain valid
 historical links. Archiving does not automatically archive dependents. The
 [FR-S22 account deletion worker](../account-deletion.md) uses the Admin SDK

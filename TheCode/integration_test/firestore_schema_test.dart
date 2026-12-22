@@ -423,6 +423,11 @@ void main() {
           {'durationSeconds': 90000},
           {'endedAt': Timestamp.fromDate(DateTime.utc(2000))},
         ],
+        DocumentKind.courseResource: [
+          {'url': 'file:///invalid'},
+          {'url': null, 'notes': ' '},
+          {'courseId': 'missing'},
+        ],
         DocumentKind.calendar: [
           {'sourceId': null},
           {'endsAt': Timestamp.fromDate(DateTime.utc(2000))},

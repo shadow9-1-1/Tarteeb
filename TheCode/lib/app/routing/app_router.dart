@@ -10,6 +10,7 @@ import '../../features/shared/search/domain/content_query.dart';
 import '../../features/shared/search/presentation/content_search_screen.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
+import '../../features/campus/presentation/course_resources_screen.dart';
 import '../../features/campus/presentation/campus_tasks_screen.dart';
 import '../../features/campus/presentation/assignment_editor_screen.dart';
 import '../../features/campus/presentation/assignment_list_screen.dart';
@@ -475,6 +476,19 @@ GoRouter createAppRouter({
                                     'course-${state.pathParameters['courseId']}',
                                 child: CampusScreen(
                                   section: 'course',
+                                  courseId: state.pathParameters['courseId'],
+                                ),
+                              ),
+                            ),
+                          ]
+                        : section == 'resources'
+                        ? [
+                            GoRoute(
+                              path: ':courseId',
+                              builder: (context, state) => ModeWorkspace(
+                                workspaceLabel: workspaceLabel,
+                                mode: 'campus-course-resources',
+                                child: CourseResourcesScreen(
                                   courseId: state.pathParameters['courseId'],
                                 ),
                               ),

@@ -102,6 +102,22 @@ List<String> _tags(Object? value) {
   return List<String>.unmodifiable(tags);
 }
 
+// Only absolute web links. Do not send credentials or custom schemes to
+// an external app. Keep the original URL, including query and fragment.
+final _webAddress = RegExp(
+  r'^https?://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::[1-9][0-9]{0,4})?(?:[/?#][^\s\\\x00-\x1f\x7f]*)?$',
+  caseSensitive: false,
+);
+
+bool validCourseUrl(String value) {
+  if (value.length > 2048 || !_webAddress.hasMatch(value)) return false;
+  final uri = Uri.tryParse(value);
+  return uri != null &&
+      uri.host.isNotEmpty &&
+      uri.port > 0 &&
+      uri.port <= 65535;
+}
+
 final _modeFields = <String, _Validator>{
   'mode': (v) => _choice(v, TaskMode.values.map((e) => e.name)),
   'archived': _boolean,
@@ -149,6 +165,15 @@ final _schemas = <DocumentKind, Map<String, _Validator>>{
       if (v is! num || !v.isFinite || v < 0 || v > 30) _invalid('credits');
       return v.toDouble();
     },
+  },
+  DocumentKind.courseResource: {
+    ..._modeFields,
+    'courseId': _id,
+    'url': (v) => _optional(v, (url) {
+      if (url is! String || !validCourseUrl(url)) _invalid('resource URL');
+      return url;
+    }),
+    'notes': (v) => _text(v, 'notes', 10000, empty: true),
   },
   DocumentKind.meeting: {
     ..._modeFields,
@@ -264,6 +289,11 @@ Map<String, Object?> _validateFields(
       interval('startsAt', 'endsAt', optional: true);
       if (values['dueAt'] != null && values['dueDate'] != null) {
         _invalid('due date alternatives');
+      }
+    case DocumentKind.courseResource:
+      if (values['url'] == null &&
+          (values['notes']! as String).trim().isEmpty) {
+        _invalid('empty resource');
       }
     case DocumentKind.meeting:
       if ((values['endMinute']! as int) <= (values['startMinute']! as int) ||

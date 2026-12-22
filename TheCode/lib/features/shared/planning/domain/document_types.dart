@@ -155,6 +155,31 @@ final class CourseDocument extends PlanningDocument {
   String? get grade => _fields['grade'] as String?;
 }
 
+final class CourseResourceDocument extends PlanningDocument {
+  CourseResourceDocument({
+    required DocumentMetadata metadata,
+    required String courseId,
+    String? url,
+    String notes = '',
+    bool archived = false,
+  }) : super(metadata, DocumentKind.courseResource, {
+         'mode': TaskMode.campus.name,
+         'archived': archived,
+         'courseId': courseId,
+         'url': url,
+         'notes': notes,
+       });
+
+  CourseResourceDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.courseResource, fields);
+
+  String get courseId => _fields['courseId'] as String;
+  String? get url => _fields['url'] as String?;
+  String get notes => _fields['notes'] as String;
+}
+
 final class MeetingDocument extends PlanningDocument {
   MeetingDocument({
     required DocumentMetadata metadata,

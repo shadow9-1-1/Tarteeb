@@ -270,6 +270,7 @@ void main() {
     );
     final router = await mount(tester, store);
     expect(find.text('No linked assignments'), findsOneWidget);
+    expect(find.text('Links and notes'), findsOneWidget);
     expect(find.text('No assignments to measure yet.'), findsOneWidget);
     expect(find.textContaining('0 of 0'), findsNothing);
     expect(find.text('No upcoming events'), findsOneWidget);
@@ -284,6 +285,7 @@ void main() {
       );
     await tap(tester, find.text('Refresh'));
     expect(find.textContaining('This course is archived.'), findsOneWidget);
+    expect(find.text('Links and notes'), findsNothing);
     expect(find.text('No upcoming events'), findsNothing);
     expect(find.text('Edit course'), findsNothing);
     expect(find.text('Weekly meetings'), findsNothing);

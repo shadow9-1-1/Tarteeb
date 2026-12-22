@@ -13,7 +13,7 @@ const projectId = 'demo-tarteeb-rules';
 const root = new URL('../../', import.meta.url);
 const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
 const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
-const kinds = ['users', 'tasks', 'courses', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
 let environment;
 
 function exampleFor(kind) {
@@ -83,6 +83,29 @@ beforeEach(async () => {
 });
 
 after(async () => { await environment?.cleanup(); });
+
+test('FR-C14 resources require a web URL or note and stay with one active course', async () => {
+  const client = db('alice');
+  const target = doc(client, 'users/alice/courseResources/new-record');
+  const draft = dataFor('courseResources', 'alice', {create: true});
+  for (const changes of [
+    {url: null, notes: ' \n '}, {notes: 'x'.repeat(10001)}, {url: 'https://example.org/' + 'x'.repeat(2048)},
+    {mode: 'personal'}, {courseId: 'missing'}, {courseId: 'bob-only'}, {courseId: null},
+    ...['javascript:alert(1)', 'file:///tmp/f', 'https://', 'example.org', 'https://x y',
+      'https://user@example.org', 'https://example.org:65536', 'https://x/path\\bad'].map(url => ({url})),
+  ]) {
+    await assertFails(setDoc(target, {...draft, ...changes}));
+  }
+  await assertSucceeds(setDoc(target, {...draft, url: null, notes: 'Week 1\nRead chapter 2'}));
+  const edit = (fields) => updateDoc(target, {...fields, updatedAt: serverTimestamp()});
+  await assertSucceeds(edit({url: 'https://example.org:8443/week?q=2#lab', notes: ''}));
+  await assertSucceeds(edit({url: 'http://example.org', notes: 'Updated'}));
+  await assertSucceeds(setDoc(doc(client, 'users/alice/courses/second'), dataFor('courses', 'alice', {create: true})));
+  await assertFails(edit({courseId: 'second'}));
+  await assertSucceeds(updateDoc(doc(client, pathFor('courses', 'alice')), {archived: true, updatedAt: serverTimestamp()}));
+  await assertFails(edit({notes: 'Stale'}));
+  await assertFails(setDoc(doc(client, 'users/alice/courseResources/late'), draft));
+});
 
 test('FR-C13 GPA scale and grades are owner-scoped and bounded', async () => {
   const client = db('alice');

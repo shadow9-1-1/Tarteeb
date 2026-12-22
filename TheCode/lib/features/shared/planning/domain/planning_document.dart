@@ -13,6 +13,7 @@ enum DocumentKind {
   user('users'),
   task('tasks'),
   course('courses'),
+  courseResource('courseResources'),
   meeting('meetings'),
   habit('habits'),
   focus('focusSessions'),
@@ -74,6 +75,10 @@ sealed class PlanningDocument {
     DocumentKind.user => UserDocument._decoded(metadata, fields),
     DocumentKind.task => TaskDocument._decoded(metadata, fields),
     DocumentKind.course => CourseDocument._decoded(metadata, fields),
+    DocumentKind.courseResource => CourseResourceDocument._decoded(
+      metadata,
+      fields,
+    ),
     DocumentKind.meeting => MeetingDocument._decoded(metadata, fields),
     DocumentKind.habit => HabitDocument._decoded(metadata, fields),
     DocumentKind.focus => FocusDocument._decoded(metadata, fields),
