@@ -71,7 +71,7 @@ rescheduled; any agreed deferral of milestone scope needs a recorded rationale.
 ### Future — outside semester acceptance
 
 - [ ] [#67 · FR-C15 — PDF/image attachments with access and size limits](https://github.com/shadow9-1-1/Tarteeb/issues/67) · [Implementation and verification](course-files.md)
-- [ ] [#70 · FR-C18 — Approved university schedule imports](https://github.com/shadow9-1-1/Tarteeb/issues/70)
+- [ ] [#70 · FR-C18 — Approved university schedule imports](https://github.com/shadow9-1-1/Tarteeb/issues/70) · [SS-to-ical implementation and verification](university-import.md)
 
 ## Integration paths and remaining work
 

@@ -193,6 +193,73 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     );
   }
 
+  /// Read all targets before writing. Stable IDs make an acknowledged or
+  /// interrupted import safe to repeat without replacing any local edits.
+  Future<int> addCampusSchedule(
+    List<CourseDocument> courses,
+    List<MeetingDocument> meetings,
+  ) async {
+    _checkSession();
+    final ids = courses.map((c) => c.metadata.id).toSet();
+    final records = <PlanningDocument>[...courses, ...meetings];
+    if (ids.isEmpty ||
+        meetings.isEmpty ||
+        ids.length != courses.length ||
+        records.any(
+          (d) =>
+              d.metadata.ownerId != ownerId ||
+              d.archived ||
+              d.mode != TaskMode.campus ||
+              !d.metadata.id.startsWith('ss_'),
+        ) ||
+        meetings.any((m) => !ids.contains(m.courseId)) ||
+        meetings.map((m) => m.metadata.id).toSet().length != meetings.length) {
+      throw StoreRejection('Invalid schedule scope.', FailureKind.invalidData);
+    }
+    final result = await _firestore.runTransaction<int>(
+      (transaction) async {
+        final missing = <PlanningDocument>[];
+        for (final record in records) {
+          _checkSession();
+          final snapshot = await transaction.get(
+            _reference(record.kind, record.metadata.id),
+          );
+          final stored = snapshot.data();
+          if (stored == null) {
+            missing.add(record);
+          } else if (stored['ownerId'] != ownerId ||
+              stored['mode'] != 'campus' ||
+              stored['archived'] != false ||
+              (record is MeetingDocument &&
+                  stored['courseId'] != record.courseId)) {
+            return -1;
+          }
+        }
+        _checkSession();
+        for (final record in missing) {
+          final data = switch (record) {
+            CourseDocument c => DocumentCodecs.courses.toFirestore(c),
+            MeetingDocument m => DocumentCodecs.meetings.toFirestore(m),
+            _ => throw const FormatException('Invalid schedule item.'),
+          };
+          data['createdAt'] = data['updatedAt'] = FieldValue.serverTimestamp();
+          transaction.set(_reference(record.kind, record.metadata.id), data);
+        }
+        return missing.whereType<MeetingDocument>().length;
+      },
+      timeout: const Duration(seconds: 60),
+      maxAttempts: 3,
+    );
+    _checkSession(afterWrite: true);
+    if (result < 0) {
+      throw StoreRejection(
+        'An imported record is unavailable.',
+        FailureKind.conflict,
+      );
+    }
+    return result;
+  }
+
   @override
   Future<void> create<T extends PlanningDocument>(
     DocumentCodec<T> codec,

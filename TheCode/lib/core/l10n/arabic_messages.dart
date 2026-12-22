@@ -1,6 +1,40 @@
 /// English source messages and their Arabic equivalents. Numbered slots are
 /// substituted once, so entered content is never treated as a message key.
 const arabicMessages = <String, String>{
+  'Import schedule': 'استيراد الجدول',
+  'No weekly classes found.': 'لم يتم العثور على حصص أسبوعية.',
+  'Choose a calendar of 512 KiB or less.':
+      'اختر تقويمًا لا يتجاوز ٥١٢ كيبي بايت.',
+  'Choose a valid Zewail City SS-to-ical weekly schedule. Check the file format, dates and class types.': 'اختر جدولًا أسبوعيًا صالحًا لمدينة زويل من SS-to-ical. تحقق من صيغة الملف والتواريخ وأنواع الحصص.',
+  'Choose a single term with up to 12 courses and 80 weekly classes.':
+      'اختر فصلًا دراسيًا واحدًا يضم ١٢ مقررًا و٨٠ حصة أسبوعية كحد أقصى.',
+  'Could not read the calendar. Choose the file again.':
+      'تعذّرت قراءة التقويم. اختر الملف مجددًا.',
+  'Import not confirmed. Check your connection and retry. Existing classes will be kept.':
+      'لم يتأكد الاستيراد. تحقق من اتصالك وأعد المحاولة. ستبقى الحصص الحالية.',
+  'An imported course or class is archived or unavailable. Check your courses before importing.': 'أحد المقررات أو الحصص المستوردة مؤرشف أو غير متاح. راجع مقرراتك قبل الاستيراد.',
+  'Import complete': 'اكتمل الاستيراد',
+  'Review schedule': 'مراجعة الجدول',
+  'These classes are already saved.': 'هذه الحصص محفوظة بالفعل.',
+  'Weekly classes added: {0}': 'الحصص الأسبوعية المضافة: {0}',
+  'Existing classes kept: {0}': 'الحصص الحالية التي احتُفظ بها: {0}',
+  'Select calendar.ics from your own SS-to-ical export. Review the classes before saving them to Campus.': 'اختر ملف calendar.ics الذي صدّرته من SS-to-ical. راجع الحصص قبل حفظها في وضع الجامعة.',
+  'Open Self-Service': 'فتح الخدمة الذاتية',
+  'Academic term': 'الفصل الدراسي',
+  'Example: Spring 2027': 'مثال: ربيع ٢٠٢٧',
+  'Enter a term of 1 to 80 characters.':
+      'أدخل اسم الفصل الدراسي من حرف واحد إلى ٨٠ حرفًا.',
+  'Use the same term name when importing again. Times are in Cairo local time.':
+      'استخدم اسم الفصل نفسه عند إعادة الاستيراد. المواعيد بتوقيت القاهرة.',
+  '{0} courses · {1} weekly classes': 'المقررات: {0} · الحصص الأسبوعية: {1}',
+  'Cairo local time. Existing classes are kept. No classes will be removed.':
+      'المواعيد بتوقيت القاهرة. ستبقى الحصص الحالية ولن تُحذف أي حصة.',
+  'Reading schedule': 'جارٍ قراءة الجدول',
+  'Importing schedule': 'جارٍ استيراد الجدول',
+  'Choose .ics file': 'اختيار ملف ‎.ics',
+  'Change file': 'تغيير الملف',
+  'Confirm import': 'تأكيد الاستيراد',
+  'View first week': 'عرض الأسبوع الأول',
   'Course resources': 'موارد المقرر',
   'Choose a course to view its files, links and notes.':
       'اختر مقررًا لعرض ملفاته وروابطه وملاحظاته.',

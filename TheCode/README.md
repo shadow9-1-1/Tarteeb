@@ -55,6 +55,8 @@ Arabic mirrors the interface. Signed-in choices are saved per account on this de
 In Campus, open **Resources**, choose an active course and use **Attach file**
 for [private PDF, JPEG and PNG materials](docs/course-files.md) up to 5 MiB each.
 See the deployment prerequisites before enabling uploads on a live project.
+In **Campus → Weekly timetable → Import schedule**, review a Zewail City
+[SS-to-ical export](docs/university-import.md) and add its weekly classes.
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

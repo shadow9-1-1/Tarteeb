@@ -13,6 +13,7 @@ import '../application/timetable_providers.dart';
 import '../domain/meeting_form.dart';
 import '../domain/timetable.dart';
 import 'schedule_warnings.dart';
+import 'schedule_import_dialog.dart';
 
 class TimetableScreen extends ConsumerStatefulWidget {
   const TimetableScreen({this.week, super.key});
@@ -76,6 +77,21 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 onPressed: () => context.go('/campus/courses'),
                 child: Text(context.tr("Courses")),
               ),
+              if (!sample)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(context.tr('Import schedule')),
+                  onPressed: () async {
+                    final week = await showDialog<DateTime>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => const ScheduleImportDialog(),
+                    );
+                    if (context.mounted && week != null) {
+                      context.go(timetableLocation(week));
+                    }
+                  },
+                ),
               if (!sample)
                 TextButton(
                   onPressed: () => context.go('/campus/study-slots'),
@@ -175,7 +191,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         Semantics(
           header: true,
           child: Text(
-            '${meetingDays[day.date.weekday - 1]} · $date${today ? context.tr(" · Today") : ''}',
+            '${context.tr(meetingDays[day.date.weekday - 1])} · $date${today ? context.tr(" · Today") : ''}',
             key: ValueKey('timetable-day-${TaskDeadline.dateKey(day.date)}'),
             style: theme.textTheme.titleMedium?.copyWith(
               color: today ? theme.colorScheme.primary : null,

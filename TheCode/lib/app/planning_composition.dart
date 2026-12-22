@@ -7,6 +7,8 @@ import '../features/personal/application/habit_providers.dart';
 import '../features/campus/application/campus_providers.dart';
 import '../features/campus/data/firebase_course_file_repository.dart';
 import '../features/campus/domain/course_file.dart';
+import '../features/campus/domain/university_schedule.dart';
+import '../features/campus/data/firebase_schedule_import_repository.dart';
 import '../features/shared/planning/domain/planning_records.dart';
 import '../features/personal/application/time_block_providers.dart';
 import '../features/personal/data/in_memory_personal_repository.dart';
@@ -38,6 +40,20 @@ import '../features/shared/summary/data/preview_summary_repository.dart';
 import '../features/shared/data_export/data/firebase_data_export_repository.dart';
 import '../features/shared/data_export/domain/data_export_repository.dart';
 import '../features/shared/reminders/application/reminder_controller.dart';
+
+ScheduleImportRepository composeScheduleImportRepository(Ref ref) {
+  final session = ref.watch(planningSessionProvider);
+  final clients = ref.watch(firebaseClientsProvider);
+  final accounts = ref.watch(registrationRepositoryProvider)!;
+  return FirebaseScheduleImportRepository(
+    OwnerDocumentStore(
+      auth: clients.auth,
+      firestore: clients.firestore,
+      sessionIsCurrent: () =>
+          session.active && session.ownerId == accounts.readyOwnerId,
+    ),
+  );
+}
 
 CourseFileRepository composeCourseFileRepository(Ref ref) {
   final session = ref.watch(planningSessionProvider);
