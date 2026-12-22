@@ -82,6 +82,12 @@ abstract final class AppRoutes {
           : TaskMode.campus;
       return ContentQuery.parse(uri.queryParameters, mode).location(mode);
     }
+    if (uri.path == '/campus/focus') {
+      final study = uri.queryParameters['study'];
+      return study != null && RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(study)
+          ? Uri(path: uri.path, queryParameters: {'study': study}).toString()
+          : uri.path;
+    }
     if (uri.path == '/personal/focus') {
       final task = uri.queryParameters['task'];
       return task != null && RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(task)

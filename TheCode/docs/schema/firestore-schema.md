@@ -214,11 +214,12 @@ by v1 rules, and no completion/streak persistence is claimed here.
 | `durationSeconds` | Integer 1–86,400; actual active time no greater than elapsed time |
 | `taskId` | Nullable same-owner, same-mode task ID |
 | `courseId` | Nullable same-owner Campus course ID |
+| `studySessionId` | Optional Campus calendar ID for a study session whose source matches `courseId` |
 
-At most one link is set. Pauses may make active duration shorter than elapsed
-time. Only completed sessions belong here; a running/paused timer stays in local
-timer state until its later restore workflow is implemented. Reuse a stable
-session ID for retries so duplicate creates cannot double-count focus time.
+Task and course links are mutually exclusive. Study runs include both the
+course ID and plan ID. Pauses may make active duration shorter than elapsed
+time. Only completed sessions belong here. Running and paused timers stay
+on the device. Retries reuse the same receipt ID to avoid double counting.
 
 ### Calendar event
 
@@ -230,14 +231,15 @@ session ID for retries so duplicate creates cannot double-count focus time.
 | `timeZone` | Known IANA name for editing/display intent |
 | `sourceType` | Nullable `task`, `course`, `meeting`, `habit` |
 | `sourceId` | Nullable stable ID; set if and only if sourceType is set |
-| `eventType` | Exam only, literal `exam` |
-| `durationMinutes` | Exam only, positive integer equal to the exact elapsed interval in minutes |
+| `eventType` | Optional `exam` or `studySession` |
+| `durationMinutes` | Required for either event type, positive integer equal to the exact elapsed interval in minutes. Study sessions allow 1–180. |
 | `location` | Exam only, nonblank string up to 160 characters |
 
-[Course exams](../course-exams.md) add all three exam fields together.
-Existing events omit all three. Exams require Campus mode, `sourceType`
-of `course` and an active same-owner course ID in `sourceId`. Rules keep
-the event type and exam course link fixed on update.
+[Course exams](../course-exams.md) include all three fields.
+[Study sessions](../study-sessions.md) omit location. Generic events omit
+all three. Both typed events require Campus mode, `sourceType` of `course`
+and an active same-owner course ID in `sourceId`. Rules keep the event type
+and course link fixed on update.
 
 This is an explicit timed event/time block. Both source fields null means a
 standalone event. A link supplies context, not a second authoritative copy of the

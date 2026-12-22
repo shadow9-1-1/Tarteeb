@@ -7,6 +7,13 @@ import 'assignment_order.dart';
 import '../../shared/calendar/domain/calendar.dart';
 import '../../shared/reminders/domain/reminder.dart';
 
+class StudySession {
+  const StudySession(this.plan, this.focusedSeconds);
+  final CalendarDocument plan;
+  final int focusedSeconds;
+  int get actualMinutes => focusedSeconds ~/ 60;
+}
+
 /// All active linked assignments, independently of the upcoming event window.
 class CourseDetail {
   CourseDetail({
@@ -16,11 +23,13 @@ class CourseDetail {
     required List<TaskDocument> assignments,
     required List<MeetingDocument> meetings,
     List<CalendarDocument> exams = const [],
+    List<StudySession> studySessions = const [],
     required List<UpcomingActivity> events,
     Map<String, ReminderTarget> eventReminders = const {},
   }) : assignments = List.unmodifiable(assignments),
        meetings = List.unmodifiable(meetings),
        exams = List.unmodifiable(exams),
+       studySessions = List.unmodifiable(studySessions),
        events = List.unmodifiable(events),
        eventReminders = Map.unmodifiable(eventReminders);
 
@@ -30,6 +39,7 @@ class CourseDetail {
   final List<TaskDocument> assignments;
   final List<MeetingDocument> meetings;
   final List<CalendarDocument> exams;
+  final List<StudySession> studySessions;
   final List<UpcomingActivity> events;
   final Map<String, ReminderTarget> eventReminders;
 
@@ -87,12 +97,25 @@ abstract final class CourseDetailCalculator {
               },
         )
         .toList();
-    // The course retains exams outside the dashboard's seven-day window.
-    final exams = calendar.where((e) => e.isExam && !course.archived).toList()
-      ..sort((a, b) {
-        final order = a.startsAt.compareTo(b.startsAt);
-        return order != 0 ? order : a.metadata.id.compareTo(b.metadata.id);
-      });
+    // Keep course plans outside the dashboard's seven-day window.
+    final plans =
+        calendar
+            .where((e) => (e.isExam || e.isStudySession) && !course.archived)
+            .toList()
+          ..sort((a, b) {
+            final order = a.startsAt.compareTo(b.startsAt);
+            return order != 0 ? order : a.metadata.id.compareTo(b.metadata.id);
+          });
+    final seconds = <String, int>{};
+    for (final run in records.focus) {
+      final planId = run.studySessionId;
+      if (planId != null &&
+          !run.archived &&
+          run.mode == TaskMode.campus &&
+          run.courseId == id) {
+        seconds[planId] = (seconds[planId] ?? 0) + run.durationSeconds;
+      }
+    }
     final scoped = PlanningRecords(
       ownerId: records.ownerId,
       timeZone: zone,
@@ -134,7 +157,12 @@ abstract final class CourseDetailCalculator {
       timeZone: zone,
       assignments: assignments,
       meetings: meetings,
-      exams: exams,
+      exams: plans.where((e) => e.isExam).toList(),
+      studySessions: [
+        for (final plan in plans)
+          if (plan.isStudySession)
+            StudySession(plan, seconds[plan.metadata.id] ?? 0),
+      ],
       events: events,
       eventReminders: reminderTargets,
     );

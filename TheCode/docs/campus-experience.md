@@ -60,7 +60,7 @@ rescheduled; any agreed deferral of milestone scope needs a recorded rationale.
 - [ ] [#56 · FR-C04 — Weekly academic timetable](https://github.com/shadow9-1-1/Tarteeb/issues/56) · [Implementation and verification](timetable.md)
 - [ ] [#59 · FR-C07 — Course-linked exams with time, duration and location](https://github.com/shadow9-1-1/Tarteeb/issues/59) · [Implementation and verification](course-exams.md)
 - [ ] [#60 · FR-C08 — Upcoming exams and countdowns](https://github.com/shadow9-1-1/Tarteeb/issues/60) · [Implementation and verification](upcoming-exams.md)
-- [ ] [#61 · FR-C09 — Scheduled study sessions and focus timer link](https://github.com/shadow9-1-1/Tarteeb/issues/61)
+- [ ] [#61 · FR-C09 — Scheduled study sessions and focus timer link](https://github.com/shadow9-1-1/Tarteeb/issues/61) · [Implementation and verification](study-sessions.md)
 - [ ] [#63 · FR-C11 — Course study minutes and completion metrics](https://github.com/shadow9-1-1/Tarteeb/issues/63)
 - [ ] [#64 · FR-C12 — Overlapping meetings and activities](https://github.com/shadow9-1-1/Tarteeb/issues/64)
 - [ ] [#65 · FR-C13 — Configurable GPA estimate](https://github.com/shadow9-1-1/Tarteeb/issues/65)

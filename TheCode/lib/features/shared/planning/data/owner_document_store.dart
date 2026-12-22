@@ -227,8 +227,19 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.conflict,
             );
           }
+          if (document is FocusDocument &&
+              link.kind == DocumentKind.calendar &&
+              (data['eventType'] != 'studySession' ||
+                  data['sourceType'] != 'course' ||
+                  data['sourceId'] != document.courseId)) {
+            return StoreRejection(
+              'Study session does not match this course.',
+              FailureKind.conflict,
+            );
+          }
           if ((codec.kind == DocumentKind.meeting ||
-                  (document is CalendarDocument && document.isExam) ||
+                  (document is CalendarDocument &&
+                      (document.isExam || document.isStudySession)) ||
                   (create && codec.kind == DocumentKind.task)) &&
               link.kind == DocumentKind.course &&
               data['archived'] != false) {

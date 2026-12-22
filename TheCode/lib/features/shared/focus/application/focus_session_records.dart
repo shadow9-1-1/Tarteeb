@@ -51,6 +51,8 @@ class FocusSessionRecorder {
       metadata: DocumentMetadata(id: timer.sessionId!, ownerId: timer.owner),
       mode: timer.mode,
       taskId: timer.taskLink?.taskId,
+      courseId: timer.studyLink?.courseId,
+      studySessionId: timer.studyLink?.id,
       startedAt: timer.startedAt!,
       endedAt: timer.endedAt!,
       durationSeconds: timer.focusedMilliseconds! ~/ 1000,
@@ -73,6 +75,7 @@ class FocusSessionRecorder {
           saved.mode != timer.mode ||
           saved.taskId != document.taskId ||
           saved.courseId != document.courseId ||
+          saved.studySessionId != document.studySessionId ||
           saved.startedAt != document.startedAt ||
           saved.endedAt != document.endedAt ||
           saved.durationSeconds != document.durationSeconds) {

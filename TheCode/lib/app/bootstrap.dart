@@ -1,4 +1,5 @@
 import '../features/shared/focus/application/focus_session_records.dart';
+import '../features/campus/application/study_focus.dart';
 import '../features/personal/application/personal_focus_providers.dart';
 import '../features/shared/focus/data/preferences_focus_session_repository.dart';
 
@@ -192,6 +193,11 @@ Widget createApp(
         clock: ref.watch(appClockProvider),
         linkTask: (owner, id) =>
             ref.read(personalFocusActionsProvider).link(owner, id),
+        linkStudy: (owner, id) => resolveStudyFocus(
+          ref.read(planningRepositoriesProvider),
+          owner,
+          id,
+        ),
         saveSession: (timer) =>
             ref.read(focusSessionRecorderProvider).save(timer),
       );

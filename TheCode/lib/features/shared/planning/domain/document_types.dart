@@ -234,6 +234,7 @@ final class FocusDocument extends PlanningDocument {
     required int durationSeconds,
     String? taskId,
     String? courseId,
+    String? studySessionId,
   }) : super(metadata, DocumentKind.focus, {
          'mode': mode.name,
          'archived': archived,
@@ -242,6 +243,7 @@ final class FocusDocument extends PlanningDocument {
          'durationSeconds': durationSeconds,
          'taskId': taskId,
          'courseId': courseId,
+         'studySessionId': ?studySessionId,
        });
   FocusDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
     : super(metadata, DocumentKind.focus, fields);
@@ -251,13 +253,14 @@ final class FocusDocument extends PlanningDocument {
   int get durationSeconds => _fields['durationSeconds'] as int;
   String? get taskId => _fields['taskId'] as String?;
   String? get courseId => _fields['courseId'] as String?;
+  String? get studySessionId => _fields['studySessionId'] as String?;
 }
 
 final class CalendarDocument extends PlanningDocument {
   static const maxLocationLength = 160;
 
   // Bound before constructing a Duration to avoid integer overflow.
-  static bool validExamDuration(DateTime start, int minutes) {
+  static bool validDuration(DateTime start, int minutes) {
     final last = DateTime.utc(9999, 12, 31, 23, 59, 59, 999, 999);
     return minutes > 0 && minutes <= last.difference(start.toUtc()).inMinutes;
   }
@@ -269,26 +272,59 @@ final class CalendarDocument extends PlanningDocument {
     required String timeZone,
     required int durationMinutes,
     required String location,
+  }) => CalendarDocument._courseEvent(
+    metadata: metadata,
+    course: course,
+    startsAt: startsAt,
+    timeZone: timeZone,
+    durationMinutes: durationMinutes,
+    location: location,
+    study: false,
+  );
+
+  factory CalendarDocument.studySession({
+    required DocumentMetadata metadata,
+    required CourseDocument course,
+    required DateTime startsAt,
+    required String timeZone,
+    required int durationMinutes,
+  }) => CalendarDocument._courseEvent(
+    metadata: metadata,
+    course: course,
+    startsAt: startsAt,
+    timeZone: timeZone,
+    durationMinutes: durationMinutes,
+    study: true,
+  );
+
+  factory CalendarDocument._courseEvent({
+    required bool study,
+    required DocumentMetadata metadata,
+    required CourseDocument course,
+    required DateTime startsAt,
+    required String timeZone,
+    required int durationMinutes,
+    String? location,
   }) {
     if (course.archived || course.metadata.ownerId != metadata.ownerId) {
       throw const FormatException('Choose an active course in this account.');
     }
-    if (!validExamDuration(startsAt, durationMinutes)) {
-      throw const FormatException('Invalid exam duration.');
+    if (!validDuration(startsAt, durationMinutes)) {
+      throw const FormatException('Invalid event duration.');
     }
     return CalendarDocument._decoded(metadata, {
       'mode': TaskMode.campus.name,
       'archived': false,
-      'title': '${course.code} · Exam',
+      'title': '${course.code} · ${study ? 'Study session' : 'Exam'}',
       'notes': '',
       'startsAt': startsAt.toUtc(),
       'endsAt': startsAt.toUtc().add(Duration(minutes: durationMinutes)),
       'timeZone': timeZone,
       'sourceType': CalendarSource.course.name,
       'sourceId': course.metadata.id,
-      'eventType': 'exam',
+      'eventType': study ? 'studySession' : 'exam',
       'durationMinutes': durationMinutes,
-      'location': location.trim(),
+      if (location != null) 'location': location.trim(),
     });
   }
 
@@ -329,6 +365,7 @@ final class CalendarDocument extends PlanningDocument {
       : CalendarSource.values.byName(_fields['sourceType']! as String);
   String? get sourceId => _fields['sourceId'] as String?;
   bool get isExam => _fields['eventType'] == 'exam';
+  bool get isStudySession => _fields['eventType'] == 'studySession';
   int? get durationMinutes => _fields['durationMinutes'] as int?;
   String? get location => _fields['location'] as String?;
 }

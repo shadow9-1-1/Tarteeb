@@ -25,6 +25,7 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
           r.tasks.ownerId,
           r.meetings.ownerId,
           r.calendar.ownerId,
+          r.focus.ownerId,
         ].any((value) => value != owner)) {
           throw const RepositoryFailure(FailureKind.forbidden);
         }
@@ -46,13 +47,20 @@ final courseDetailRecordsProvider = FutureProvider.autoDispose
         if (profile.metadata.ownerId != owner) {
           throw const RepositoryFailure(FailureKind.forbidden);
         }
+        final calendar = values[3] as List<CalendarDocument>;
+        final hasPlans =
+            !course.archived &&
+            calendar.any(
+              (e) => e.isStudySession && e.sourceId == id && !e.archived,
+            );
         return PlanningRecords(
           ownerId: owner,
           timeZone: profile.timeZone,
           courses: [course],
           tasks: values[1] as List<TaskDocument>,
           meetings: values[2] as List<MeetingDocument>,
-          calendar: values[3] as List<CalendarDocument>,
+          calendar: calendar,
+          focus: hasPlans ? await r.focus.forCourse(id) : const [],
         );
       });
     }, retry: manualRepositoryRetry);

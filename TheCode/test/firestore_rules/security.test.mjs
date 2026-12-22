@@ -188,6 +188,37 @@ test('FR-C07 exams require an active owned course, exact positive minutes and lo
   await assertFails(setDoc(doc(client, 'users/alice/calendarEvents/late'), exam));
 });
 
+test('FR-C09 study plans require an active course and matching Campus focus receipts', async () => {
+  const client = db('alice');
+  const course = doc(client, pathFor('courses', 'alice'));
+  const target = doc(client, 'users/alice/calendarEvents/study');
+  const plan = { ...dataFor('calendarEvents', 'alice', { create: true }),
+    mode: 'campus', sourceType: 'course', sourceId: course.id, eventType: 'studySession',
+    startsAt: Timestamp.fromMillis(1800000000000), endsAt: Timestamp.fromMillis(1800001800000),
+    durationMinutes: 30 };
+  for (const patch of [{ sourceId: null }, { sourceId: 'bob-only' }, { mode: 'personal' },
+    { sourceType: 'task' }, { durationMinutes: 0 }, { durationMinutes: 2.5 }, { durationMinutes: 31 },
+    { durationMinutes: 181, endsAt: Timestamp.fromMillis(1800010860000) },
+    { location: 'Hall' }, { actualMinutes: 20 }]) {
+    await assertFails(setDoc(target, { ...plan, ...patch }));
+  }
+  await assertSucceeds(setDoc(target, plan));
+  await assertFails(getDoc(doc(db('bob'), target.path)));
+  await assertSucceeds(setDoc(doc(client, 'users/alice/courses/second'), dataFor('courses', 'alice', { create: true })));
+  await assertFails(updateDoc(target, { sourceId: 'second', updatedAt: serverTimestamp() }));
+  const receipt = doc(client, 'users/alice/focusSessions/actual');
+  const focus = { ...dataFor('focusSessions', 'alice', { create: true }), mode: 'campus',
+    taskId: null, courseId: course.id, studySessionId: 'study' };
+  for (const patch of [{ mode: 'personal' }, { courseId: 'second' }, { courseId: null },
+    { studySessionId: 'missing' }, { studySessionId: 'event-1' }]) {
+    await assertFails(setDoc(receipt, { ...focus, ...patch }));
+  }
+  await assertSucceeds(setDoc(receipt, focus));
+  await assertFails(updateDoc(receipt, { studySessionId: deleteField(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(course, { archived: true, updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(client, 'users/alice/calendarEvents/late'), plan));
+});
+
 test('FR-S20 completion dates are server recorded, owner scoped and stable through edits', async () => {
   const target = doc(db('alice'), 'users/alice/tasks/summary-task');
   await assertSucceeds(setDoc(target, { ...dataFor('tasks', 'alice', { create: true }),

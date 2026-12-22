@@ -834,8 +834,17 @@ service cloud.firestore {
           && timestamp.date(int(date[0:4]), int(date[5:7]), int(date[8:10]))
             <= request.time + duration.value(14, 'h')));
     }
+    function studyLink(d, uid) {
+      let plan = getAfter(/databases/$(database)/documents/users/$(uid)/calendarEvents/$(d.studySessionId)).data;
+      return id(d.studySessionId) && d.mode == 'campus' && d.courseId != null
+        && plan.ownerId == uid && plan.mode == 'campus' && plan.eventType == 'studySession'
+        && plan.sourceType == 'course' && plan.sourceId == d.courseId;
+    }
     function focus(d, uid) {
-      return keys(d, ['mode', 'archived', 'startedAt', 'endedAt', 'durationSeconds', 'taskId', 'courseId'])
+      let fields = ['mode', 'archived', 'startedAt', 'endedAt', 'durationSeconds', 'taskId', 'courseId'];
+      return keys(d, 'studySessionId' in d ? fields.concat(['studySessionId']) : fields)
+        && (!('studySessionId' in d) || studyLink(d, uid))
+        && (resource == null || d.get('studySessionId', null) == resource.data.get('studySessionId', null))
         && interval(d.startedAt, d.endedAt) && integer(d.durationSeconds, 1, 86400)
         && duration.value(d.durationSeconds, 's') <= d.endedAt - d.startedAt
         && (d.taskId == null || d.courseId == null) && (d.courseId == null || d.mode == 'campus')
@@ -848,18 +857,21 @@ service cloud.firestore {
         || (d.sourceType == 'meeting' && d.mode == 'campus' && linked(uid, 'meetings', d.sourceId, d.mode))
         || (d.sourceType == 'habit' && d.mode == 'personal' && linked(uid, 'habits', d.sourceId, d.mode));
     }
-    function exam(d, uid) {
-      return d.eventType == 'exam' && d.mode == 'campus' && d.sourceType == 'course'
-        && text(d.location, 160) && d.durationMinutes is int && d.durationMinutes > 0
+    function courseEvent(d, uid) {
+      return d.mode == 'campus' && d.sourceType == 'course'
+        && (d.eventType == 'exam' ? text(d.location, 160) && d.durationMinutes is int && d.durationMinutes > 0
+          : d.eventType == 'studySession' && integer(d.durationMinutes, 1, 180))
         && duration.value(d.durationMinutes, 'm') == d.endsAt - d.startsAt
         && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.sourceId)).data.archived == false;
     }
     function calendar(d, uid) {
       let fields = ['mode', 'archived', 'title', 'notes', 'startsAt', 'endsAt', 'timeZone', 'sourceType', 'sourceId'];
-      return keys(d, 'eventType' in d ? fields.concat(['eventType', 'durationMinutes', 'location']) : fields)
+      let extra = d.get('eventType', '') == 'studySession'
+        ? ['eventType', 'durationMinutes'] : ['eventType', 'durationMinutes', 'location'];
+      return keys(d, 'eventType' in d ? fields.concat(extra) : fields)
         && text(d.title, 160) && notes(d.notes, 10000) && interval(d.startsAt, d.endsAt)
         && zone(d.timeZone) && calendarLink(d, uid)
-        && (!('eventType' in d) || exam(d, uid))
+        && (!('eventType' in d) || courseEvent(d, uid))
         && (resource == null || (d.get('eventType', null) == resource.data.get('eventType', null)
           && (!('eventType' in d) || d.sourceId == resource.data.sourceId)));
     }

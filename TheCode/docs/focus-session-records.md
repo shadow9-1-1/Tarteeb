@@ -3,13 +3,14 @@
 New focus timers in Campus and Personal save finished sessions to the existing
 owner-scoped `users/{uid}/focusSessions/{receiptId}` collection. A record contains
 the mode, UTC start/end timestamps, actual active duration in whole seconds, and
-an optional task link. Personal's existing task selector supplies the optional
-link; choosing **No linked task** or starting Campus focus records an unlinked
-session. Breaks do not create focus history or contribute focus minutes.
+an optional task or course link. Personal's task selector supplies the task
+link. Campus [study sessions](study-sessions.md) supply the course and plan IDs.
+Choosing **No linked task** or starting a regular Campus timer creates an
+unlinked session. Breaks do not create focus history or contribute focus minutes.
 
 The shared **Saved focus sessions** view shows the 20 most recent records for the
 current mode, including both timestamps in the account time zone, duration and a
-task shortcut when linked. Loading, empty, error/refresh and explicit retry
+task or course shortcut when linked. Loading, empty, error/refresh and explicit retry
 states are shared across both modes. Completion refreshes the owning mode's
 history and dashboard. It does not complete or otherwise edit the linked task.
 

@@ -90,6 +90,7 @@ sealed class PlanningDocument {
     for (final link in const {
       'courseId': DocumentKind.course,
       'taskId': DocumentKind.task,
+      'studySessionId': DocumentKind.calendar,
     }.entries) {
       final id = _fields[link.key];
       if (id is String) result.add((kind: link.value, id: id));

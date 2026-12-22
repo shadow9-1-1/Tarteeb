@@ -59,7 +59,11 @@ class FocusSessionHistory extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          entry.taskId == null
+                          entry.courseId != null
+                              ? (entry.studySessionId == null
+                                    ? 'Course focus'
+                                    : 'Study session')
+                              : entry.taskId == null
                               ? 'Unlinked focus'
                               : tasks
                                         ?.where(
@@ -74,6 +78,13 @@ class FocusSessionHistory extends ConsumerWidget {
                         ),
                         Text('Started ${stamp(entry.startedAt)} · $zone'),
                         Text('Ended ${stamp(entry.endedAt)} · $zone'),
+                        if (entry.courseId != null && mode == TaskMode.campus)
+                          TextButton(
+                            onPressed: () => context.go(
+                              '/campus/courses/${Uri.encodeComponent(entry.courseId!)}',
+                            ),
+                            child: const Text('Open linked course'),
+                          ),
                         if (entry.taskId != null)
                           TextButton(
                             onPressed: () => context.go(

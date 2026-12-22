@@ -32,6 +32,11 @@ abstract interface class MeetingRepository
   Future<List<MeetingDocument>> forCourse(String courseId);
 }
 
+abstract interface class CourseFocusRepository
+    implements ModeRepository<FocusDocument> {
+  Future<List<FocusDocument>> forCourse(String courseId);
+}
+
 abstract interface class CalendarEventRepository
     implements ModeRepository<CalendarDocument> {
   Future<List<CalendarDocument>> exams();
@@ -52,6 +57,6 @@ class PlanningRepositories {
   final ModeRepository<CourseDocument> courses;
   final MeetingRepository meetings;
   final ModeRepository<HabitDocument> habits;
-  final ModeRepository<FocusDocument> focus;
+  final CourseFocusRepository focus;
   final CalendarEventRepository calendar;
 }

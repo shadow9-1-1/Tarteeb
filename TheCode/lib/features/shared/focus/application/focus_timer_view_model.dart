@@ -29,10 +29,12 @@ class FocusTimerViewModel {
     this._repository, {
     DateTime Function()? clock,
     this.linkTask,
+    this.linkStudy,
     this.saveSession,
   }) : _clock = clock ?? DateTime.now;
   final FocusTimerRepository _repository;
   final Future<FocusTaskLink> Function(String owner, String taskId)? linkTask;
+  final Future<FocusStudyLink?> Function(String owner, String id)? linkStudy;
   final Future<void> Function(FocusTimer timer)? saveSession;
   final DateTime Function() _clock;
   final _changes = StreamController<FocusTimerState>.broadcast(sync: true);
@@ -118,6 +120,7 @@ class FocusTimerViewModel {
     FocusPhase phase,
     FocusSettings settings, {
     String? taskId,
+    FocusStudyLink? study,
   }) => _change(() async {
     final current = state.timer?.at(now);
     if (current != null &&
@@ -125,6 +128,21 @@ class FocusTimerViewModel {
       return current;
     }
     final owner = state.owner!;
+    FocusStudyLink? verified;
+    if (study != null) {
+      if (mode != TaskMode.campus ||
+          phase != FocusPhase.focus ||
+          taskId != null) {
+        throw StateError('Invalid study timer.');
+      }
+      verified = await linkStudy?.call(owner, study.id);
+      if (verified == null ||
+          verified.id != study.id ||
+          verified.courseId != study.courseId ||
+          verified.minutes != study.minutes) {
+        throw StateError('Study session changed.');
+      }
+    }
     FocusTaskLink? link;
     if (taskId != null) {
       if (mode != TaskMode.personal ||
@@ -141,6 +159,7 @@ class FocusTimerViewModel {
       settings: settings,
       now: now,
       taskLink: link,
+      studyLink: verified,
     );
   });
   Future<void> pause() => _change(() => state.timer?.pause(now));
@@ -231,7 +250,7 @@ class FocusTimerViewModel {
               owner: previous.owner,
               ready: true,
               timer: previous.timer?.at(now),
-              message: 'The timer change could not be saved. Refresh the task list if the task changed, then try again.',
+              message: 'The timer change could not be saved. Refresh the linked record and try again.',
             ),
           );
         }

@@ -11,6 +11,7 @@ import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/course_detail_providers.dart';
 import '../domain/course_detail.dart';
 import 'course_management.dart';
+import 'course_event_dialog.dart';
 import 'course_meetings.dart';
 import 'exam_dialog.dart';
 import '../../shared/reminders/domain/reminder.dart';
@@ -185,6 +186,57 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
         if (!course.archived) ...[
           _heading(context, 'Weekly meetings'),
           CourseMeetings(detail: detail),
+          _heading(context, 'Study sessions'),
+          if (detail.studySessions.isEmpty)
+            const Text('No study sessions scheduled yet.'),
+          for (final session in detail.studySessions)
+            Card(
+              key: ValueKey('study-plan-${session.plan.metadata.id}'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      '${_instant(session.plan.startsAt, detail.timeZone)} · ${detail.timeZone}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      '${session.plan.durationMinutes} min planned · ${session.actualMinutes} min ${session.focusedSeconds % 60} sec focused',
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.timer_outlined),
+                      label: const Text('Open focus timer'),
+                      onPressed: () => context.push(
+                        Uri(
+                          path: '/campus/focus',
+                          queryParameters: {'study': session.plan.metadata.id},
+                        ).toString(),
+                        extra: 'study',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => CourseEventDialog(
+                  course: course,
+                  zone: detail.timeZone,
+                  now: detail.now,
+                  study: true,
+                ),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Schedule study session'),
+            ),
+          ),
           _heading(context, 'Exams'),
           if (detail.exams.isEmpty) const Text('No exams for this course yet.'),
           for (final exam in detail.exams)

@@ -33,6 +33,7 @@ class FocusTimer {
     required this.remainingMilliseconds,
     this.deadline,
     this.taskLink,
+    this.studyLink,
     this.sessionId,
     this.startedAt,
     this.endedAt,
@@ -47,6 +48,7 @@ class FocusTimer {
     required FocusSettings settings,
     required DateTime now,
     FocusTaskLink? taskLink,
+    FocusStudyLink? studyLink,
     String? sessionId,
   }) {
     if (owner.trim().isEmpty) throw ArgumentError('An owner is required.');
@@ -54,7 +56,13 @@ class FocusTimer {
         (mode != TaskMode.personal || phase != FocusPhase.focus)) {
       throw ArgumentError('Task focus is Personal-only.');
     }
-    final duration = Duration(minutes: phase.minutes(settings));
+    if (studyLink != null &&
+        (mode != TaskMode.campus || phase != FocusPhase.focus)) {
+      throw ArgumentError('Study sessions require Campus focus.');
+    }
+    final duration = Duration(
+      minutes: studyLink?.minutes ?? phase.minutes(settings),
+    );
     final receipt = phase != FocusPhase.focus
         ? null
         : taskLink?.sessionId ??
@@ -70,6 +78,7 @@ class FocusTimer {
       remainingMilliseconds: duration.inMilliseconds,
       deadline: now.toUtc().add(duration),
       taskLink: taskLink,
+      studyLink: studyLink,
       sessionId: receipt,
       startedAt: receipt == null ? null : now.toUtc(),
     );
@@ -82,6 +91,7 @@ class FocusTimer {
   final int durationMilliseconds, remainingMilliseconds;
   final DateTime? deadline;
   final FocusTaskLink? taskLink;
+  final FocusStudyLink? studyLink;
   final String? sessionId;
   final DateTime? startedAt, endedAt;
   final int? focusedMilliseconds;
@@ -167,6 +177,7 @@ class FocusTimer {
     remainingMilliseconds: remaining,
     deadline: deadline,
     taskLink: taskLink,
+    studyLink: studyLink,
     sessionId: sessionId,
     startedAt: startedAt,
     endedAt: endedAt ?? this.endedAt,
@@ -195,6 +206,12 @@ class FocusTimer {
     if (sessionId != null && taskLink == null)
       'session': {
         'id': sessionId,
+        if (studyLink != null)
+          'study': {
+            'id': studyLink!.id,
+            'courseId': studyLink!.courseId,
+            'courseLabel': studyLink!.courseLabel,
+          },
         'startedAt': startedAt!.toIso8601String(),
         'endedAt': endedAt?.toIso8601String(),
         'focusedMs': focusedMilliseconds,
@@ -229,6 +246,10 @@ class FocusTimer {
     final raw =
         (json['taskSession'] ?? json['session']) as Map<String, dynamic>?;
     final receipt = raw?['id'] as String?;
+    final study = raw?['study'] as Map<String, dynamic>?;
+    if (study != null && (mode != TaskMode.campus || duration % 60000 != 0)) {
+      throw const FormatException('Invalid saved study session.');
+    }
     if (raw != null) validateDocumentId(receipt ?? '');
     final link = json['taskSession'] == null
         ? null
@@ -273,6 +294,14 @@ class FocusTimer {
       remainingMilliseconds: remaining,
       deadline: deadline,
       taskLink: link,
+      studyLink: study == null
+          ? null
+          : FocusStudyLink(
+              id: study['id'] as String,
+              courseId: study['courseId'] as String,
+              courseLabel: study['courseLabel'] as String,
+              minutes: duration ~/ 60000,
+            ),
       sessionId: receipt,
       startedAt: started,
       endedAt: ended,
@@ -286,6 +315,24 @@ abstract interface class FocusTimerRepository {
   Future<FocusTimer?> read(String owner);
   Future<void> save(FocusTimer timer);
   Future<void> clear(String owner);
+}
+
+/// The calendar plan is stable across runs. Each run has its own receipt ID.
+class FocusStudyLink {
+  FocusStudyLink({
+    required this.id,
+    required this.courseId,
+    required this.courseLabel,
+    required this.minutes,
+  }) {
+    validateDocumentId(id);
+    validateDocumentId(courseId);
+    if (courseLabel.trim().isEmpty || minutes < 1 || minutes > 180) {
+      throw const FormatException('Invalid study session.');
+    }
+  }
+  final String id, courseId, courseLabel;
+  final int minutes;
 }
 
 class FocusTaskLink {

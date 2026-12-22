@@ -69,6 +69,21 @@ class FirestoreMeetingRepository
   });
 }
 
+class FirestoreCourseFocusRepository
+    extends FirestoreModeRepository<FocusDocument>
+    implements CourseFocusRepository {
+  FirestoreCourseFocusRepository(PlanningDocumentStore store)
+    : super(store, DocumentCodecs.focus);
+
+  @override
+  Future<List<FocusDocument>> forCourse(String courseId) => _read(() async {
+    validateDocumentId(courseId);
+    return List.unmodifiable(
+      await _store.list(_codec, TaskMode.campus, courseId: courseId),
+    );
+  });
+}
+
 class FirestoreCalendarEventRepository
     extends FirestoreModeRepository<CalendarDocument>
     implements CalendarEventRepository {
@@ -114,7 +129,7 @@ PlanningRepositories firestorePlanningRepositories(
   courses: FirestoreModeRepository(store, DocumentCodecs.courses),
   meetings: FirestoreMeetingRepository(store),
   habits: FirestoreModeRepository(store, DocumentCodecs.habits),
-  focus: FirestoreModeRepository(store, DocumentCodecs.focus),
+  focus: FirestoreCourseFocusRepository(store),
   calendar: FirestoreCalendarEventRepository(store),
 );
 
