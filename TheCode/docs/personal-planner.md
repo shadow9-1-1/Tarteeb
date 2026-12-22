@@ -2,8 +2,8 @@
 
 Open **Open planner** from the Personal dashboard at `/personal/planner`.
 Both Firebase and demo builds use actual task records. The former read-only
-planner preview is replaced by an interactive Day/Week planner. The separate
-Upcoming activity and shared Calendar screens retain their existing behavior.
+planner preview is replaced by an interactive Day/Week planner. The planner also shows
+[standalone calendar time blocks](personal-time-blocks.md) alongside tasks.
 
 ## Behavior
 

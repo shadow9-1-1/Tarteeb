@@ -1,19 +1,22 @@
-import '../../shared/dashboard/application/dashboard_view_model.dart';
-import 'personal_day_screen.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/state/app_clock.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
-import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/app_loader.dart';
+import '../../../core/widgets/repository_error.dart';
+import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/dashboard/application/dashboard_view_model.dart';
 import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/personal_providers.dart';
+import '../application/time_block_providers.dart';
+import '../domain/personal_planner.dart';
+import 'personal_day_screen.dart';
 import 'personal_widgets.dart';
 
 class PersonalScreen extends ConsumerWidget {
@@ -70,6 +73,7 @@ class PersonalScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                const _TodayBlocks(),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide =
@@ -153,7 +157,7 @@ class PersonalScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const Text(
-                  'Mock tasks stay until restart. Habits and focus are sample previews.',
+                  'Mock tasks and time blocks stay until restart. Habits and focus are sample previews.',
                 ),
               ],
             ),
@@ -192,4 +196,38 @@ class _TodayTasks extends StatelessWidget {
       if (tasks.length > 4) Text('+${tasks.length - 4} more in Personal tasks'),
     ],
   );
+}
+
+class _TodayBlocks extends ConsumerWidget {
+  const _TodayBlocks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final blocks = ref.watch(personalBlocksProvider).asData?.value;
+    if (blocks == null || blocks.isEmpty) return const SizedBox.shrink();
+    final now =
+        ref.watch(appNowProvider).asData?.value ?? ref.read(appClockProvider)();
+    final today = PersonalPlanner.compute(
+      const [],
+      CalendarSelection(now.toUtc(), view: CalendarView.day),
+      'UTC',
+      blocks: blocks,
+    ).days.single.entries.whereType<PlannedBlock>();
+    if (today.isEmpty) return const SizedBox.shrink();
+    String at(DateTime instant) =>
+        instant.toIso8601String().substring(0, 16).replaceFirst('T', ' ');
+    return PersonalCard(
+      title: 'Today’s time blocks (UTC)',
+      icon: Icons.schedule,
+      children: [
+        for (final entry in today) ...[
+          Text(
+            entry.block.title,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text('${at(entry.start)} – ${at(entry.end)}'),
+        ],
+      ],
+    );
+  }
 }

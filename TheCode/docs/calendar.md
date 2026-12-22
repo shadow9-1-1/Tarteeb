@@ -57,10 +57,12 @@ Ownership is checked at the repository and view-model boundaries. Repository
 replacement resets calendar selection and discards previous-account responses.
 No new collection, schema migration or security-rule change is needed.
 
-The offline demo projects its actual session task repository using UTC, shown in
-the calendar. Firebase builds project the signed-in user's persisted tasks,
+The offline demo projects session tasks, habits and time blocks in UTC.
+Firebase builds project the signed-in user's persisted tasks,
 meetings, reminders and blocks. The calendar does not create sample records or
-write derived events. Scheduling/block editing is outside FR-S12.
+write derived events. Personal users can
+[create standalone time blocks](personal-time-blocks.md) from Calendar or
+the planner.
 
 `CalendarViewModel` holds the selected calendar date and period. The records and
 page providers expose loading, data, empty and safe error states with explicit

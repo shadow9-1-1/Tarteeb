@@ -12,8 +12,10 @@ import '../domain/calendar.dart';
 import 'calendar_views.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
-  const CalendarScreen({required this.mode, super.key});
+  const CalendarScreen({required this.mode, this.periodAction, super.key});
   final TaskMode mode;
+  final Widget Function(CalendarPage page, ValueChanged<DateTime> select)?
+  periodAction;
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -98,6 +100,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
           spacing: 8,
           runSpacing: 8,
           children: [
+            if (widget.periodAction case final buildAction?)
+              buildAction(page, (date) => model.select(date, selection.view)),
             for (final view in CalendarView.values)
               ChoiceChip(
                 label: Text(switch (view) {

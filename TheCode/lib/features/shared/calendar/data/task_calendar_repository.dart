@@ -5,10 +5,11 @@ import '../../tasks/domain/task_mode.dart';
 import '../../tasks/domain/task_repository.dart';
 import '../domain/calendar_repository.dart';
 
-/// Session-only demo: projects the actual task repository, never sample counts.
+/// Projects the current demo session’s tasks, habits and calendar blocks.
 class TaskCalendarRepository implements CalendarRepository {
-  TaskCalendarRepository(this.tasks, {this.habits});
+  TaskCalendarRepository(this.tasks, {this.habits, this.calendar});
   final TaskRepository tasks;
+  final ModeRepository<CalendarDocument>? calendar;
   final ModeRepository<HabitDocument>? habits;
   @override
   String get ownerId => 'demo';
@@ -16,6 +17,7 @@ class TaskCalendarRepository implements CalendarRepository {
   Future<PlanningRecords> read(TaskMode mode) async => PlanningRecords(
     ownerId: ownerId,
     timeZone: 'UTC',
+    calendar: calendar == null ? const [] : await calendar!.list(mode),
     habits: habits == null ? const [] : await habits!.list(mode),
     tasks: [
       for (final task in await tasks.fetchTasks(mode))

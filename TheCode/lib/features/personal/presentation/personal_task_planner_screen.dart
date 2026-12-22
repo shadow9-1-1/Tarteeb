@@ -10,6 +10,7 @@ import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../application/personal_planner_provider.dart';
+import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
 import 'planner_schedule_dialog.dart';
 
@@ -34,7 +35,11 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
     super.dispose();
   }
 
-  void _refresh() => ref.invalidate(tasksProvider(TaskMode.personal));
+  void _refresh() {
+    ref.invalidate(tasksProvider(TaskMode.personal));
+    ref.invalidate(personalBlocksProvider);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _refresh();
@@ -89,9 +94,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
-                const Text(
-                  'Arrange tasks into time blocks. Deadlines and checklist progress stay with the task.',
-                ),
+                const Text('Schedule a task or add a time block on its own.'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -141,6 +144,11 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
           spacing: 8,
           runSpacing: 8,
           children: [
+            AddTimeBlockButton(
+              date: selection.date,
+              zone: plan.timeZone,
+              onCreated: (date) => model.select(date, selection.view),
+            ),
             for (final view in [CalendarView.day, CalendarView.week])
               ChoiceChip(
                 label: Text(view == CalendarView.day ? 'Day' : 'Week'),
@@ -205,7 +213,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
           ],
         ),
         Text(
-          '${plan.scheduledCount} scheduled tasks · ${plan.unplanned.length} unplanned tasks',
+          '${plan.scheduledCount} scheduled tasks · ${plan.unplanned.length} unplanned tasks · ${plan.blockCount} time ${plan.blockCount == 1 ? 'block' : 'blocks'}',
         ),
         for (final day in plan.days) ...[
           const SizedBox(height: 20),
@@ -219,8 +227,29 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          if (day.tasks.isEmpty) const Text('No tasks scheduled'),
-          for (final task in day.tasks) _task(task, plan, day: day),
+          if (day.entries.isEmpty) const Text('No tasks scheduled'),
+          for (final entry in day.entries)
+            switch (entry) {
+              ScheduledTask(:final task) => _task(task, plan, day: day),
+              PlannedBlock(:final block) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        block.title,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const Text('Time block'),
+                      Text(
+                        '${_at(entry.start, plan)} – ${_at(entry.end, plan)}',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            },
         ],
         const SizedBox(height: 24),
         Semantics(
@@ -240,11 +269,12 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
     );
   }
 
+  String _at(DateTime value, PersonalPlan plan) => CalendarCalculator.local(
+    value,
+    plan.timeZone,
+  ).toIso8601String().substring(0, 16).replaceFirst('T', ' ');
+
   Widget _task(Task task, PersonalPlan plan, {PlannerDay? day}) {
-    String at(DateTime value) => CalendarCalculator.local(
-      value,
-      plan.timeZone,
-    ).toIso8601String().substring(0, 16).replaceFirst('T', ' ');
     return Card(
       key: ValueKey(
         'planner-task-${task.id}-${day?.date.toIso8601String() ?? 'unplanned'}',
@@ -257,11 +287,11 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
             Text(task.title, style: Theme.of(context).textTheme.titleMedium),
             Text(task.status.label),
             if (task.startsAt != null)
-              Text('${at(task.startsAt!)} – ${at(task.endsAt!)}'),
+              Text('${_at(task.startsAt!, plan)} – ${_at(task.endsAt!, plan)}'),
             if (task.dueDate != null)
               Text('Deadline: ${task.dueDate}')
             else if (task.dueAt != null)
-              Text('Deadline: ${at(task.dueAt!)}'),
+              Text('Deadline: ${_at(task.dueAt!, plan)}'),
             if (task.checklist.items.isNotEmpty)
               Text(task.checklist.progressLabel),
             if (day?.overlaps(task) == true)

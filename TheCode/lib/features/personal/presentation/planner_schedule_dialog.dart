@@ -5,18 +5,33 @@ import '../../../core/domain/field_validation.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/repository_error.dart';
+import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/planning/application/planning_providers.dart';
+import '../../shared/planning/application/planning_revision.dart';
 import '../../shared/tasks/application/task_actions.dart';
 import '../../shared/tasks/domain/task.dart';
+import '../../shared/tasks/domain/task_mode.dart';
+import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
 
 class PlannerScheduleDialog extends ConsumerStatefulWidget {
   const PlannerScheduleDialog({
-    required this.task,
+    required Task this.task,
     required this.date,
     required this.zone,
     super.key,
-  });
-  final Task task;
+  }) : draft = null,
+       onCreated = null;
+  const PlannerScheduleDialog.timeBlock({
+    required TimeBlockDraft this.draft,
+    required ValueChanged<DateTime> this.onCreated,
+    required this.date,
+    required this.zone,
+    super.key,
+  }) : task = null;
+  final Task? task;
+  final TimeBlockDraft? draft;
+  final ValueChanged<DateTime>? onCreated;
   final DateTime date;
   final String zone;
   @override
@@ -25,7 +40,16 @@ class PlannerScheduleDialog extends ConsumerStatefulWidget {
 
 class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
   final _form = GlobalKey<FormState>();
-  late final TaskActions _actions;
+  late final TaskActions? _actions;
+  final _title = TextEditingController();
+  final _titleKey = GlobalKey<FormFieldState<String>>();
+  bool get _isBlock => widget.draft != null;
+  bool get _current => _isBlock
+      ? identical(
+          widget.draft!.repository,
+          ref.read(timeBlockRepositoryProvider),
+        )
+      : identical(_actions, ref.read(taskActionsProvider));
   late final Map<IntervalField, TextEditingController> _controllers;
   late final Map<IntervalField, String> _initial;
   final _keys = {for (final f in IntervalField.values) f: GlobalKey()};
@@ -35,9 +59,9 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
   @override
   void initState() {
     super.initState();
-    _actions = ref.read(taskActionsProvider);
+    _actions = _isBlock ? null : ref.read(taskActionsProvider);
     final day = widget.date.toIso8601String().substring(0, 10);
-    _initial = widget.task.startsAt == null
+    _initial = widget.task?.startsAt == null
         ? {
             IntervalField.startDate: day,
             IntervalField.startTime: '09:00',
@@ -45,8 +69,8 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
             IntervalField.endTime: '10:00',
           }
         : PersonalPlanner.inputFor(
-            widget.task.startsAt,
-            widget.task.endsAt,
+            widget.task?.startsAt,
+            widget.task?.endsAt,
             widget.zone,
           );
     _controllers = {
@@ -57,6 +81,7 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
 
   @override
   void dispose() {
+    _title.dispose();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -64,6 +89,7 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
   }
 
   bool get _dirty =>
+      _title.text.isNotEmpty ||
       _controllers.entries.any((e) => e.value.text != _initial[e.key]);
 
   Future<void> _cancel() async {
@@ -71,7 +97,7 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
     if (_dirty) {
       final discard = await showAppConfirmationSheet(
         context: context,
-        title: 'Discard schedule changes?',
+        title: _isBlock ? 'Discard time block?' : 'Discard schedule changes?',
         message: 'Your changes have not been saved.',
         confirmLabel: 'Discard changes',
         cancelLabel: 'Keep editing',
@@ -80,12 +106,12 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
       if (!discard || !mounted) return;
     }
     setState(() => _allowExit = true);
-    if (mounted) Navigator.of(context).pop(false);
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _save({bool remove = false}) async {
     if (_saving) return;
-    if (!identical(_actions, ref.read(taskActionsProvider))) {
+    if (!_current) {
       setState(
         () => _error =
             'Your account changed. Close this form and reopen the planner.',
@@ -105,24 +131,25 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
     } else {
       // A saved DST fold can have an end wall-clock time before its start.
       // Unchanged forms validate the actual instants, not a reinterpreted clock.
-      final value = !_dirty && widget.task.startsAt != null
+      final value = !_dirty && widget.task?.startsAt != null
           ? IntervalValidation(
               {
                 IntervalField.endTime: ?validateTimeInterval(
-                  widget.task.startsAt,
-                  widget.task.endsAt,
+                  widget.task?.startsAt,
+                  widget.task?.endsAt,
                 ),
               },
-              start: widget.task.startsAt,
-              end: widget.task.endsAt,
+              start: widget.task?.startsAt,
+              end: widget.task?.endsAt,
             )
           : PersonalPlanner.validate({
               for (final e in _controllers.entries) e.key: e.value.text,
             }, widget.zone);
       setState(() => _errors = value.errors);
-      _form.currentState!.validate();
-      if (!value.isValid) {
-        final target = _keys[value.errors.keys.first]!.currentContext;
+      if (!_form.currentState!.validate()) {
+        final target = _titleKey.currentState?.hasError == true
+            ? _titleKey.currentContext
+            : _keys[value.errors.keys.first]!.currentContext;
         if (target != null) {
           await Scrollable.ensureVisible(
             target,
@@ -131,32 +158,42 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
         }
         return;
       }
-      // Keep exact instants on an unchanged save, including seconds/DST folds.
-      start = !_dirty && widget.task.startsAt != null
-          ? widget.task.startsAt
-          : value.start;
-      end = !_dirty && widget.task.endsAt != null
-          ? widget.task.endsAt
-          : value.end;
+      start = value.start;
+      end = value.end;
     }
-    final actions = _actions;
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      await actions.schedule(widget.task, start, end);
-      if (!mounted || !identical(actions, ref.read(taskActionsProvider))) {
-        return;
+      if (widget.draft case final draft?) {
+        await draft.create(
+          title: _title.text,
+          start: start!,
+          end: end!,
+          zone: widget.zone,
+        );
+        if (!mounted || !_current) return;
+        widget.onCreated!(CalendarCalculator.local(start, widget.zone));
+        const mode = TaskMode.personal;
+        ref.read(planningRevisionProvider(mode).notifier).changed();
+        ref.invalidate(calendarEvents.list(mode));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Time block saved.')));
+        Navigator.of(context).pop();
+      } else {
+        await _actions!.schedule(widget.task!, start, end);
+        if (!mounted || !_current) return;
+        Navigator.of(context).pop(true);
       }
-      setState(() => _allowExit = true);
-      Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted && identical(actions, ref.read(taskActionsProvider))) {
+      if (mounted && _current) {
         setState(
           () => _error = repositoryWriteMessage(
             error,
-            'Plan could not be saved. Please try again.',
+            _isBlock
+                ? 'Time block could not be saved. Please try again.'
+                : 'Plan could not be saved. Please try again.',
           ),
         );
       }
@@ -183,12 +220,26 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Schedule ${widget.task.title}',
+                  _isBlock
+                      ? 'New time block'
+                      : 'Schedule ${widget.task!.title}',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 Text(
                   'Time zone: ${widget.zone}. Use YYYY-MM-DD and 24-hour HH:mm. Overnight blocks are allowed.',
                 ),
+                if (_isBlock)
+                  TextFormField(
+                    key: _titleKey,
+                    controller: _title,
+                    enabled: !_saving,
+                    decoration: const InputDecoration(
+                      labelText: 'Title',
+                      errorMaxLines: 4,
+                    ),
+                    validator: TimeBlockDraft.validateTitle,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 for (final f in IntervalField.values)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -197,6 +248,7 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
                       controller: _controllers[f],
                       enabled: !_saving,
                       decoration: InputDecoration(
+                        errorMaxLines: 8,
                         labelText: switch (f) {
                           IntervalField.startDate => 'Start date',
                           IntervalField.startTime => 'Start time',
@@ -210,12 +262,13 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
                   ),
                 const SizedBox(height: 16),
                 if (_error != null) AppErrorBanner(message: _error!),
-                if (_saving) const Text('Saving plan…'),
+                if (_saving)
+                  Text(_isBlock ? 'Saving time block…' : 'Saving plan…'),
                 FilledButton(
                   onPressed: _saving ? null : () => _save(),
-                  child: const Text('Save plan'),
+                  child: Text(_isBlock ? 'Save time block' : 'Save plan'),
                 ),
-                if (widget.task.startsAt != null)
+                if (widget.task?.startsAt != null)
                   TextButton(
                     onPressed: _saving ? null : () => _save(remove: true),
                     child: const Text('Remove time block'),
@@ -231,4 +284,40 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
       ),
     ),
   );
+}
+
+class AddTimeBlockButton extends ConsumerWidget {
+  const AddTimeBlockButton({
+    required this.date,
+    required this.zone,
+    required this.onCreated,
+    super.key,
+  });
+
+  final DateTime date;
+  final String zone;
+  final ValueChanged<DateTime> onCreated;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repository = ref.watch(timeBlockRepositoryProvider);
+    if (repository == null) return const SizedBox.shrink();
+    return FilledButton.icon(
+      icon: const Icon(Icons.add),
+      label: const Text('Add time block'),
+      onPressed: () async {
+        final draft = TimeBlockDraft(repository);
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => PlannerScheduleDialog.timeBlock(
+            draft: draft,
+            date: date,
+            zone: zone,
+            onCreated: onCreated,
+          ),
+        );
+      },
+    );
+  }
 }

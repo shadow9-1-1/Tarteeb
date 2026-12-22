@@ -26,6 +26,7 @@ import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
+import '../../features/personal/presentation/planner_schedule_dialog.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/onboarding/presentation/privacy_screen.dart';
 import '../../features/onboarding/presentation/mode_selection_screen.dart';
@@ -546,7 +547,14 @@ GoRouter createAppRouter({
                   builder: (context, state) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-calendar',
-                    child: const CalendarScreen(mode: TaskMode.personal),
+                    child: CalendarScreen(
+                      mode: TaskMode.personal,
+                      periodAction: (page, select) => AddTimeBlockButton(
+                        date: page.selection.date,
+                        zone: page.timeZone,
+                        onCreated: select,
+                      ),
+                    ),
                   ),
                 ),
                 GoRoute(

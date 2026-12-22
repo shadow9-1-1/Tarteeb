@@ -4,6 +4,8 @@ import '../features/personal/domain/habit_completion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/habit_providers.dart';
+import '../features/personal/application/time_block_providers.dart';
+import '../features/personal/data/in_memory_personal_repository.dart';
 import '../features/shared/calendar/data/planning_calendar_repository.dart';
 import '../features/shared/calendar/data/task_calendar_repository.dart';
 import '../features/shared/calendar/domain/calendar_repository.dart';
@@ -54,12 +56,18 @@ DashboardRepository composeDashboardRepository(Ref ref) {
   return repository;
 }
 
+InMemoryTimeBlockRepository composeDemoBlocks(Ref ref) {
+  ref.watch(taskRepositoryProvider);
+  return InMemoryTimeBlockRepository('demo');
+}
+
 CalendarRepository composeCalendarRepository(Ref ref) =>
     ref.watch(persistentTasksEnabledProvider)
     ? PlanningCalendarRepository(ref.watch(planningRepositoriesProvider))
     : TaskCalendarRepository(
         ref.watch(taskRepositoryProvider),
         habits: ref.watch(personalHabitRepositoryProvider),
+        calendar: ref.watch(timeBlockRepositoryProvider),
       );
 
 TaskRepository composePersistentTaskRepository(Ref ref) {

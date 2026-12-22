@@ -4,10 +4,13 @@ import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/state/repository_async.dart';
 import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/settings/application/account_settings_view_model.dart';
 import '../../shared/tasks/application/task_providers.dart';
+import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../domain/personal_planner.dart';
+import 'time_block_providers.dart';
 
 // Retain the chosen period during navigation; reset at every repository/session change.
 final personalPlannerSelectionProvider =
@@ -33,7 +36,6 @@ class PersonalPlannerSelection extends Notifier<CalendarSelection?> {
 final personalPlanProvider = FutureProvider.autoDispose<PersonalPlan>((
   ref,
 ) async {
-  final tasks = ref.watch(tasksProvider(TaskMode.personal).future);
   final selection = ref.watch(personalPlannerSelectionProvider);
   final settings = ref.watch(accountSettingsStateProvider).asData?.value;
   final persistent = ref.watch(accountSettingsRepositoryProvider) != null;
@@ -43,13 +45,18 @@ final personalPlanProvider = FutureProvider.autoDispose<PersonalPlan>((
     throw const RepositoryFailure(FailureKind.unknown);
   }
   final zone = settings?.ready == true ? settings!.settings.timeZone : 'UTC';
+  final records = await Future.wait<Object>([
+    ref.watch(tasksProvider(TaskMode.personal).future),
+    ref.watch(personalBlocksProvider.future),
+  ]);
   return PersonalPlanner.compute(
-    await tasks,
+    records[0] as List<Task>,
     selection ??
         CalendarSelection(
           CalendarCalculator.local(now, zone),
           view: CalendarView.day,
         ),
     zone,
+    blocks: records[1] as List<CalendarDocument>,
   );
 }, retry: manualRepositoryRetry);

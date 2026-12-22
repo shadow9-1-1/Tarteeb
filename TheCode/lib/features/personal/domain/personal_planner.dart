@@ -2,14 +2,46 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/domain/field_validation.dart';
 import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 
+sealed class PlannerEntry {
+  DateTime get start;
+  DateTime get end;
+  String get key;
+}
+
+final class ScheduledTask extends PlannerEntry {
+  ScheduledTask(this.task);
+  final Task task;
+  @override
+  DateTime get start => task.startsAt!;
+  @override
+  DateTime get end => task.endsAt!;
+  @override
+  String get key => 'task/${task.id}';
+}
+
+final class PlannedBlock extends PlannerEntry {
+  PlannedBlock(this.block);
+  final CalendarDocument block;
+  @override
+  DateTime get start => block.startsAt;
+  @override
+  DateTime get end => block.endsAt;
+  @override
+  String get key => 'block/${block.metadata.id}';
+}
+
 class PlannerDay {
-  PlannerDay(this.date, Iterable<Task> tasks)
-    : tasks = List.unmodifiable(tasks);
+  PlannerDay(this.date, Iterable<PlannerEntry> entries)
+    : entries = List.unmodifiable(entries);
   final DateTime date;
-  final List<Task> tasks;
+  final List<PlannerEntry> entries;
+  late final List<Task> tasks = List.unmodifiable(
+    entries.whereType<ScheduledTask>().map((e) => e.task),
+  );
   bool overlaps(Task task) => tasks.any(
     (other) =>
         other.id != task.id &&
@@ -30,6 +62,12 @@ class PersonalPlan {
   final String timeZone;
   final List<PlannerDay> days;
   final List<Task> unplanned;
+  int get blockCount => days
+      .expand((d) => d.entries)
+      .whereType<PlannedBlock>()
+      .map((e) => e.key)
+      .toSet()
+      .length;
   int get scheduledCount =>
       days.expand((d) => d.tasks).map((t) => t.id).toSet().length;
 }
@@ -38,19 +76,28 @@ abstract final class PersonalPlanner {
   static PersonalPlan compute(
     Iterable<Task> source,
     CalendarSelection selection,
-    String zone,
-  ) {
+    String zone, {
+    Iterable<CalendarDocument> blocks = const [],
+  }) {
     if (selection.view == CalendarView.month) {
       throw ArgumentError('Choose day or week.');
     }
     final location = CalendarCalculator.local(selection.date, zone).location;
     final tasks = source.where((t) => t.mode == TaskMode.personal).toList();
     final planned =
-        tasks.where((t) => t.startsAt != null && t.endsAt != null).toList()
-          ..sort((a, b) {
-            final order = a.startsAt!.compareTo(b.startsAt!);
-            return order == 0 ? a.id.compareTo(b.id) : order;
-          });
+        <PlannerEntry>[
+          for (final task in tasks)
+            if (task.startsAt != null && task.endsAt != null)
+              ScheduledTask(task),
+          for (final block in blocks)
+            if (block.mode == TaskMode.personal &&
+                !block.archived &&
+                block.sourceType == null)
+              PlannedBlock(block),
+        ]..sort((a, b) {
+          final order = a.start.compareTo(b.start);
+          return order == 0 ? a.key.compareTo(b.key) : order;
+        });
     final unplanned =
         tasks
             .where(
@@ -74,7 +121,7 @@ abstract final class PersonalPlanner {
         PlannerDay(
           date,
           planned.where(
-            (t) => t.startsAt!.isBefore(end) && t.endsAt!.isAfter(start),
+            (entry) => entry.start.isBefore(end) && entry.end.isAfter(start),
           ),
         ),
       );
