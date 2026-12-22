@@ -8,7 +8,6 @@ import '../../shared/calendar/presentation/conflict_list.dart';
 import '../../shared/planning/application/planning_providers.dart';
 import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task_mode.dart';
-import '../application/campus_providers.dart';
 import '../application/timetable_providers.dart';
 import '../domain/schedule_conflicts.dart';
 
@@ -70,7 +69,6 @@ Future<bool> confirmDemoCampusTask(
   DateTime end,
 ) {
   final calendar = ref.read(calendarRepositoryProvider);
-  final source = ref.read(campusSourceProvider);
   final draft = CalendarEntry(
     id: id ?? '',
     kind: CalendarEntryKind.task,
@@ -80,21 +78,9 @@ Future<bool> confirmDemoCampusTask(
   );
   return reviewSchedule(
     context,
-    isCurrent: () =>
-        identical(calendar, ref.read(calendarRepositoryProvider)) &&
-        identical(source, ref.read(campusSourceProvider)),
+    isCurrent: () => identical(calendar, ref.read(calendarRepositoryProvider)),
     read: () async {
-      final saved = await calendar.read(TaskMode.campus);
-      final campus = await source();
-      final timetable = campus.sampleTimetable();
-      final records = PlanningRecords(
-        ownerId: calendar.ownerId,
-        timeZone: saved.timeZone,
-        tasks: saved.tasks,
-        courses: timetable.courses,
-        meetings: timetable.meetings,
-        calendar: [...saved.calendar, ...campus.sampleExams().calendar],
-      );
+      final records = await calendar.read(TaskMode.campus);
       return ScheduleReview(
         records.timeZone,
         CampusSchedule(records).forInterval(draft),

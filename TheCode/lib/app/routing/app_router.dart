@@ -17,6 +17,8 @@ import '../../features/campus/presentation/assignment_list_screen.dart';
 import '../../features/campus/presentation/campus_reminders_screen.dart';
 import '../../features/campus/domain/assignment_order.dart';
 import '../../features/campus/domain/timetable.dart';
+import '../../features/campus/domain/schedule_conflicts.dart';
+import '../../features/personal/domain/personal_schedule.dart';
 import '../../features/campus/presentation/timetable_screen.dart';
 import '../../features/campus/presentation/gpa_screen.dart';
 import '../../features/campus/presentation/study_slots_screen.dart';
@@ -468,7 +470,11 @@ GoRouter createAppRouter({
                               ),
                             )
                           : section == 'calendar'
-                          ? const CalendarScreen(mode: TaskMode.campus)
+                          ? CalendarScreen(
+                              mode: TaskMode.campus,
+                              busyEntries: (records, start, end) =>
+                                  CampusSchedule(records).between(start, end),
+                            )
                           : section == 'focus'
                           ? switch (state.uri.queryParameters['study']) {
                               final String id => StudyFocusScreen(id: id),
@@ -557,6 +563,9 @@ GoRouter createAppRouter({
                     mode: 'personal-calendar',
                     child: CalendarScreen(
                       mode: TaskMode.personal,
+                      busyEntries: (records, start, end) =>
+                          PersonalSchedule.fromRecords(records)
+                              .occupied(start, end),
                       periodSummary: PersonalCalendarConflicts.new,
                       periodAction: (page, select) => AddTimeBlockButton(
                         date: page.selection.date,

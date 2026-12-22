@@ -58,6 +58,8 @@ replacement resets calendar selection and discards previous-account responses.
 No new collection, schema migration or security-rule change is needed.
 
 The offline demo projects session tasks, habits and time blocks in UTC.
+Campus also includes its sample timetable and exams. Both modes offer
+[Find free time](free-intervals.md) for a selected date and local hours.
 Firebase builds project the signed-in user's persisted tasks,
 meetings, reminders and blocks. The calendar does not create sample records or
 write derived events. Personal users can

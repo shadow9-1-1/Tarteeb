@@ -9,16 +9,20 @@ import '../../holidays/presentation/public_holidays_panel.dart';
 import '../../tasks/presentation/task_navigation.dart';
 import '../application/calendar_view_model.dart';
 import '../domain/calendar.dart';
+import '../domain/free_intervals.dart';
 import 'calendar_views.dart';
+import 'free_intervals_dialog.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({
     required this.mode,
+    required this.busyEntries,
     this.periodAction,
     this.periodSummary,
     super.key,
   });
   final TaskMode mode;
+  final BusyEntries busyEntries;
   final Widget Function(CalendarPage page)? periodSummary;
   final Widget Function(CalendarPage page, ValueChanged<DateTime> select)?
   periodAction;
@@ -106,6 +110,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
           spacing: 8,
           runSpacing: 8,
           children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.event_available_outlined),
+              label: const Text('Find free time'),
+              onPressed: () =>
+                  showFreeIntervals(context, ref, page, widget.busyEntries),
+            ),
             if (widget.periodAction case final buildAction?)
               buildAction(page, (date) => model.select(date, selection.view)),
             for (final view in CalendarView.values)

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/core/state/app_clock.dart';
+import 'package:tarteeb/features/campus/domain/schedule_conflicts.dart';
 import 'package:tarteeb/features/shared/calendar/application/calendar_view_model.dart';
 import 'package:tarteeb/features/shared/calendar/presentation/calendar_screen.dart';
 import 'package:tarteeb/features/shared/calendar/presentation/calendar_views.dart';
@@ -37,10 +38,16 @@ Future<ProviderContainer> mount(
         if (preferences != null)
           accountSettingsStateProvider.overrideWith((ref) => preferences),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
         home: Scaffold(
           body: CustomScrollView(
-            slivers: [CalendarScreen(mode: TaskMode.campus)],
+            slivers: [
+              CalendarScreen(
+                mode: TaskMode.campus,
+                busyEntries: (records, start, end) =>
+                    CampusSchedule(records).between(start, end),
+              ),
+            ],
           ),
         ),
       ),

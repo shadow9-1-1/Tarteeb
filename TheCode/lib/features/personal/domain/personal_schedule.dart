@@ -75,12 +75,12 @@ class PersonalSchedule {
   List<ScheduleConflict> forDraft(CalendarEntry draft) =>
       ScheduleConflict.forDraft(draft, _entries.values);
 
+  Iterable<CalendarEntry> occupied(DateTime start, DateTime end) => _entries
+      .values
+      .where((e) => e.at!.isBefore(end) && e.until!.isAfter(start));
+
   List<ScheduleConflict> between(DateTime start, DateTime end) =>
-      ScheduleConflict.detect(
-        _entries.values.where(
-          (e) => e.at!.isBefore(end) && e.until!.isAfter(start),
-        ),
-      );
+      ScheduleConflict.detect(occupied(start, end));
 
   List<ScheduleConflict> forPeriod(CalendarSelection selection, String zone) {
     final location = CalendarCalculator.local(selection.date, zone).location;

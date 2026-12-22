@@ -4,6 +4,8 @@ import '../features/personal/domain/habit_completion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/personal/application/habit_providers.dart';
+import '../features/campus/application/campus_providers.dart';
+import '../features/shared/planning/domain/planning_records.dart';
 import '../features/personal/application/time_block_providers.dart';
 import '../features/personal/data/in_memory_personal_repository.dart';
 import '../features/shared/calendar/data/planning_calendar_repository.dart';
@@ -62,14 +64,28 @@ InMemoryTimeBlockRepository composeDemoBlocks(Ref ref) {
   return InMemoryTimeBlockRepository('demo');
 }
 
-CalendarRepository composeCalendarRepository(Ref ref) =>
-    ref.watch(persistentTasksEnabledProvider)
-    ? PlanningCalendarRepository(ref.watch(planningRepositoriesProvider))
-    : TaskCalendarRepository(
-        ref.watch(taskRepositoryProvider),
-        habits: ref.watch(personalHabitRepositoryProvider),
-        calendar: ref.watch(timeBlockRepositoryProvider),
+CalendarRepository composeCalendarRepository(Ref ref) {
+  if (ref.watch(persistentTasksEnabledProvider)) {
+    return PlanningCalendarRepository(ref.watch(planningRepositoriesProvider));
+  }
+  final source = ref.watch(campusSourceProvider);
+  return TaskCalendarRepository(
+    ref.watch(taskRepositoryProvider),
+    habits: ref.watch(personalHabitRepositoryProvider),
+    calendar: ref.watch(timeBlockRepositoryProvider),
+    campusSchedule: () async {
+      final data = await source();
+      final timetable = data.sampleTimetable();
+      return PlanningRecords(
+        ownerId: timetable.ownerId,
+        timeZone: timetable.timeZone,
+        courses: timetable.courses,
+        meetings: timetable.meetings,
+        calendar: data.sampleExams().calendar,
       );
+    },
+  );
+}
 
 TaskRepository composePersistentTaskRepository(Ref ref) {
   ref.watch(

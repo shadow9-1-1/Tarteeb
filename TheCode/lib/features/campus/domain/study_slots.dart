@@ -4,6 +4,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/domain/field_validation.dart';
 import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/calendar/domain/free_intervals.dart';
 import '../../shared/planning/domain/planning_records.dart';
 import 'schedule_conflicts.dart';
 
@@ -50,7 +51,6 @@ class StudyWindow {
   }
 
   /// Earliest bookable minute in each free interval over seven local dates.
-  /// The cursor only advances, so nested or overlapping blocks count once.
   List<StudySlot> suggest(PlanningRecords records, DateTime now) {
     final issue = error;
     if (issue != null) throw FormatException(issue);
@@ -59,13 +59,11 @@ class StudyWindow {
     final local = CalendarCalculator.local(now, records.timeZone);
     tz.TZDateTime day(int i) =>
         tz.TZDateTime(local.location, local.year, local.month, local.day + i);
-    final entries = CampusSchedule(records).between(now, day(7)).toList()
-      ..sort((a, b) => a.at!.compareTo(b.at!));
+    final entries = CampusSchedule(records).between(now, day(7)).toList();
     final slots = <StudySlot>[];
     for (var i = 0; i < 7; i++) {
       final date = day(i), tomorrow = day(i + 1);
-      DateTime cursor = i == 0 ? now : date;
-      void offer(DateTime limit) {
+      void offer(DateTime cursor, DateTime limit) {
         if (limit.difference(cursor) < duration) return;
         final earliest = tz.TZDateTime.from(cursor, local.location);
         final minute = earliest.hour * 60 + earliest.minute;
@@ -83,13 +81,11 @@ class StudyWindow {
         }
       }
 
-      for (final block in entries) {
-        if (!block.at!.isBefore(tomorrow) || !cursor.isBefore(tomorrow)) break;
-        if (!block.until!.isAfter(cursor)) continue;
-        offer(block.at!);
-        cursor = block.until!;
+      final start = i == 0 ? now : date;
+      if (!tomorrow.isAfter(start)) continue;
+      for (final gap in FreeIntervals.between(start, tomorrow, entries)) {
+        offer(gap.start, gap.end);
       }
-      offer(tomorrow);
     }
     return List.unmodifiable(slots);
   }

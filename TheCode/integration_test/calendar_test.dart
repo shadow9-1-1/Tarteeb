@@ -9,6 +9,7 @@ import 'package:tarteeb/app/bootstrap.dart';
 import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
+import 'package:tarteeb/app/home_screen.dart';
 import 'package:tarteeb/core/domain/repository_failure.dart';
 import 'package:tarteeb/features/shared/calendar/application/calendar_view_model.dart';
 import 'package:tarteeb/features/shared/calendar/presentation/calendar_screen.dart';
@@ -24,7 +25,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S12 persisted calendar views, timezone dates and owner isolation',
+    'FR-S12/FR-I02 calendar views, free intervals, timezone dates and owner isolation',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -36,6 +37,8 @@ void main() {
           'Calendar tests require emulators; live projects are forbidden.',
         );
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
       final clients = (await initializeFirebase(config))!;
       final now = DateTime.utc(2026, 12, 3, 12);
       const password = 'Emulator-calendar-123!';
@@ -65,6 +68,7 @@ void main() {
           auth: clients.auth,
           firestore: clients.firestore,
         );
+        expect(await store.read(DocumentCodecs.users, store.ownerId), isNull);
         await store.create(
           DocumentCodecs.users,
           UserDocument(
@@ -77,25 +81,46 @@ void main() {
         return store;
       }
 
+      Future<void> waitFor(Finder finder) async {
+        final limit = DateTime.now().add(const Duration(seconds: 45));
+        while (finder.evaluate().isEmpty && DateTime.now().isBefore(limit)) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        expect(finder, findsOneWidget);
+      }
+
       Future<void> mount() async {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await tester.pumpWidget(
           createApp(appConfig, firebase: clients, dashboardClock: () => now),
         );
-        await tester.pumpAndSettle();
+        await waitFor(find.byType(HomeScreen));
       }
 
       Future<void> go(String path) async {
-        GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
-        await tester.pumpAndSettle();
+        GoRouter.of(tester.element(find.byType(HomeScreen))).go(path);
+        await waitFor(find.text('Find free time'));
       }
 
       Future<void> tap(Finder finder) async {
+        await waitFor(finder);
+        await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
         await tester.ensureVisible(finder);
         await tester.pumpAndSettle();
         await tester.tap(finder);
         await tester.pumpAndSettle();
+      }
+
+      Future<void> hours(String start, String end) async {
+        for (final field in {'Start time': start, 'End time': end}.entries) {
+          final input = find.widgetWithText(TextFormField, field.key);
+          await tester.ensureVisible(input);
+          await tester.enterText(input, field.value);
+          await tester.pumpAndSettle();
+        }
+        await tap(find.text('Check availability'));
       }
 
       ProviderContainer container() => ProviderScope.containerOf(
@@ -227,6 +252,15 @@ void main() {
         expect(visible(), isNot(contains('Archived deadline')));
       }
       await tap(find.widgetWithText(ChoiceChip, 'Day'));
+      await tap(find.text('Find free time'));
+      await hours('00:00', '14:00');
+      // The overnight block and weekly class reserve time. The deadline
+      // and the other mode's 12:00 block do not.
+      await waitFor(find.text('01:00 – 09:00'));
+      expect(find.text('10:00 – 14:00'), findsOneWidget);
+      await hours('09:00', '10:00');
+      await waitFor(find.textContaining('No free time'));
+      await tap(find.byTooltip('Close'));
       expect(
         await container()
             .read(accountSettingsViewModelProvider)!
@@ -265,6 +299,11 @@ void main() {
         ]),
       );
       expect(visible(), isNot(contains('Date deadline')));
+      await tap(find.text('Find free time'));
+      await hours('01:00', '04:00');
+      await waitFor(find.text('01:00 – 02:00'));
+      expect(find.text('03:00 – 04:00'), findsOneWidget);
+      await tap(find.byTooltip('Close'));
       final oldRepository = container().read(calendarRepositoryProvider);
       await clients.auth.signOut();
       await account('bob');
@@ -272,6 +311,10 @@ void main() {
       await go('/campus/calendar');
       expect(find.text('No events in this period'), findsOneWidget);
       expect(visible(), isEmpty);
+      await tap(find.text('Find free time'));
+      await hours('09:00', '10:00');
+      await waitFor(find.text('09:00 – 10:00'));
+      await tap(find.byTooltip('Close'));
       await expectLater(
         oldRepository.read(TaskMode.campus),
         throwsA(
