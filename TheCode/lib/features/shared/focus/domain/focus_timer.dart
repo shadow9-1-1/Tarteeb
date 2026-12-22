@@ -99,14 +99,30 @@ class FocusTimer {
   bool get pendingRecord =>
       sessionId != null && status == TimerStatus.finished && !recorded;
 
-  Duration remainingAt(DateTime now) => Duration(
-    milliseconds: status == TimerStatus.running
-        ? deadline!
-              .difference(now.toUtc())
-              .inMilliseconds
-              .clamp(0, remainingMilliseconds)
-        : remainingMilliseconds,
-  );
+  DateTime? get _segmentStart =>
+      deadline?.subtract(Duration(milliseconds: remainingMilliseconds));
+
+  /// Even after a clock rollback, restoration cannot predate saved progress.
+  DateTime? get earliestRestoreTime => switch (status) {
+    TimerStatus.running => _segmentStart,
+    TimerStatus.paused => startedAt?.add(
+      Duration(milliseconds: durationMilliseconds - remainingMilliseconds),
+    ),
+    TimerStatus.finished => endedAt,
+  };
+
+  Duration remainingAt(DateTime now) {
+    final start = _segmentStart;
+    // Truncate elapsed time, so a fractional millisecond cannot expire early
+    // or turn a subsecond finish into a recorded second.
+    final elapsed = start == null
+        ? 0
+        : now.toUtc().difference(start).inMilliseconds;
+    return Duration(
+      milliseconds:
+          remainingMilliseconds - elapsed.clamp(0, remainingMilliseconds),
+    );
+  }
 
   FocusTimer at(DateTime now) =>
       status == TimerStatus.running && remainingAt(now) == Duration.zero

@@ -254,7 +254,8 @@ Widget createApp(
     focusTimerViewModelProvider.overrideWith((ref) {
       final model = FocusTimerViewModel(
         PreferencesFocusTimerRepository(namespace: config.environment.name),
-        clock: ref.watch(appClockProvider),
+        // Only a controlled app clock replaces the live timer's stopwatch.
+        clock: dashboardClock,
         linkTask: (owner, id) =>
             ref.read(personalFocusActionsProvider).link(owner, id),
         linkStudy: (owner, id) => resolveStudyFocus(

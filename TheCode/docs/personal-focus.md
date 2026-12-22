@@ -57,8 +57,8 @@ ID and reconcile an already committed matching record, avoiding duplicate focus
 minutes. The saved marker is persisted only after acknowledgement. Loading/error/
 empty/retry states are explicit; account switches discard late UI callbacks.
 
-As with FR-S14, elapsed time depends on the device wall clock. Remaining time is
-bounded and a backward clock change cannot produce negative credited time.
+The [shared timer](focus-timer.md) uses a stopwatch during a live session
+and restores from a UTC deadline after process termination.
 Unrelated Personal task schedules, deadlines and checklists remain unchanged.
 
 ## Automated verification

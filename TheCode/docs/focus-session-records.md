@@ -42,7 +42,7 @@ history and dashboard. It does not complete or otherwise edit the linked task.
 
 | Interruption | Restore behavior |
 | --- | --- |
-| Navigate away, background or lock while running | The UTC deadline continues; returning samples it rather than replaying ticks |
+| Navigate away or background while running | Resume samples the elapsed stopwatch immediately and checks for expiry |
 | Close/recreate app while running | Restore the same ID/start and remaining countdown; if expired, save once with the original deadline as end |
 | Close/recreate app while paused | Restore the same frozen remainder; time away does not count |
 | Close after durable receipt but before remote confirmation | Restore and attempt that same receipt once; failure leaves explicit Retry |
@@ -58,9 +58,11 @@ Timers and pending receipts remain device-local, partitioned by environment and
 owner. Saved Firebase history is persistent and readable on another device after
 sign-in. The offline demo uses device preferences; its prior Personal history
 key is retained for compatibility. No Firestore schema/rules migration is needed.
-The timer uses the device wall clock to survive process termination; clock changes
-can affect elapsed time. Values are bounded to nonnegative active time and never
-exceed the elapsed start/end interval or configured duration.
+While the timer is loaded, the stopwatch advances its UTC timeline even if
+the device clock changes. History shows both UTC offsets when they differ.
+After process termination, restoration uses the saved UTC deadline and the
+device clock. Credited time stays within the configured duration and the
+start/end interval. See [timer verification](focus-timer.md#automated-verification).
 
 ## Automated verification
 

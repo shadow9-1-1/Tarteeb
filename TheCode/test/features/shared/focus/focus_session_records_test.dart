@@ -71,6 +71,143 @@ void main() {
     );
   }
 
+  test(
+    'elapsed time survives wall clock jumps and excludes paused time',
+    () async {
+      var elapsed = const Duration(hours: 3);
+      final timer = FocusTimerViewModel(
+        timers,
+        clock: () => now,
+        elapsed: () => elapsed,
+        saveSession: recorder.save,
+      );
+      addTearDown(timer.dispose);
+      await timer.configure('alice');
+      final start = now;
+      await timer.start(
+        TaskMode.personal,
+        FocusPhase.focus,
+        FocusSettings(sessionMinutes: 1),
+      );
+      elapsed += const Duration(milliseconds: 12500);
+      now = now.add(const Duration(days: 1));
+      timer.refresh();
+      expect(timer.state.timer!.remainingAt(timer.now).inMilliseconds, 47500);
+      now = start.subtract(const Duration(hours: 2));
+      elapsed += const Duration(seconds: 2);
+      await timer.pause();
+      expect(timer.state.timer!.remainingMilliseconds, 45500);
+      elapsed += const Duration(minutes: 4);
+      await timer.resume();
+      elapsed += const Duration(milliseconds: 1500);
+      await timer.finish();
+      final saved = history.records.values.single;
+      expect(saved.startedAt, start);
+      expect(saved.endedAt, start.add(const Duration(minutes: 4, seconds: 16)));
+      expect(saved.durationSeconds, 16);
+      expect(timer.state.timer!.remainingAt(timer.now), Duration.zero);
+      await timer.start(
+        TaskMode.personal,
+        FocusPhase.focus,
+        FocusSettings.defaults,
+      );
+      expect(timer.state.timer!.startedAt, now);
+    },
+  );
+
+  test(
+    'repeated resume, finish and retry during expiry commit only once',
+    () async {
+      now = DateTime.utc(2026, 11, 1, 5, 59, 30);
+      await start(TaskMode.campus);
+      final running = model.state.timer!;
+      history.gate = Completer<void>();
+      now = now.add(const Duration(hours: 3));
+      final saved = model.changes.firstWhere(
+        (state) => state.timer?.recorded == true,
+      );
+      model.refresh();
+      await Future<void>.delayed(Duration.zero);
+      expect(history.writes, 1);
+      model.refresh();
+      await model.resume();
+      await model.finish();
+      await model.retrySession();
+      history.gate!.complete();
+      await saved;
+      await model.finish();
+      await model.retrySession();
+      await model.configure('alice', reload: true);
+      expect(history.writes, 1);
+      expect(timers.writes, 3);
+      final entry = history.records.values.single;
+      expect(entry.metadata.id, running.sessionId);
+      expect(entry.endedAt, DateTime.utc(2026, 11, 1, 6, 0, 30));
+      expect(entry.durationSeconds, 60);
+      expect(model.state.timer!.remainingAt(now), Duration.zero);
+    },
+  );
+
+  test(
+    'a failed receipt waits for explicit retry despite stale controls',
+    () async {
+      await start(TaskMode.personal);
+      now = now.add(const Duration(seconds: 15));
+      history.failWrite = true;
+      await model.finish();
+      history.failWrite = false;
+      await model.finish();
+      await model.resume();
+      await start(TaskMode.campus);
+      expect(history.writes, 1);
+      expect(model.state.timer!.pendingRecord, isTrue);
+      await model.retrySession();
+      expect(history.records.values.single.durationSeconds, 15);
+    },
+  );
+
+  test(
+    'expiry during a slow initial write saves the original deadline',
+    () async {
+      timers.writeGate = Completer<void>();
+      final starting = start(TaskMode.campus);
+      await Future<void>.delayed(Duration.zero);
+      final deadline = now.add(const Duration(minutes: 1));
+      now = deadline.add(const Duration(seconds: 1));
+      model.refresh();
+      timers.writeGate!.complete();
+      await starting;
+      expect(model.state.timer!.recorded, isTrue);
+      expect(history.records.values.single.endedAt, deadline);
+      expect(history.writes, 1);
+    },
+  );
+
+  test(
+    'restoring after a clock rollback preserves saved active time',
+    () async {
+      await start(TaskMode.personal);
+      now = now.add(const Duration(seconds: 12));
+      await model.pause();
+      now = now.subtract(const Duration(days: 1));
+      var elapsed = Duration.zero;
+      final restored = FocusTimerViewModel(
+        timers,
+        clock: () => now,
+        elapsed: () => elapsed,
+        saveSession: recorder.save,
+      );
+      addTearDown(restored.dispose);
+      await restored.configure('alice');
+      await restored.resume();
+      elapsed += const Duration(seconds: 3);
+      await restored.finish();
+      final record = history.records.values.single;
+      expect(record.durationSeconds, 15);
+      expect(record.endedAt.difference(record.startedAt).inSeconds, 15);
+    },
+  );
+
   test('process recreation restores running/paused receipts and expires at the deadline', () async {
     await start(TaskMode.campus);
     final id = model.state.timer!.sessionId;

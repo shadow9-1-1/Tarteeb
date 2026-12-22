@@ -35,20 +35,23 @@ timers now record through FR-S15; breaks remain excluded from focus history.
   show a retryable message. Failed/corrupt restoration exposes Retry and an explicit
   Reset saved timer action scoped to that account on that device.
 
-This is device-local timer state, not cross-device synchronization. It uses the
-device wall clock so it survives process termination; manually changing that clock
-can affect a running deadline. Remaining time is clamped between zero and the last
-saved remaining duration. No background service or notification permission is needed.
+At start and restore, the timer samples UTC. A monotonic stopwatch then advances
+that timeline independently of device clock adjustments. Pausing freezes the
+remaining duration. Resuming sets a new deadline from that remainder.
+After process death or sign-out, the stopwatch is unavailable, so changes to
+the device clock can affect restoration. Remaining time stays between zero and
+the last saved remainder. No background service or notification permission is needed.
 
 ## Automated verification
 
 Run commands sequentially from `TheCode/`:
 
 ```sh
-flutter test test/features/shared/focus test/app/focus_navigation_test.dart
+flutter test test/features/shared/focus test/features/shared/calendar/timezone_boundaries_test.dart test/app/focus_navigation_test.dart
 flutter analyze
 flutter test
 flutter test integration_test/focus_timer_test.dart -d emulator-5554 --flavor development --dart-define-from-file=config/development.json
+./tool/verify_focus_resume.ps1 -Device emulator-5554
 ```
 
 Unit tests cover all phases, timestamp arithmetic, millisecond preservation,
@@ -56,14 +59,22 @@ idempotence, expiry, clock offsets, invalid data, owner/environment isolation,
 restoration, late account-switch operations, duplicate taps and failed writes.
 Widget tests cover controls, accessible validation, suspension/resume, restore
 recovery, guarded routes, sign-out and a small viewport with 3× text.
-Android integration uses real SharedPreferences storage with recreated repositories
-and view models, plus a controlled clock and lifecycle transitions; no Firebase
-account or notification permission is required.
+The first Android test uses native preferences, a controlled clock, simulated
+lifecycle events and recreated models. The PowerShell script runs a separate
+real-time test on a disposable Android emulator. It presses Home for 3 seconds,
+returns while running, then presses Home for 60 seconds and returns after expiry.
+It requires actual pause/resume callbacks, a zero countdown and a single saved
+60-second record with the original ID and deadline after a repeated Finish and
+reload. Both tests run without Firebase or notification permissions.
 
-Verified on 2026-12-03: all 349 unit/widget tests pass (including 23 focused timer
-and navigation tests); `flutter analyze` and changed-file formatting checks pass.
-The Android development integration test also passes on `Medium_Phone_API_37.0`
-using native device preferences (7 seconds of test execution after the build).
+### Time zone and resume checks (#99)
+
+The 150 selected host tests passed on 2026-12-23. The boundary cases cover
+New York's spring gap and autumn fold, Firestore timestamp and JSON round trips,
+local labels, date-only deadlines on 23- and 25-hour days, clock corrections,
+fractional seconds and competing save actions. The Home test passed on
+`Medium_Phone_API_37.0` with native preferences. A concurrent run with the
+host suite hit an Android input timeout. Run the device checks separately.
 
 ## Manual verification
 
@@ -90,5 +101,5 @@ using native device preferences (7 seconds of test execution after the build).
 8. Enable a screen reader and large text. Verify controls and errors are announced,
    and the screen and expanded duration form remain scrollable.
 
-Device Home/lock, force-stop and screen-reader checks above remain manual checks;
-the integration test simulates lifecycle transitions and model recreation.
+The PowerShell test exercises Home and resume on an Android emulator. Device
+lock, force-stop and screen-reader checks above remain manual checks.

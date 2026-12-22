@@ -173,7 +173,7 @@ abstract final class CalendarCalculator {
         }
       } else if (task.dueDate != null) {
         final date = task.dueDate!;
-        final day = calendarDate(DateTime.parse(date));
+        final day = LocalRepeat.parse(date);
         if (!day.isBefore(selection.start) && day.isBefore(selection.end)) {
           entries.add(
             CalendarEntry(

@@ -62,7 +62,7 @@ deployments or signing configuration were changed by this review.
 ### M3 · Week 12 · Finalize & Release
 
 - [ ] [#96 — Campus and Personal feature scenarios](https://github.com/shadow9-1-1/Tarteeb/issues/96) · [UC-03 to UC-05 test map](feature-scenarios.md)
-- [ ] [#99 — Timezones, daylight savings and timer resume](https://github.com/shadow9-1-1/Tarteeb/issues/99)
+- [ ] [#99 — Timezones, daylight savings and timer resume](https://github.com/shadow9-1-1/Tarteeb/issues/99) · [Boundary and Android resume checks](focus-timer.md#automated-verification)
 - [ ] [#100 — Accessibility, responsive layouts and localization readiness](https://github.com/shadow9-1-1/Tarteeb/issues/100)
 - [ ] [#101 — Privacy and rules audit for all Firestore collections](https://github.com/shadow9-1-1/Tarteeb/issues/101)
 - [ ] [#102 — Release smoke testing and defect triage](https://github.com/shadow9-1-1/Tarteeb/issues/102)

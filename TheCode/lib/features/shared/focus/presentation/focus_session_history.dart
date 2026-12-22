@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/repository_state_view.dart';
-import '../../calendar/domain/calendar.dart';
+import '../../calendar/presentation/schedule_span.dart';
 import '../../settings/application/account_settings_view_model.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../tasks/application/task_providers.dart';
@@ -27,10 +27,9 @@ class FocusSessionHistory extends ConsumerWidget {
         : null;
     final settings = ref.watch(accountSettingsStateProvider).asData?.value;
     final zone = settings?.ready == true ? settings!.settings.timeZone : 'UTC';
-    String stamp(DateTime value) => CalendarCalculator.local(
-      value,
-      zone,
-    ).toIso8601String().substring(0, 19).replaceFirst('T', ' ');
+    String stamp(DateTime local) => context.displayDate(
+      local.toIso8601String().substring(0, 19).replaceFirst('T', ' '),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -89,13 +88,23 @@ class FocusSessionHistory extends ConsumerWidget {
                         ),
                         Text(
                           context.tr("Started {0} · {1}", [
-                            context.displayDate(stamp(entry.startedAt)),
+                            localTimeLabel(
+                              entry.startedAt,
+                              zone,
+                              stamp,
+                              other: entry.endedAt,
+                            ),
                             zone,
                           ]),
                         ),
                         Text(
                           context.tr("Ended {0} · {1}", [
-                            context.displayDate(stamp(entry.endedAt)),
+                            localTimeLabel(
+                              entry.endedAt,
+                              zone,
+                              stamp,
+                              other: entry.startedAt,
+                            ),
                             zone,
                           ]),
                         ),

@@ -28,20 +28,48 @@ class FocusTimerViewModel {
   FocusTimerViewModel(
     this._repository, {
     DateTime Function()? clock,
+    Duration Function()? elapsed,
     this.linkTask,
     this.linkStudy,
     this.saveSession,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now,
+       _elapsed = elapsed ?? (clock == null ? _stopwatch() : null);
   final FocusTimerRepository _repository;
   final Future<FocusTaskLink> Function(String owner, String taskId)? linkTask;
   final Future<FocusStudyLink?> Function(String owner, String id)? linkStudy;
   final Future<void> Function(FocusTimer timer)? saveSession;
   final DateTime Function() _clock;
+  final Duration Function()? _elapsed;
+  static Duration Function() _stopwatch() {
+    final watch = Stopwatch()..start();
+    return () => watch.elapsed;
+  }
+
+  DateTime Function()? _sample;
+  DateTime get now => _sample?.call() ?? _clock().toUtc();
+
+  // Sample UTC once per start/restore. The stopwatch keeps running while
+  // backgrounded. A controlled clock can drive both time sources in tests.
+  DateTime _anchor([FocusTimer? timer]) {
+    final wall = _clock().toUtc();
+    final earliest = timer?.earliestRestoreTime;
+    final start = earliest != null && wall.isBefore(earliest) ? earliest : wall;
+    final baseline = _elapsed?.call();
+    var latest = start;
+    _sample = () {
+      final sample = baseline == null
+          ? start.add(_clock().toUtc().difference(wall))
+          : start.add(_elapsed!() - baseline);
+      if (sample.isAfter(latest)) latest = sample;
+      return latest;
+    };
+    return start;
+  }
+
   final _changes = StreamController<FocusTimerState>.broadcast(sync: true);
   Stream<FocusTimerState> get changes => _changes.stream;
   FocusTimerState _state = const FocusTimerState();
   FocusTimerState get state => _state;
-  DateTime get now => _clock().toUtc();
   int _generation = 0;
   bool _disposed = false;
   Future<void>? _tail;
@@ -61,6 +89,7 @@ class FocusTimerViewModel {
   Future<void> configure(String? owner, {bool reload = false}) {
     if (_disposed || (!reload && state.owner == owner)) return Future.value();
     final generation = ++_generation;
+    _sample = null;
     _emit(FocusTimerState(owner: owner, busy: owner != null));
     if (owner == null) return Future.value();
     return _serial(() async {
@@ -71,7 +100,7 @@ class FocusTimerViewModel {
           throw StateError('Wrong owner');
         }
         if (_current(generation)) {
-          final restored = timer?.at(now);
+          final restored = timer?.at(_anchor(timer));
           if (restored?.pendingRecord == true) {
             await _record(restored!, generation);
           } else {
@@ -157,15 +186,24 @@ class FocusTimerViewModel {
       mode: mode,
       phase: phase,
       settings: settings,
-      now: now,
+      now: _anchor(),
       taskLink: link,
       studyLink: verified,
     );
   });
   Future<void> pause() => _change(() => state.timer?.pause(now));
   Future<void> resume() => _change(() => state.timer?.resume(now));
-  Future<void> finish() => _change(() => state.timer?.finish(now));
-  Future<void> retrySession() => _change(() => state.timer);
+  Future<void> finish() {
+    // A completion listener can issue Finish while the saved state is still
+    // being delivered. Do not publish another busy state or rewrite the receipt.
+    final timer = state.timer;
+    if (timer == null || timer.status == TimerStatus.finished) {
+      return Future.value();
+    }
+    return _change(() => timer.finish(now));
+  }
+
+  Future<void> retrySession() => _change(() => state.timer, retry: true);
 
   Future<void> _record(FocusTimer timer, int generation) async {
     try {
@@ -207,8 +245,15 @@ class FocusTimerViewModel {
     }
   }
 
-  Future<void> _change(FutureOr<FocusTimer?> Function() transition) {
-    if (_disposed || state.busy || !state.ready || state.owner == null) {
+  Future<void> _change(
+    FutureOr<FocusTimer?> Function() transition, {
+    bool retry = false,
+  }) {
+    if (_disposed ||
+        state.busy ||
+        !state.ready ||
+        state.owner == null ||
+        retry != (state.timer?.pendingRecord ?? false)) {
       return Future.value();
     }
     final previous = state;
@@ -226,7 +271,7 @@ class FocusTimerViewModel {
       try {
         final timer = await transition();
         if (!_current(generation)) return;
-        if (timer == null) {
+        if (timer == null || (!retry && identical(timer, previous.timer))) {
           _emit(previous);
           return;
         }
@@ -235,12 +280,13 @@ class FocusTimerViewModel {
         } else {
           await _repository.save(timer);
           if (!_current(generation)) return;
+          final sampled = timer.at(now);
+          if (sampled.pendingRecord) {
+            await _record(sampled, generation);
+            return;
+          }
           _emit(
-            FocusTimerState(
-              owner: previous.owner,
-              ready: true,
-              timer: timer.at(now),
-            ),
+            FocusTimerState(owner: previous.owner, ready: true, timer: sampled),
           );
         }
       } catch (_) {

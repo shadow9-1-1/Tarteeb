@@ -93,6 +93,18 @@ void main() {
       const Duration(minutes: 1),
     );
   });
+  test('a partial millisecond cannot advance expiry or recorded seconds', () {
+    final running = timer();
+    final before = running.deadline!.subtract(const Duration(microseconds: 1));
+    expect(running.at(before).status, TimerStatus.running);
+    expect(running.remainingAt(before), const Duration(milliseconds: 1));
+    expect(running.finish(before).focusedMilliseconds, 59999);
+    expect(running.at(running.deadline!).focusedMilliseconds, 60000);
+    final paused = running.pause(
+      start.add(const Duration(microseconds: 999999)),
+    );
+    expect(paused.finish(before).focusedMilliseconds, 999);
+  });
   test('invalid persisted state and invalid duration inputs are rejected', () {
     for (final change in <Map<String, dynamic>>[
       {'owner': ''},

@@ -5,6 +5,7 @@ import '../domain/calendar.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../reminders/domain/reminder.dart';
 import '../../reminders/presentation/reminder_control.dart';
+import 'schedule_span.dart';
 
 String calendarPeriodLabel(BuildContext context, CalendarSelection selection) {
   final l = MaterialLocalizations.of(context);
@@ -62,9 +63,17 @@ class CalendarEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = MaterialLocalizations.of(context);
-    String time(DateTime instant) {
-      final local = CalendarCalculator.local(instant, timeZone);
+    String time(DateTime local) {
       return '${l.formatMediumDate(local)}, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
+    }
+
+    String when() {
+      if (entry.allDay) return context.tr("All day · {0}", [entry.detail]);
+      final at = entry.at!;
+      final until = entry.until;
+      final start = localTimeLabel(at, timeZone, time, other: until);
+      if (until == null) return start;
+      return '$start – ${localTimeLabel(until, timeZone, time, other: at)}';
     }
 
     return Card(
@@ -74,13 +83,7 @@ class CalendarEntryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(entry.title, style: Theme.of(context).textTheme.titleSmall),
-            Text(
-              entry.allDay
-                  ? context.tr("All day · {0}", [entry.detail])
-                  : entry.until == null
-                  ? time(entry.at!)
-                  : '${time(entry.at!)} – ${time(entry.until!)}',
-            ),
+            Text(when()),
             if (entry.detail.isNotEmpty && !entry.allDay) Text(entry.detail),
             ReminderControl(
               key: ValueKey('reminder-${mode.name}-${entry.identity}'),

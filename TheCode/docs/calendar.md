@@ -39,6 +39,9 @@ Date-only deadlines retain the literal saved calendar date and appear as
 **All day**. They are never converted into UTC instants. Timed records display in
 the account's IANA timezone; preferences recalculate the current selected period
 without changing any record. The timezone is displayed above the view controls.
+When a range crosses an offset change, both endpoints include their UTC
+offsets. For example, a ten-minute event in New York can run from 01:55
+UTC-04:00 to 01:05 UTC-05:00 during the autumn clock change.
 
 Intervals are start-inclusive/end-exclusive. Overnight blocks appear on each
 overlapping date; a block ending exactly at midnight is absent from the next
