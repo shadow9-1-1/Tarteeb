@@ -9,6 +9,7 @@ import '../../../core/widgets/repository_error.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../application/goal_providers.dart';
+import '../application/personal_today_provider.dart';
 import '../domain/personal_goal.dart';
 import 'goal_editor_dialog.dart';
 import 'goal_progress_view.dart';
@@ -31,7 +32,7 @@ class GoalPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(personalGoalsProvider).asData?.value;
     if (goals == null || goals.isEmpty) return const SizedBox.shrink();
-    final today = ref.watch(goalTodayProvider);
+    final today = ref.watch(personalTodayProvider);
     final open = goals.where((g) => !g.isComplete).length;
     final first = goals.first;
     return Card(
@@ -127,7 +128,7 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(personalGoalsProvider);
-    final today = ref.watch(goalTodayProvider);
+    final today = ref.watch(personalTodayProvider);
     final enabled = _pending == null && state.asData != null;
     return SliverMainAxisGroup(
       slivers: [

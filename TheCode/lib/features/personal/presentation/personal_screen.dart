@@ -20,6 +20,7 @@ import 'personal_conflicts.dart';
 import 'personal_day_screen.dart';
 import 'personal_goals_screen.dart';
 import 'personal_projects_screen.dart';
+import 'personal_routines_screen.dart';
 import 'personal_widgets.dart';
 
 class PersonalScreen extends ConsumerWidget {
@@ -75,12 +76,14 @@ class PersonalScreen extends ConsumerWidget {
                     ),
                     const GoalsButton(),
                     const ProjectsButton(),
+                    const RoutinesButton(),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const _TodayBlocks(),
                 const GoalPreview(),
                 const ProjectPreview(),
+                const RoutinePreview(),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide =

@@ -98,6 +98,15 @@ List<PlanningDocument> sampleDocuments(String uid, {bool resolved = true}) {
       sourceId: 'habit-1',
     ),
     ProjectDocument(metadata: meta('project-1'), title: 'Home improvements'),
+    RoutineDocument(
+      metadata: meta('routine-1'),
+      title: 'Wake up',
+      type: RoutineType.morning,
+      progressDate: '2026-11-29',
+      steps: TaskChecklist(const [
+        ChecklistItem(id: 'water', title: 'Drink water'),
+      ]),
+    ),
     GoalDocument(
       metadata: meta('goal-1'),
       title: 'Read a novel',

@@ -1,6 +1,6 @@
 # Firestore schema v1
 
-This schema defines private user, task, course, course resource, meeting, habit, goal, project, focus-session and
+This schema defines private user, task, course, course resource, meeting, habit, goal, project, routine, focus-session and
 calendar-event documents. Models and codecs live in
 `lib/features/shared/planning/data/`. They form a shared persistence contract;
 the existing Campus/Personal dashboard fixtures remain presentation/demo data.
@@ -21,6 +21,7 @@ and mode dashboards now use these repositories; see
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
 | Goal / `GoalDocument` | `users/{uid}/goals/{id}` | `personal` |
 | Project / `ProjectDocument` | `users/{uid}/projects/{id}` | `personal` |
+| Routine / `RoutineDocument` | `users/{uid}/routines/{id}` | `personal` |
 | Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
 | Calendar / `CalendarDocument` | `users/{uid}/calendarEvents/{id}` | `campus` or `personal` |
 
@@ -264,6 +265,16 @@ task. Assigning a new project requires an active target. An existing link to
 an archived project may remain during ordinary edits or be removed. Project
 renames preserve IDs. Counts and overdue labels are derived from active tasks.
 See [Personal projects](../personal-projects.md).
+
+### Routine
+
+Each Personal routine has a nonblank `title` up to 160 characters, a `type`
+of `morning`, `evening` or `custom`, and an ordered `steps` checklist with
+one to eight items. Each item has a stable ID, title and boolean completion
+flag. The flags apply only to `progressDate`, a valid YYYY-MM-DD profile
+date. A new day starts unchecked without a background write. The first
+update on that day stores the new date and current checks atomically.
+See [Personal routines](../personal-routines.md).
 
 ### Focus session
 

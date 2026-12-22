@@ -10,6 +10,7 @@ import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/presentation/task_checklist_editor.dart';
 import '../../shared/tasks/presentation/task_due_date_field.dart';
 import '../application/goal_providers.dart';
+import '../application/personal_today_provider.dart';
 import '../domain/personal_goal.dart';
 import 'goal_progress_view.dart';
 
@@ -134,7 +135,7 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
         ],
       );
     }
-    final today = ref.watch(goalTodayProvider);
+    final today = ref.watch(personalTodayProvider);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

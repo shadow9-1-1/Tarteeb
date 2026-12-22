@@ -1,13 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/repository_failure.dart';
-import '../../../core/state/app_clock.dart';
 import '../../../core/state/repository_async.dart';
-import '../../shared/calendar/domain/calendar.dart';
 import '../../shared/planning/application/planning_providers.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
-import '../../shared/settings/application/account_settings_view_model.dart';
 import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../domain/personal_goal.dart';
@@ -23,17 +20,6 @@ final goalRepositoryProvider = Provider<ModeRepository<GoalDocument>?>(
 ModeRepository<GoalDocument> _repository(Ref ref) =>
     ref.watch(goalRepositoryProvider) ??
     (throw const RepositoryFailure(FailureKind.unauthenticated));
-
-/// Ticks change date labels without rereading Firestore.
-final goalTodayProvider = Provider.autoDispose<String?>((ref) {
-  final settings = ref.watch(accountSettingsStateProvider).asData?.value;
-  final persistent = ref.watch(accountSettingsRepositoryProvider) != null;
-  if (persistent && settings?.ready != true) return null;
-  final zone = settings?.ready == true ? settings!.settings.timeZone : 'UTC';
-  final now =
-      ref.watch(appNowProvider).asData?.value ?? ref.read(appClockProvider)();
-  return CalendarCalculator.local(now, zone).toIso8601String().substring(0, 10);
-});
 
 final personalGoalsProvider = FutureProvider.autoDispose<List<GoalDocument>>(
   (ref) => loadRepository(() async {

@@ -159,6 +159,9 @@ abstract final class DocumentCodecs {
   static const projects = DocumentCodec<ProjectDocument>._(
     DocumentKind.project,
   );
+  static const routines = DocumentCodec<RoutineDocument>._(
+    DocumentKind.routine,
+  );
   static const focus = DocumentCodec<FocusDocument>._(DocumentKind.focus);
   static const calendar = DocumentCodec<CalendarDocument>._(
     DocumentKind.calendar,
@@ -172,6 +175,7 @@ abstract final class DocumentCodecs {
     habits,
     goals,
     projects,
+    routines,
     focus,
     calendar,
   ];

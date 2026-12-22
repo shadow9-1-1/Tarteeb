@@ -18,6 +18,7 @@ enum DocumentKind {
   habit('habits'),
   goal('goals'),
   project('projects'),
+  routine('routines'),
   focus('focusSessions'),
   calendar('calendarEvents');
 
@@ -26,6 +27,15 @@ enum DocumentKind {
 }
 
 enum MeetingKind { lecture, lab, tutorial }
+
+enum RoutineType {
+  morning('Morning'),
+  evening('Evening'),
+  custom('Custom');
+
+  const RoutineType(this.label);
+  final String label;
+}
 
 enum ProfileTheme { system, light, dark }
 
@@ -85,6 +95,7 @@ sealed class PlanningDocument {
     DocumentKind.habit => HabitDocument._decoded(metadata, fields),
     DocumentKind.goal => GoalDocument._decoded(metadata, fields),
     DocumentKind.project => ProjectDocument._decoded(metadata, fields),
+    DocumentKind.routine => RoutineDocument._decoded(metadata, fields),
     DocumentKind.focus => FocusDocument._decoded(metadata, fields),
     DocumentKind.calendar => CalendarDocument._decoded(metadata, fields),
   };

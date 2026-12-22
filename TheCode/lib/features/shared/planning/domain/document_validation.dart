@@ -201,6 +201,17 @@ final _schemas = <DocumentKind, Map<String, _Validator>>{
     ..._modeFields,
     'title': (v) => _text(v, 'title', 160),
   },
+  DocumentKind.routine: {
+    ..._modeFields,
+    'title': (v) => _text(v, 'title', 160),
+    'type': (v) => _choice(v, RoutineType.values.map((e) => e.name)),
+    'progressDate': _date,
+    'steps': (v) {
+      final steps = TaskChecklist.fromFields(v);
+      if (steps.items.isEmpty) _invalid('empty routine');
+      return steps.toFields();
+    },
+  },
   DocumentKind.goal: {
     ..._modeFields,
     'title': (v) => _text(v, 'title', 160),
@@ -283,6 +294,7 @@ Map<String, Object?> _validateFields(
       (kind == DocumentKind.habit ||
               kind == DocumentKind.goal ||
               kind == DocumentKind.project ||
+              kind == DocumentKind.routine ||
               values.containsKey('projectId')) &&
           mode != 'personal' ||
       values['courseId'] != null && mode != 'campus') {

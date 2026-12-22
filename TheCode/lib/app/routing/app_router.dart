@@ -26,6 +26,7 @@ import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
+import '../../features/personal/presentation/personal_routines_screen.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -569,6 +570,14 @@ GoRouter createAppRouter({
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
                     child: const PersonalTasksScreen(),
+                  ),
+                ),
+                GoRoute(
+                  path: 'routines',
+                  builder: (_, _) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-routines',
+                    child: const PersonalRoutinesScreen(),
                   ),
                 ),
                 GoRoute(

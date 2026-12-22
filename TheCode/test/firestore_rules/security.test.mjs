@@ -13,7 +13,7 @@ const projectId = 'demo-tarteeb-rules';
 const root = new URL('../../', import.meta.url);
 const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
 const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
-const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'focusSessions', 'calendarEvents'];
+const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'routines', 'focusSessions', 'calendarEvents'];
 let environment;
 
 function exampleFor(kind) {
@@ -459,6 +459,24 @@ test('default mode selection is owner-scoped, single-valued and cannot become in
   assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().defaultMode, dataFor('users', 'bob').defaultMode);
   await assertFails(updateDoc(own, { defaultModeSelected: false, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(own, { defaultModeSelected: deleteField(), updatedAt: serverTimestamp() }));
+});
+
+test('FR-P11 routines require a valid Personal template, date and ordered steps', async () => {
+  const target = doc(db('alice'), 'users/alice/routines/new');
+  const draft = dataFor('routines', 'alice', {create: true});
+  for (const patch of [
+    {mode: 'campus'}, {title: ' '}, {type: 'afternoon'}, {progressDate: '2026-02-29'},
+    {steps: {order: [], items: {}}},
+    {steps: {...draft.steps, order: ['missing']}},
+    {steps: {order: ['water'], items: {water: {title: 'Drink', completed: 1}}}},
+  ]) {
+    await assertFails(setDoc(target, {...draft, ...patch}));
+  }
+  await assertSucceeds(setDoc(target, {...draft, type: 'evening'}));
+  await assertSucceeds(updateDoc(target, {
+    type: 'custom', 'steps.items.water.completed': true, updatedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(target, {type: 'weekly', updatedAt: serverTimestamp()}));
 });
 
 test('FR-P10 projects and task membership require an active Personal project owned by the caller', async () => {

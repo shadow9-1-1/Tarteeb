@@ -423,6 +423,14 @@ void main() {
           {'mode': 'campus'},
           {'title': ' '},
         ],
+        DocumentKind.routine: [
+          {'mode': 'campus'},
+          {'type': 'unknown'},
+          {'progressDate': '2026-02-29'},
+          {
+            'steps': {'order': [], 'items': {}},
+          },
+        ],
         DocumentKind.goal: [
           {'mode': 'campus'},
           {'description': ' '},

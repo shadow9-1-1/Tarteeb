@@ -12,7 +12,7 @@ service cloud.firestore {
         && authenticated is int && authenticated <= now && now - authenticated <= 300;
     }
     function userCollection(collection) {
-      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'focusSessions', 'calendarEvents'];
+      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'projects', 'routines', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
       // String methods fail closed for nonstrings; combine length/character checks
@@ -865,6 +865,12 @@ service cloud.firestore {
       return keys(d, ['mode', 'archived', 'title'])
         && d.mode == 'personal' && text(d.title, 160);
     }
+    function routine(d) {
+      return keys(d, ['mode', 'archived', 'title', 'type', 'steps', 'progressDate'])
+        && d.mode == 'personal' && text(d.title, 160)
+        && d.type in ['morning', 'evening', 'custom']
+        && localDate(d.progressDate) && checklist(d.steps) && d.steps.order.size() > 0;
+    }
     function goal(d) {
       return keys(d, ['mode', 'archived', 'title', 'description', 'targetDate', 'milestones'])
         && d.mode == 'personal' && text(d.title, 160) && text(d.description, 10000)
@@ -945,6 +951,7 @@ service cloud.firestore {
         : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
         : collection == 'goals' ? goal(d)
         : collection == 'projects' ? project(d)
+        : collection == 'routines' ? routine(d)
         : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }
     // A single immutable request outside the tree being purged. The trusted

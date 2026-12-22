@@ -312,6 +312,35 @@ final class ProjectDocument extends PlanningDocument {
   String get title => _fields['title'] as String;
 }
 
+/// Step order and identity belong to the template. Only the completion flags
+/// are scoped to [progressDate] in the account's time zone.
+final class RoutineDocument extends PlanningDocument {
+  RoutineDocument({
+    required DocumentMetadata metadata,
+    required String title,
+    required RoutineType type,
+    required TaskChecklist steps,
+    required String progressDate,
+    bool archived = false,
+  }) : super(metadata, DocumentKind.routine, {
+         'mode': 'personal',
+         'archived': archived,
+         'title': title.trim(),
+         'type': type.name,
+         'steps': steps.toFields(),
+         'progressDate': progressDate,
+       });
+  RoutineDocument._decoded(
+    DocumentMetadata metadata,
+    Map<String, Object?> fields,
+  ) : super(metadata, DocumentKind.routine, fields);
+
+  String get title => _fields['title'] as String;
+  RoutineType get type => RoutineType.values.byName(_fields['type'] as String);
+  String get progressDate => _fields['progressDate'] as String;
+  late final TaskChecklist steps = TaskChecklist.fromFields(_fields['steps']);
+}
+
 final class FocusDocument extends PlanningDocument {
   FocusDocument({
     required DocumentMetadata metadata,

@@ -64,6 +64,11 @@ class InMemoryProjectRepository
   InMemoryProjectRepository(String ownerId) : super(ownerId, 'project');
 }
 
+class InMemoryRoutineRepository
+    extends InMemoryPersonalRepository<RoutineDocument> {
+  InMemoryRoutineRepository(String ownerId) : super(ownerId, 'routine');
+}
+
 class InMemoryGoalRepository extends InMemoryPersonalRepository<GoalDocument> {
   InMemoryGoalRepository(String ownerId) : super(ownerId, 'goal');
 }

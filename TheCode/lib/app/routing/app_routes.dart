@@ -132,6 +132,7 @@ abstract final class AppRoutes {
       personalPlannerPath => personalPlannerPath,
       '/personal/goals' => '/personal/goals',
       '/personal/projects' => '/personal/projects',
+      '/personal/routines' => '/personal/routines',
       '/personal/habits' => '/personal/habits',
       '/personal/upcoming' => '/personal/upcoming',
       '/personal/calendar' => '/personal/calendar',

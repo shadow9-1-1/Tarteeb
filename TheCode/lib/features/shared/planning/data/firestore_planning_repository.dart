@@ -171,6 +171,7 @@ PlanningRepositories firestorePlanningRepositories(
   habits: FirestoreModeRepository(store, DocumentCodecs.habits),
   goals: FirestoreModeRepository(store, DocumentCodecs.goals),
   projects: FirestoreModeRepository(store, DocumentCodecs.projects),
+  routines: FirestoreModeRepository(store, DocumentCodecs.routines),
   focus: FirestoreCourseFocusRepository(store),
   calendar: FirestoreCalendarEventRepository(store),
 );

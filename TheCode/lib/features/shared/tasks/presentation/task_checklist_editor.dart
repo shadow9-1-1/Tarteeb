@@ -20,6 +20,13 @@ class TaskChecklistEditor extends StatelessWidget {
     required this.enabled,
     super.key,
   }) : _item = 'Milestone';
+
+  const TaskChecklistEditor.routine({
+    required this.items,
+    required this.onChanged,
+    required this.enabled,
+    super.key,
+  }) : _item = 'Step';
   final List<ChecklistItem> items;
   final ValueChanged<List<ChecklistItem>> onChanged;
   final bool enabled;
@@ -35,7 +42,9 @@ class TaskChecklistEditor extends StatelessWidget {
         style: Theme.of(context).textTheme.titleMedium,
       ),
       Text(
-        !_checklist
+        _item == 'Step'
+            ? 'Add 1 to ${TaskChecklist.maxItems} steps in order. Check them off after saving.'
+            : !_checklist
             ? 'Add up to ${TaskChecklist.maxItems} ${_item.toLowerCase()}s. Check them off separately after saving.'
             : 'Add up to 8 steps. Checking steps does not change the task status.',
       ),
@@ -67,7 +76,7 @@ class TaskChecklistEditor extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
-                  onPressed: enabled
+                  onPressed: enabled && (_item != 'Step' || items.length > 1)
                       ? () => onChanged([...items]..removeAt(index))
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
