@@ -155,6 +155,9 @@ and dependency directions, plus configuration validation and production fixture
 isolation. See [environment verification](docs/environment-verification.md) and
 [earlier architecture verification](docs/verification.md).
 
+Run `flutter test test/scenarios` for the
+[Campus and Personal scenarios mapped to UC-03 through UC-05](docs/feature-scenarios.md).
+
 Run the dedicated Firestore security suite without an Android device:
 
 ```sh
