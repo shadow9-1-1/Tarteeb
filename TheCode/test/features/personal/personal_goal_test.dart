@@ -36,6 +36,47 @@ void main() {
     ]),
   );
 
+  test(
+    'FR-P09 uses the exact fraction and rounds only the displayed percentage',
+    () {
+      for (var total = 1; total <= TaskChecklist.maxItems; total++) {
+        for (var done = 0; done <= total; done++) {
+          final progress = GoalProgress(
+            TaskChecklist([
+              for (var index = 0; index < total; index++)
+                ChecklistItem(
+                  id: 'm$index',
+                  title: 'Step',
+                  isCompleted: index < done,
+                ),
+            ]),
+          );
+          expect(progress.completed, done);
+          expect(progress.total, total);
+          expect(progress.fraction, done / total);
+          expect(progress.percent, (done / total * 100).round());
+          expect(progress.isComplete, done == total);
+        }
+      }
+    },
+  );
+
+  test('FR-P09 distinguishes no milestones from zero completed and ignores target dates', () {
+    final empty = goal('a', empty: true).progress;
+    expect(empty.fraction, isNull);
+    expect(empty.percent, isNull);
+    expect(empty.isComplete, isFalse);
+    for (final date in ['2028-02-28', '2028-02-29', '2028-03-01']) {
+      final value = goal('a', date: date);
+      final done = value.setCompleted('sign-up', true);
+      expect(value.progress.fraction, 0);
+      expect(value.progress.percent, 0);
+      expect(done.progress.percent, 100);
+      expect(done.setCompleted('sign-up', false).progress.percent, 0);
+      expect(done.fields.containsKey('progress'), isFalse);
+    }
+  });
+
   test('dates are real calendar days and milestones require an ordered ID and explicit completion', () {
     final value = goal('one');
     expect(value.title, 'Run a race');

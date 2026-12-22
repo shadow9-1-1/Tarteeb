@@ -8,6 +8,7 @@ import 'package:tarteeb/app/bootstrap.dart';
 import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
+import 'package:tarteeb/features/personal/presentation/goal_progress_view.dart';
 import 'package:tarteeb/features/shared/planning/data/document_codec.dart';
 import 'package:tarteeb/features/shared/planning/data/owner_document_store.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
@@ -16,7 +17,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-P08 goal edits and milestone completion survive reload for their owner',
+    'FR-P08/FR-P09 goal edits and milestone progress survive reload for their owner',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -103,6 +104,34 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      Future<void> checkProgress(int? percentage) async {
+        final view = find.byType(GoalProgressView);
+        await waitFor(
+          find.descendant(
+            of: view,
+            matching: find.text(
+              percentage == null ? 'No milestones yet' : '$percentage%',
+            ),
+          ),
+        );
+        final bar = find.descendant(
+          of: view,
+          matching: find.byType(LinearProgressIndicator),
+        );
+        if (percentage == null) {
+          expect(bar, findsNothing);
+          expect(
+            find.descendant(of: view, matching: find.textContaining('%')),
+            findsNothing,
+          );
+        } else {
+          expect(
+            tester.widget<LinearProgressIndicator>(bar).value,
+            percentage / 100,
+          );
+        }
+      }
+
       Future<void> enter(int index, String value) async {
         final field = find.byType(TextFormField).at(index);
         await tester.ensureVisible(field);
@@ -128,6 +157,7 @@ void main() {
       await tap(find.text('Save goal'));
       // Midnight has passed in Cairo but not in UTC.
       await waitFor(find.text('Due today · 2026-12-05'));
+      await checkProgress(0);
       final original = (await store.list(
         DocumentCodecs.goals,
         TaskMode.personal,
@@ -135,19 +165,23 @@ void main() {
       expect(original.milestones.completed, 0);
       await tap(find.text('Choose a book'));
       await waitFor(find.text('1 of 2 milestones complete'));
+      await checkProgress(50);
       await tap(find.text('Edit goal'));
       await enter(0, updated);
       await enter(1, 'Finish a mystery this month');
       await enter(2, '2026-12-31');
       await enter(3, 'Pick a mystery');
       await tap(find.text('Save goal'));
+      await waitFor(find.text('Target 2026-12-31'));
       await waitFor(find.text(updated));
 
       await mount();
       await go('/personal');
       await waitFor(find.text(updated));
+      await checkProgress(50);
       await tap(find.text('Goals'));
       await waitFor(find.text('Target 2026-12-31'));
+      await checkProgress(50);
       expect(find.text('Finish a mystery this month'), findsOneWidget);
       await waitFor(find.text('Pick a mystery'));
       expect(
@@ -171,7 +205,23 @@ void main() {
       expect(saved.targetDate, '2026-12-31');
       expect(await store.list(DocumentCodecs.goals, TaskMode.campus), isEmpty);
 
+      await tap(find.text('Read the book'));
+      await checkProgress(100);
+      await tap(find.text('Read the book'));
+      await checkProgress(50);
+      await tap(find.text('Edit goal'));
+      await tap(find.text('Remove milestone 2'));
+      await tap(find.text('Remove milestone 1'));
+      await tap(find.text('Save goal'));
+      await waitFor(find.text('Add a milestone to track progress.'));
+      await checkProgress(null);
+      await mount();
+      await go('/personal');
+      await waitFor(find.text(updated));
+      await checkProgress(null);
+
       await go('/campus');
+      expect(find.byType(GoalProgressView), findsNothing);
       expect(find.text(updated), findsNothing);
       expect(find.text('Goals'), findsNothing);
       await clients.auth.signOut();
@@ -180,6 +230,7 @@ void main() {
       await go('/personal/goals');
       await waitFor(find.text('No goals yet. Add a goal to get started.'));
       expect(find.text(updated), findsNothing);
+      expect(find.byType(GoalProgressView), findsNothing);
       await expectLater(
         clients.firestore
             .doc('users/${store.ownerId}/goals/${saved.metadata.id}')

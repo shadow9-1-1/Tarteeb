@@ -1,4 +1,4 @@
-# FR-P08 — Personal goals
+# FR-P08 and FR-P09 — Personal goals and progress
 
 Open **Personal → Goals** to create a goal or edit an existing one.
 Enter a title, description and target date. Type a date or choose it from
@@ -10,12 +10,32 @@ screen to save its completion state. Editing the title of a milestone
 preserves its identity and completion state. Removing a milestone takes
 effect when you save the goal. Removing all milestones leaves the goal open.
 
-The dashboard shows the number of open goals, the earliest open target
-and its milestone count. Completed goals follow open goals in the list.
+The dashboard shows the number of open goals and the progress of the goal
+with the earliest open target. Completed goals follow open goals in the list.
 A goal is complete when it has at least one milestone and all are checked.
 Past target dates are allowed. An open goal becomes overdue the day after
 its target date in the profile time zone. A time zone change keeps the
 chosen date intact.
+
+## How progress works
+
+Each milestone has equal weight within its goal. The progress bar uses
+the exact fraction of completed milestones. The percentage rounds to
+the nearest whole number, so two of three completed milestones show
+**67%**. Target dates affect the order and overdue labels only.
+
+| Milestones | What you see |
+| --- | --- |
+| None | **No milestones yet** and a prompt to add one. No bar or percentage appears. |
+| None checked | **0%** and an empty bar. |
+| Some checked | A count, percentage and partially filled bar. |
+| All checked | **100%**, a full bar and a completed goal. |
+
+The editor previews the effect of changes to a saved goal. Cancelling leaves
+the saved progress intact. While a checkbox update is pending or fails, the
+last confirmed progress remains visible. Reload goals to check an uncertain
+save. Each screen calculates progress from the signed-in user's saved
+milestones. There is no separate progress field to synchronize.
 
 ## Persistence and recovery
 
@@ -50,6 +70,24 @@ Deploy the updated Firestore rules before using the feature on a live project.
 6. Switch to Campus. Verify the Goals control and preview are absent.
    Sign in as B and verify A’s goals are absent. Return to A and check that
    the edits and completion states survived.
+
+## Manual verification for FR-P09
+
+1. In Personal, create a goal due yesterday with no milestones. Confirm
+   that it is overdue and both Goals and the dashboard show **No milestones
+   yet** with no progress bar or percentage. Use an account with no other
+   open goals for this dashboard check.
+2. Edit the goal, add three named milestones and save. Confirm **0%**.
+   Check two milestones one at a time. Verify **33%**, then **67%** with
+   two of three complete. Reopen the app and check both screens.
+3. Check the last milestone. Verify **100%** and a completed goal. Reopen
+   a milestone and confirm **67%** and the overdue label return.
+4. Add a fourth milestone in the editor. Confirm the preview shows **50%**.
+   Discard the edit and verify **67%** remains. Repeat and save to verify
+   **50%**. Move the target date to tomorrow and confirm progress is unchanged.
+5. Remove every milestone and save. Confirm the empty state returns on
+   both screens after a reload. Switch to Campus and verify the Personal
+   progress display is absent.
 
 ## Automated checks
 

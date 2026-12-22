@@ -1,14 +1,28 @@
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/tasks/domain/task_checklist.dart';
 
-extension PersonalGoal on GoalDocument {
-  bool get isComplete =>
-      milestones.items.isNotEmpty &&
-      milestones.completed == milestones.items.length;
+/// FR-P09. An empty goal has no measurable progress. Only the displayed
+/// percentage is rounded, so the bar and completion state remain exact.
+class GoalProgress {
+  GoalProgress(TaskChecklist milestones)
+    : completed = milestones.completed,
+      total = milestones.items.length;
 
-  String get milestoneLabel => milestones.items.isEmpty
+  final int completed, total;
+
+  double? get fraction => total == 0 ? null : completed / total;
+  int? get percent => total == 0 ? null : (100 * completed / total).round();
+  bool get isComplete => total > 0 && completed == total;
+
+  String get label => total == 0
       ? 'No milestones yet'
-      : '${milestones.completed} of ${milestones.items.length} ${milestones.items.length == 1 ? 'milestone' : 'milestones'} complete';
+      : '$completed of $total ${total == 1 ? 'milestone' : 'milestones'} complete';
+}
+
+extension PersonalGoal on GoalDocument {
+  GoalProgress get progress => GoalProgress(milestones);
+  bool get isComplete => progress.isComplete;
+  String get milestoneLabel => progress.label;
 
   /// Date-only ISO keys sort by calendar day, even across DST changes.
   String targetLabel(String? today) {

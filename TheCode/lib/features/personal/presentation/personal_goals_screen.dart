@@ -11,6 +11,7 @@ import '../../shared/planning/domain/planning_document.dart';
 import '../application/goal_providers.dart';
 import '../domain/personal_goal.dart';
 import 'goal_editor_dialog.dart';
+import 'goal_progress_view.dart';
 
 class GoalsButton extends StatelessWidget {
   const GoalsButton({super.key});
@@ -48,11 +49,10 @@ class GoalPreview extends ConsumerWidget {
                     : '$open open ${open == 1 ? 'goal' : 'goals'}',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              if (open > 0) ...[
-                Text(first.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                Text(first.targetLabel(today)),
-                Text(first.milestoneLabel),
-              ],
+              Text(first.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(first.targetLabel(today)),
+              const SizedBox(height: 8),
+              GoalProgressView(first.progress),
             ],
           ),
         ),
@@ -210,7 +210,7 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
             const SizedBox(height: 8),
             Text(goal.description),
             const SizedBox(height: 16),
-            Text(goal.milestoneLabel, style: theme.textTheme.titleMedium),
+            GoalProgressView(goal.progress),
             for (final item in goal.milestones.items)
               CheckboxListTile(
                 key: ValueKey('milestone-$id-${item.id}'),
@@ -223,7 +223,10 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
                     : null,
               ),
             if (_pending == id)
-              const LinearProgressIndicator(semanticsLabel: 'Saving milestone'),
+              Semantics(
+                liveRegion: true,
+                child: const Text('Saving milestone…'),
+              ),
             if (_failed == id)
               AppErrorBanner(
                 message: _message!,

@@ -10,6 +10,8 @@ import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/presentation/task_checklist_editor.dart';
 import '../../shared/tasks/presentation/task_due_date_field.dart';
 import '../application/goal_providers.dart';
+import '../domain/personal_goal.dart';
+import 'goal_progress_view.dart';
 
 class GoalEditorDialog extends ConsumerStatefulWidget {
   const GoalEditorDialog({super.key, this.goal, required this.actions});
@@ -189,6 +191,15 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
                     enabled: !_busy,
                     onChanged: (items) => setState(() => _items = items),
                   ),
+                  if (widget.goal != null &&
+                      !_initial.sameItems(_items) &&
+                      TaskChecklist.validateItems(_items) == null) ...[
+                    const SizedBox(height: 12),
+                    GoalProgressView(
+                      GoalProgress(TaskChecklist(_items)),
+                      preview: true,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   if (_error != null)
                     AppErrorBanner(key: _banner, message: _error!),
