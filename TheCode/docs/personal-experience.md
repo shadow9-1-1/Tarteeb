@@ -86,7 +86,7 @@ These are observed boundaries and proposed next steps, not completed integration
 | Focus and summaries — #83–#84 | [Personal summaries](personal-summary.md) combine dated task completions, saved focus seconds and scheduled habit check-ins. | Verify date ranges, refresh, reload and owner isolation with the manual scenario. |
 | Notes — #85 | [Personal quick notes](personal-quick-notes.md) support independent notes and optional links to Personal tasks. | Verify task links, reloads and account isolation with the manual scenario. |
 | Suggested order — #87 | [Suggested task order](personal-task-order.md) ranks open Personal tasks using urgency, priority, deadline and effort. | Verify the dashboard, task edits, date rollover and account isolation using the manual scenario. |
-| Eisenhower view — #86 | No acceptance evidence linked | Keep Future scope separate; define urgency/importance inputs before implementation. |
+| Eisenhower view — #86 | [Personal Eisenhower matrix](personal-eisenhower.md) groups open tasks by local due date and priority. | Verify grouping, task changes, rollover and account isolation with the manual scenario. |
 
 Foundation dependencies:
 [Personal demo #11](https://github.com/shadow9-1-1/Tarteeb/issues/11),

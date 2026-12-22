@@ -26,6 +26,7 @@ import '../../features/campus/presentation/study_slots_screen.dart';
 import '../../features/campus/presentation/upcoming_exams_screen.dart';
 import '../../features/campus/presentation/study_focus_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
+import '../../features/personal/presentation/eisenhower_screen.dart';
 import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
@@ -593,6 +594,14 @@ GoRouter createAppRouter({
                   ),
                 ),
                 _taskOrderRoute(workspaceLabel, TaskMode.personal),
+                GoRoute(
+                  path: 'eisenhower',
+                  builder: (_, _) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'personal-eisenhower',
+                    child: const EisenhowerScreen(),
+                  ),
+                ),
                 GoRoute(
                   path: 'routines',
                   builder: (_, _) => ModeWorkspace(

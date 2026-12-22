@@ -18,6 +18,7 @@ import '../application/personal_providers.dart';
 import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
 import 'personal_conflicts.dart';
+import 'eisenhower_screen.dart';
 import 'personal_day_screen.dart';
 import 'personal_goals_screen.dart';
 import 'personal_projects_screen.dart';
@@ -87,6 +88,7 @@ class PersonalScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 const _TodayBlocks(),
                 const SuggestedOrderPreview(),
+                const EisenhowerPreview(),
                 const PersonalSummaryPreview(),
                 const QuickNotePreview(),
                 const GoalPreview(),

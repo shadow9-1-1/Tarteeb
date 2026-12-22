@@ -60,6 +60,11 @@ void main() {
       await tapVisible(tester, find.text('Add checklist item'));
       await tester.enterText(find.byType(TextFormField).last, 'Tickets');
       await tapVisible(tester, flow.action('Create task'));
+      await tester.scrollUntilVisible(
+        find.text('0 of 2 checklist items complete'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('0 of 2 checklist items complete'), findsOneWidget);
       await tapVisible(tester, find.text('Pack for trip'));
       await tapVisible(tester, find.text('Passport'));

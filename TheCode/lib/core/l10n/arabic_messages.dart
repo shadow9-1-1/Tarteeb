@@ -1,6 +1,20 @@
 /// English source messages and their Arabic equivalents. Numbered slots are
 /// substituted once, so entered content is never treated as a message key.
 const arabicMessages = <String, String>{
+  'Eisenhower matrix': 'مصفوفة أيزنهاور',
+  'Do now': 'نفّذ الآن',
+  'Delegate': 'فوّض',
+  'Reconsider': 'أعد النظر',
+  'Urgent and important': 'عاجلة ومهمة',
+  'Important, less urgent': 'مهمة وأقل إلحاحًا',
+  'Urgent, less important': 'عاجلة وأقل أهمية',
+  'Neither urgent nor important': 'غير عاجلة وغير مهمة',
+  'Open the matrix to retry.': 'افتح المصفوفة لإعادة المحاولة.',
+  'Tasks due today or overdue are urgent. High priority means important. Open a task to edit its due date or priority.': 'المهام المستحقة اليوم أو المتأخرة عاجلة. المهام ذات الأولوية العالية مهمة. افتح المهمة لتعديل موعدها أو أولويتها.',
+  'Show all quadrants': 'عرض كل الأرباع',
+  'Add a Personal task or reopen a completed one to see it here.':
+      'أضف مهمة شخصية أو أعد فتح مهمة مكتملة لتظهر هنا.',
+  'No open tasks in this quadrant.': 'لا توجد مهام مفتوحة في هذا الربع.',
   'Import schedule': 'استيراد الجدول',
   'No weekly classes found.': 'لم يتم العثور على حصص أسبوعية.',
   'Choose a calendar of 512 KiB or less.':

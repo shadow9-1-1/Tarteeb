@@ -133,6 +133,7 @@ abstract final class AppRoutes {
       '/personal/goals' => '/personal/goals',
       '/personal/projects' => '/personal/projects',
       '/personal/suggested-order' => '/personal/suggested-order',
+      '/personal/eisenhower' => '/personal/eisenhower',
       '/campus/task-order' => '/campus/task-order',
       '/personal/routines' => '/personal/routines',
       '/personal/habits' => '/personal/habits',

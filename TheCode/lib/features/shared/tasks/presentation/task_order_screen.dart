@@ -18,7 +18,7 @@ String _title(BuildContext context, TaskMode mode) => mode == TaskMode.personal
     ? context.tr("Suggested order")
     : context.tr("Task order");
 
-String _deadline(BuildContext context, RankedTask row) {
+String rankedTaskDeadline(BuildContext context, RankedTask row) {
   final deadline = row.localDeadline;
   final time = deadline == null
       ? ''
@@ -100,7 +100,7 @@ class SuggestedOrderPreview extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${_deadline(context, first)} · ${_factors(context, first)}',
+                  '${rankedTaskDeadline(context, first)} · ${_factors(context, first)}',
                 ),
               ] else
                 Text(
@@ -289,7 +289,7 @@ class _SuggestionCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                _deadline(context, row),
+                rankedTaskDeadline(context, row),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: row.urgency == TaskUrgency.overdue
                       ? colors.error

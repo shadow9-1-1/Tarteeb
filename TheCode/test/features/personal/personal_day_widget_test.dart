@@ -85,11 +85,16 @@ void main() {
     (tester) async {
       final repository = DashboardStub()..gate = Completer<void>();
       await mount(tester, repository);
+      await tester.scrollUntilVisible(
+        find.text('Loading your personal day'),
+        250,
+      );
       expect(find.text('Loading your personal day'), findsOneWidget);
       expect(find.byType(DashboardCountCard), findsNothing);
       repository.error = const RepositoryFailure(FailureKind.network);
       repository.gate!.complete();
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Retry'), 250);
       expect(find.text('Retry'), findsOneWidget);
       expect(find.text('No personal events today.'), findsNothing);
       repository.error = null;
@@ -112,6 +117,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Refresh'), -400);
       await tester.tap(find.text('Refresh'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Retry'), 250);
       expect(find.byType(DashboardCountCard), findsNothing);
       expect(find.text('No personal events today.'), findsNothing);
       expect(find.text('Retry'), findsOneWidget);
@@ -147,6 +153,10 @@ void main() {
       );
     final router = await mount(tester, repository);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('1 of 9 today’s tasks completed'),
+      250,
+    );
     expect(find.text('1 of 9 today’s tasks completed'), findsOneWidget);
     expect(find.text('daily-7'), findsNothing);
     await tester.scrollUntilVisible(find.text('daily-7'), 300);

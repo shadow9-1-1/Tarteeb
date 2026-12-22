@@ -17,7 +17,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-P17/FR-I03 pending order survives refresh and reload in each mode',
+    'FR-P16/FR-P17/FR-I03 matrix and pending order survive refresh and reload',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -176,6 +176,21 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await waitFor(find.text('First up · Collect parcel'));
+      await tap(find.text('Eisenhower matrix'));
+      await waitFor(find.text('Do now · 2'));
+      await tap(find.byKey(const ValueKey('quadrant-delegate')));
+      await waitFor(find.text('Collect parcel'));
+      expect(find.text('Call'), findsNothing);
+      expect(find.text('Campus exam'), findsNothing);
+      GoRouter.of(tester.element(find.byType(HomeScreen))).pop();
+      await tester.pumpAndSettle();
+      // Opening the matrix scrolled its dashboard tile to the top.
+      // Suggested order sits immediately above it.
+      await tester.scrollUntilVisible(
+        find.text('Suggested order'),
+        -180,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(find.text('Suggested order'));
       await waitFor(find.text('1. Collect parcel'));
       expect(
@@ -237,12 +252,35 @@ void main() {
         (await store.read(DocumentCodecs.tasks, 'a'))!.metadata.updatedAt,
         original.metadata.updatedAt,
       );
+      expect(find.text('Eisenhower matrix'), findsNothing);
+      await go('/personal/eisenhower');
+      await waitFor(find.text('Do now · 2'));
+      await tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('matrix-task-short')),
+          matching: find.byType(Checkbox),
+        ),
+      );
+      await waitFor(find.text('Do now · 1'));
+      expect(
+        (await store.read(DocumentCodecs.tasks, 'short'))!.status,
+        TaskStatus.completed,
+      );
+      await mount();
+      await waitFor(find.byType(HomeScreen));
+      await go('/personal/eisenhower');
+      await waitFor(find.text('Do now · 1'));
+      await waitFor(find.text('Paint'));
+      expect(find.text('Call'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       await clients.auth.signOut();
       await account('bob');
       await mount();
       await waitFor(find.byType(HomeScreen));
+      await go('/personal/eisenhower');
+      await waitFor(find.text('No open tasks'));
+      expect(find.text('Paint'), findsNothing);
       await go('/personal/suggested-order');
       await waitFor(find.text('No open tasks'));
       expect(find.text('1. Call'), findsNothing);

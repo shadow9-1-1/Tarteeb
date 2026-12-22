@@ -12,6 +12,7 @@ import '../application/routine_providers.dart';
 import '../application/project_providers.dart';
 import '../application/goal_providers.dart';
 import 'personal_conflicts.dart';
+import 'eisenhower_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,6 +130,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
         ),
       ),
       sectionBox(const SuggestedOrderPreview()),
+      sectionBox(const EisenhowerPreview()),
       sectionBox(const PersonalSummaryPreview()),
       sectionBox(const QuickNotePreview()),
       sectionBox(const GoalPreview()),
