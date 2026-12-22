@@ -33,6 +33,24 @@ import '../features/shared/focus/application/focus_session_records.dart';
 import '../features/shared/summary/domain/productivity_summary.dart';
 import '../features/shared/summary/data/planning_summary_repository.dart';
 import '../features/shared/summary/data/preview_summary_repository.dart';
+import '../features/shared/data_export/data/firebase_data_export_repository.dart';
+import '../features/shared/data_export/domain/data_export_repository.dart';
+import '../features/shared/reminders/application/reminder_controller.dart';
+
+DataExportRepository? composeDataExportRepository(Ref ref) {
+  final clients = ref.watch(firebaseClientsProvider);
+  final accounts = ref.watch(registrationRepositoryProvider)!;
+  if (accounts.readyOwnerId == null) return null;
+  final session = ref.watch(planningSessionProvider);
+  return FirebaseDataExportRepository(
+    auth: clients.auth,
+    firestore: clients.firestore,
+    ownerId: session.ownerId,
+    sessionIsCurrent: () =>
+        session.active && accounts.readyOwnerId == session.ownerId,
+    reminders: ref.watch(reminderControllerProvider)!.repository,
+  );
+}
 
 ProductivitySummaryRepository composeSummaryRepository(Ref ref) =>
     ref.watch(persistentTasksEnabledProvider)

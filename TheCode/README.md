@@ -47,6 +47,8 @@ Firestore records restore after logout/login through fresh owner-scoped reposito
 sessions; see [FR-S18 persistence and verification](docs/data-restoration.md).
 Both workspaces support [FR-S22 account deletion](docs/account-deletion.md)
 through Preferences, with password verification and a server-side removal queue.
+From the same screen, signed-in users can [export their data as JSON](docs/data-export.md)
+including both workspaces, archives and reminders saved on this device.
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

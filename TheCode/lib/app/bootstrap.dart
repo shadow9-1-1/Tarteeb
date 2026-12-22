@@ -58,6 +58,8 @@ import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import '../features/shared/settings/application/settings_providers.dart';
 import '../features/shared/account_deletion/application/account_deletion_view_model.dart';
 import '../features/shared/account_deletion/data/firebase_account_deletion_repository.dart';
+import '../features/shared/data_export/application/data_export_view_model.dart';
+import '../features/shared/data_export/data/save_export.dart';
 import '../features/shared/settings/application/account_settings_view_model.dart';
 import '../features/shared/settings/data/firebase_account_settings_repository.dart';
 import '../features/shared/settings/data/preferences_account_settings_cache.dart';
@@ -150,6 +152,9 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    if (firebase != null)
+      dataExportRepositoryProvider.overrideWith(composeDataExportRepository),
+    if (firebase != null) saveExportProvider.overrideWithValue(saveExport),
     if (firebase != null)
       accountDeletionRepositoryProvider.overrideWith(
         (ref) => FirebaseAccountDeletionRepository(

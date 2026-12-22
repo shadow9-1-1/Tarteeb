@@ -122,10 +122,37 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
     if (examsOnly) {
       scoped = scoped.where('eventType', isEqualTo: 'exam');
     }
-    final query = scoped.withConverter<T>(
-      fromFirestore: codec.fromSnapshot,
-      toFirestore: (value, _) => codec.toFirestore(value),
+    return _pages(scoped, (doc) => codec.fromSnapshot(doc, null));
+  }
+
+  /// Both modes, including archived documents. Normal lists stay active-only.
+  Future<List<PlanningDocument>> listForExport(
+    DocumentCodec<PlanningDocument> codec,
+  ) {
+    if (codec.kind == DocumentKind.user) {
+      throw ArgumentError('Read the profile by ID.');
+    }
+    return _pages(
+      _firestore.collection('users/$ownerId/${codec.kind.collection}'),
+      (doc) => codec.fromSnapshot(doc, null),
     );
+  }
+
+  Future<List<T>> listHabitCompletions<T>(
+    String habitId,
+    T Function(String date, Map<String, dynamic> data) decode,
+  ) {
+    validateDocumentId(habitId);
+    return _pages(
+      _firestore.collection('users/$ownerId/habits/$habitId/completions'),
+      (doc) => decode(doc.id, doc.data()),
+    );
+  }
+
+  Future<List<T>> _pages<T>(
+    Query<Map<String, dynamic>> query,
+    T Function(QueryDocumentSnapshot<Map<String, dynamic>>) decode,
+  ) {
     return readAllPages<T, String>(
       checkSession: _checkSession,
       fetch: (cursor, limit) async {
@@ -137,7 +164,10 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
         _checkSession();
         _confirmed(snapshot.metadata);
         return ReadPage(
-          snapshot.docs.map((doc) => doc.data()).toList(),
+          snapshot.docs.map((doc) {
+            _confirmed(doc.metadata);
+            return decode(doc);
+          }).toList(),
           snapshot.docs.length == limit ? snapshot.docs.last.id : null,
         );
       },

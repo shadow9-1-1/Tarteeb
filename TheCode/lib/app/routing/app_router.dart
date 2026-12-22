@@ -46,6 +46,7 @@ import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
 import '../../features/shared/settings/presentation/preferences_screen.dart';
 import '../../features/shared/account_deletion/presentation/account_deletion.dart';
+import '../../features/shared/data_export/presentation/data_export_section.dart';
 import '../../features/shared/tasks/domain/task_mode.dart';
 import '../../features/shared/calendar/presentation/calendar_screen.dart';
 import '../../features/shared/focus/presentation/focus_screen.dart';
@@ -140,7 +141,10 @@ GoRouter createAppRouter({
       redirect: (context, state) =>
           navigation.preferences == null ? navigation.lastLocation : null,
       builder: (context, state) => PreferencesScreen(
-        accountActions: const AccountDeletionButton(),
+        accountActions: const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [DataExportSection(), AccountDeletionButton()],
+        ),
         key: ValueKey(navigation.preferences!.repository.ownerId),
         model: navigation.preferences!,
         onBack: () => context.go(navigation.lastLocation),
