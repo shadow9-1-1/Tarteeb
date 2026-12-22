@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../application/task_deadline_provider.dart';
 import '../domain/task.dart';
 
@@ -13,7 +14,7 @@ class TaskOverdueIndicator extends ConsumerWidget {
       ? Semantics(
           liveRegion: true,
           child: Text(
-            'Overdue',
+            context.tr("Overdue"),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         )

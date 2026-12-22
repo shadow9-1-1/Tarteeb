@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -25,13 +26,15 @@ class DefaultModeScreen extends StatelessWidget {
       return PopScope(
         canPop: false,
         child: OnboardingFrame(
-          title: 'Choose your default mode',
-          subtitle: 'Your account will open in this space. You can switch spaces while planning.',
+          title: context.tr("Choose your default mode"),
+          subtitle: context.tr(
+            "Your account will open in this space. You can switch spaces while planning.",
+          ),
           children: [
             if (state.status == DefaultModeStatus.loading)
-              const Center(
+              Center(
                 child: CircularProgressIndicator(
-                  semanticsLabel: 'Loading your default mode',
+                  semanticsLabel: context.tr("Loading your default mode"),
                 ),
               )
             else if (state.status != DefaultModeStatus.loadFailed) ...[
@@ -49,17 +52,20 @@ class DefaultModeScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
             ],
             if (state.status == DefaultModeStatus.loadFailed)
-              AppButton(label: 'Retry loading', onPressed: model.load)
+              AppButton(
+                label: context.tr("Retry loading"),
+                onPressed: model.load,
+              )
             else if (state.status != DefaultModeStatus.loading)
               AppButton(
-                label: 'Save default mode',
-                loadingLabel: 'Saving your choice',
+                label: context.tr("Save default mode"),
+                loadingLabel: context.tr("Saving your choice"),
                 isLoading: state.status == DefaultModeStatus.saving,
                 onPressed: model.save,
               ),
             const SizedBox(height: AppSpacing.md),
             AppButton(
-              label: 'Sign out',
+              label: context.tr("Sign out"),
               variant: AppButtonVariant.text,
               onPressed: onSignOut,
             ),
@@ -84,7 +90,9 @@ class ModeChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = mode == TaskMode.campus ? 'Campus' : 'Personal';
+    final label = mode == TaskMode.campus
+        ? context.tr("Campus")
+        : context.tr("Personal");
     return Semantics(
       label: label,
       checked: selected,
@@ -102,8 +110,8 @@ class ModeChoiceTile extends StatelessWidget {
           title: Text(label),
           subtitle: Text(
             mode == TaskMode.campus
-                ? 'Classes, study and coursework'
-                : 'Routines, goals and everyday plans',
+                ? context.tr("Classes, study and coursework")
+                : context.tr("Routines, goals and everyday plans"),
           ),
           onTap: onTap,
         ),

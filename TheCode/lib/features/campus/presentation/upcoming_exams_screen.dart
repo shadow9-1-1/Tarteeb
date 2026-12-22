@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -67,14 +68,14 @@ class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
                   TextButton.icon(
                     onPressed: () => context.go('/campus'),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Campus dashboard'),
+                    label: Text(context.tr("Campus dashboard")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/courses'),
-                    child: const Text('Courses'),
+                    child: Text(context.tr("Courses")),
                   ),
                   IconButton(
-                    tooltip: 'Refresh exams',
+                    tooltip: context.tr("Refresh exams"),
                     icon: const Icon(Icons.refresh),
                     onPressed: _refresh,
                   ),
@@ -84,7 +85,7 @@ class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
               Semantics(
                 header: true,
                 child: Text(
-                  'Upcoming exams',
+                  context.tr("Upcoming exams"),
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
@@ -95,16 +96,18 @@ class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
         RepositoryStateView<UpcomingExams>(
           sliver: true,
           state: ref.watch(upcomingExamsProvider),
-          loadingLabel: 'Loading exams',
-          errorMessage: 'Exams could not be loaded. Please retry.',
+          loadingLabel: context.tr("Loading exams"),
+          errorMessage: context.tr("Exams could not be loaded. Please retry."),
           onRetry: _refresh,
           isEmpty: (list) => list.entries.isEmpty,
           empty: AppEmptyState(
             icon: Icons.event_available_outlined,
-            title: 'No upcoming exams',
+            title: context.tr("No upcoming exams"),
             message: sample
-                ? 'No exams in this sample.'
-                : 'Open a course and choose Add exam to schedule one.',
+                ? context.tr("No exams in this sample.")
+                : context.tr(
+                    "Open a course and choose Add exam to schedule one.",
+                  ),
           ),
           builder: (list) => SliverMainAxisGroup(
             slivers: [
@@ -113,8 +116,8 @@ class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
                     sample
-                        ? 'Sample as of Nov 11, 2026 at 09:00 UTC'
-                        : 'Times shown in ${list.timeZone}',
+                        ? context.tr("Sample as of Nov 11, 2026 at 09:00 UTC")
+                        : context.tr("Times shown in {0}", [list.timeZone]),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -175,15 +178,29 @@ class _ExamCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        entry.label,
+                        context.tr(
+                          entry.inProgress
+                              ? 'In progress · {0} left'
+                              : 'Starts in {0}',
+                          [
+                            context.arabic
+                                ? entry.countdown
+                                      .replaceAll('days', 'أيام')
+                                      .replaceAll('day', 'يوم')
+                                      .replaceAll('hr', 'س')
+                                      .replaceAll('min', 'د')
+                                      .replaceAll('sec', 'ث')
+                                : entry.countdown,
+                          ],
+                        ),
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: accent,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
-                      semanticLabel: 'Open course',
+                      semanticLabel: context.tr("Open course"),
                     ),
                   ],
                 ),
@@ -201,7 +218,12 @@ class _ExamCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text('$date · $time', style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
-                Text('${exam.durationMinutes} min · ${exam.location}'),
+                Text(
+                  context.tr("{0} min · {1}", [
+                    exam.durationMinutes,
+                    exam.location,
+                  ]),
+                ),
               ],
             ),
           ),

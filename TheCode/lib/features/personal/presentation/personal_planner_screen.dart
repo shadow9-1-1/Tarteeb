@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_strings.dart';
 import '../../shared/dashboard/application/dashboard_view_model.dart';
 import '../../shared/dashboard/presentation/mode_dashboard_screen.dart';
 import '../../shared/tasks/domain/task_mode.dart';
@@ -37,13 +38,13 @@ class PersonalPlannerScreen extends ConsumerWidget {
                       child: TextButton.icon(
                         onPressed: () => context.go('/personal'),
                         icon: const Icon(Icons.arrow_back),
-                        label: const Text('Personal dashboard'),
+                        label: Text(context.tr("Personal dashboard")),
                       ),
                     ),
                     Semantics(
                       header: true,
                       child: Text(
-                        'Your daily planner',
+                        context.tr("Your daily planner"),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
@@ -53,22 +54,26 @@ class PersonalPlannerScreen extends ConsumerWidget {
                         .when(
                           skipLoadingOnRefresh: false,
                           loading: () =>
-                              const AppLoader(label: 'Loading your plan'),
+                              AppLoader(label: context.tr("Loading your plan")),
                           error: (error, _) => RepositoryError(
                             error: error,
-                            fallback: 'Your plan could not be loaded. Please try again.',
-                            retryLabel: 'Retry',
+                            fallback: context.tr(
+                              "Your plan could not be loaded. Please try again.",
+                            ),
+                            retryLabel: context.tr("Retry"),
                             onRetry: () => ref.invalidate(personalDataProvider),
                           ),
                           data: (day) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(day.dayLabel),
+                              Text(context.tr(day.dayLabel)),
                               const SizedBox(height: AppSpacing.lg),
                               if (day.plan.isEmpty)
-                                const AppEmptyState(
-                                  title: 'Room for what matters',
-                                  message: 'Your planned activities will appear here.',
+                                AppEmptyState(
+                                  title: context.tr("Room for what matters"),
+                                  message: context.tr(
+                                    "Your planned activities will appear here.",
+                                  ),
                                   icon: Icons.event_available_outlined,
                                 ),
                               for (final block in day.plan)
@@ -76,8 +81,10 @@ class PersonalPlannerScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                    const Text(
-                      'Read-only preview · No calendar is connected or reminders scheduled.',
+                    Text(
+                      context.tr(
+                        "Read-only preview · No calendar is connected or reminders scheduled.",
+                      ),
                     ),
                   ],
                 ),

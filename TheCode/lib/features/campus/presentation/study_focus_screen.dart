@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -33,34 +34,38 @@ class StudyFocusScreen extends ConsumerWidget {
                   }
                 },
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Back to courses'),
+                label: Text(context.tr("Back to courses")),
               ),
               if (live)
                 TextButton(
                   onPressed: () => ref.invalidate(studyFocusProvider(id)),
-                  child: const Text('Refresh study session'),
+                  child: Text(context.tr("Refresh study session")),
                 ),
               TextButton(
                 onPressed: () => context.go('/campus/focus'),
-                child: const Text('Regular timer'),
+                child: Text(context.tr("Regular timer")),
               ),
             ],
           ),
         ),
         if (!live)
-          sectionBox(const Text('Sign in to open a scheduled study session.'))
+          sectionBox(
+            Text(context.tr("Sign in to open a scheduled study session.")),
+          )
         else
           RepositoryStateView(
             sliver: true,
             state: ref.watch(studyFocusProvider(id)),
-            loadingLabel: 'Loading study session',
-            errorMessage: 'Could not load this study session.',
+            loadingLabel: context.tr("Loading study session"),
+            errorMessage: context.tr("Could not load this study session."),
             onRetry: () => ref.invalidate(studyFocusProvider(id)),
             builder: (study) => study == null
                 ? sectionBox(
-                    const AppEmptyState(
-                      title: 'Study session unavailable',
-                      message: 'Choose a saved session from an active course.',
+                    AppEmptyState(
+                      title: context.tr("Study session unavailable"),
+                      message: context.tr(
+                        "Choose a saved session from an active course.",
+                      ),
                     ),
                   )
                 : FocusScreen(mode: TaskMode.campus, study: study),

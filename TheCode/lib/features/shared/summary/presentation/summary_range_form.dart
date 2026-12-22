@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../domain/productivity_summary.dart';
 
@@ -44,8 +45,8 @@ class _SummaryRangeFormState extends State<SummaryRangeForm> {
         runSpacing: 12,
         children: [
           for (final (label, controller) in [
-            ('From date', _from),
-            ('Through date', _until),
+            (context.tr("From date"), _from),
+            (context.tr("Through date"), _until),
           ])
             SizedBox(
               width: 240,
@@ -70,7 +71,7 @@ class _SummaryRangeFormState extends State<SummaryRangeForm> {
         alignment: AlignmentDirectional.centerStart,
         child: FilledButton(
           onPressed: _apply,
-          child: const Text('Show summary'),
+          child: Text(context.tr("Show summary")),
         ),
       ),
     ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -23,11 +24,13 @@ class AccountDeletionButton extends ConsumerWidget {
         const Divider(),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Account deletion',
+          context.tr("Account deletion"),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Text(
-          'Permanently remove your account and all Campus and Personal records.',
+        Text(
+          context.tr(
+            "Permanently remove your account and all Campus and Personal records.",
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         TextButton.icon(
@@ -35,7 +38,7 @@ class AccountDeletionButton extends ConsumerWidget {
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
           icon: const Icon(Icons.delete_outline),
-          label: const Text('Delete account'),
+          label: Text(context.tr("Delete account")),
           onPressed: () {
             final owner = ref
                 .read(registrationRepositoryProvider)
@@ -96,19 +99,21 @@ class _DeletionDialogState extends ConsumerState<_DeletionDialog> {
       canPop: !locked,
       child: AlertDialog(
         scrollable: true,
-        title: const Text('Delete your account?'),
+        title: Text(context.tr("Delete your account?")),
         content: Form(
           key: _form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'You will be signed out. Your profile, tasks, quick notes, courses, habits, goals, projects, routines, calendar and focus history in both modes will be queued for permanent deletion. This includes archived records.',
+              Text(
+                context.tr(
+                  "You will be signed out. Your profile, tasks, quick notes, courses, habits, goals, projects, routines, calendar and focus history in both modes will be queued for permanent deletion. This includes archived records.",
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(
-                label: 'Current password',
+                label: context.tr("Current password"),
                 controller: _password,
                 enabled: !locked,
                 obscureText: true,
@@ -121,7 +126,7 @@ class _DeletionDialogState extends ConsumerState<_DeletionDialog> {
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('I understand this cannot be undone.'),
+                title: Text(context.tr("I understand this cannot be undone.")),
                 value: _confirmed,
                 onChanged: locked
                     ? null
@@ -131,16 +136,16 @@ class _DeletionDialogState extends ConsumerState<_DeletionDialog> {
                 AppErrorBanner(message: state.message!),
               const SizedBox(height: AppSpacing.sm),
               AppButton(
-                label: 'Permanently delete account',
+                label: context.tr("Permanently delete account"),
                 variant: AppButtonVariant.destructive,
                 isLoading: locked,
                 loadingLabel: state.queued
-                    ? 'Deletion queued'
-                    : 'Verifying request',
+                    ? context.tr("Deletion queued")
+                    : context.tr("Verifying request"),
                 onPressed: _confirmed && !locked ? _submit : null,
               ),
               AppButton(
-                label: 'Cancel',
+                label: context.tr("Cancel"),
                 variant: AppButtonVariant.text,
                 onPressed: locked ? null : () => Navigator.pop(context),
               ),
@@ -166,23 +171,30 @@ class AccountDeletionReceipt extends ConsumerWidget {
         Semantics(
           liveRegion: true,
           child: Text(
-            'Account deletion queued',
+            context.tr("Account deletion queued"),
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
-        const Text(
-          'Your workspace is locked. Your account and all records in both modes are scheduled for removal.',
+        Text(
+          context.tr(
+            "Your workspace is locked. Your account and all records in both modes are scheduled for removal.",
+          ),
         ),
         if (state.cleaning)
-          const LinearProgressIndicator(semanticsLabel: 'Clearing device data')
+          LinearProgressIndicator(
+            semanticsLabel: context.tr("Clearing device data"),
+          )
         else if (state.message != null)
           AppErrorBanner(
             message: state.message!,
-            actionLabel: 'Retry cleanup',
+            actionLabel: context.tr("Retry cleanup"),
             onAction: model.retryCleanup,
           )
         else
-          TextButton(onPressed: model.dismiss, child: const Text('Dismiss')),
+          TextButton(
+            onPressed: model.dismiss,
+            child: Text(context.tr("Dismiss")),
+          ),
         const SizedBox(height: AppSpacing.md),
       ],
     );

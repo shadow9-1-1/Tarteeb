@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -61,8 +62,9 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
       ),
     );
     if (mounted && saved == true) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Study session saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr("Study session saved."))),
+      );
     }
   }
 
@@ -70,7 +72,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
   Widget build(BuildContext context) {
     if (!ref.watch(liveDashboardEnabledProvider)) {
       return sectionBox(
-        const Text('Sign in to find study time in your Campus schedule.'),
+        Text(context.tr("Sign in to find study time in your Campus schedule.")),
       );
     }
     final now =
@@ -86,14 +88,14 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/campus'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Campus dashboard'),
+                label: Text(context.tr("Campus dashboard")),
               ),
               TextButton(
                 onPressed: () => context.go('/campus/classes'),
-                child: const Text('Weekly timetable'),
+                child: Text(context.tr("Weekly timetable")),
               ),
               IconButton(
-                tooltip: 'Refresh study slots',
+                tooltip: context.tr("Refresh study slots"),
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -102,14 +104,16 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
           Semantics(
             header: true,
             child: Text(
-              'Free study slots',
+              context.tr("Free study slots"),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
           RepositoryStateView(
             state: ref.watch(timetableRecordsProvider),
-            loadingLabel: 'Checking your Campus schedule',
-            errorMessage: 'Could not check your schedule. Please try again.',
+            loadingLabel: context.tr("Checking your Campus schedule"),
+            errorMessage: context.tr(
+              "Could not check your schedule. Please try again.",
+            ),
             onRetry: _refresh,
             builder: (records) => _results(records, now),
           ),
@@ -134,26 +138,33 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
       spacing: 14,
       children: [
         Text(
-          'Next 7 days · ${records.timeZone}',
+          context.tr("Next 7 days · {0}", [records.timeZone]),
           style: theme.textTheme.titleMedium,
         ),
-        const Text(
-          'See the earliest fit in each gap between Campus classes and scheduled activities.',
+        Text(
+          context.tr(
+            "See the earliest fit in each gap between Campus classes and scheduled activities.",
+          ),
         ),
         Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
-            _field('From', _from, (v) => _from = v),
-            _field('Until', _until, (v) => _until = v),
-            _field('Minutes', _minutes, (v) => _minutes = v, number: true),
+            _field(context.tr("From"), _from, (v) => _from = v),
+            _field(context.tr("Until"), _until, (v) => _until = v),
+            _field(
+              context.tr("Minutes"),
+              _minutes,
+              (v) => _minutes = v,
+              number: true,
+            ),
           ],
         ),
         if (courses.isEmpty) ...[
-          const Text('Add a course to schedule a study session.'),
+          Text(context.tr("Add a course to schedule a study session.")),
           OutlinedButton(
             onPressed: () => context.go('/campus/courses'),
-            child: const Text('Courses'),
+            child: Text(context.tr("Courses")),
           ),
         ] else
           DropdownButtonFormField<String>(
@@ -163,12 +174,12 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
             style: theme.textTheme.bodyMedium,
             itemHeight: null,
             decoration: InputDecoration(
-              labelText: 'Course',
+              labelText: context.tr("Course"),
               helperText: selected == null
-                  ? 'Choose a course to review a slot.'
+                  ? context.tr("Choose a course to review a slot.")
                   : null,
               errorText: selected == null && _courseId != null
-                  ? 'Course unavailable. Choose another course.'
+                  ? context.tr("Course unavailable. Choose another course.")
                   : null,
               errorMaxLines: 3,
             ),
@@ -194,8 +205,10 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
             ),
           )
         else if (slots.isEmpty)
-          const Text(
-            'No free slots in the next 7 days. Try a shorter session or wider daily hours.',
+          Text(
+            context.tr(
+              "No free slots in the next 7 days. Try a shorter session or wider daily hours.",
+            ),
           )
         else ...[
           for (final slot in slots.take(_limit))
@@ -215,7 +228,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${meetingDays[slot.start.weekday - 1]} · ${TaskDeadline.dateKey(slot.start)}',
+                          '${context.tr(meetingDays[slot.start.weekday - 1])} · ${context.displayDate(TaskDeadline.dateKey(slot.start))}',
                         ),
                         Text(
                           '${meetingTime(slot.minute)} – ${meetingTime(slot.minute + slot.duration.inMinutes)}',
@@ -227,7 +240,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
                       FilledButton.tonal(
                         onPressed: () =>
                             _review(selected, slot, records.timeZone),
-                        child: const Text('Review slot'),
+                        child: Text(context.tr("Review slot")),
                       ),
                   ],
                 ),
@@ -236,7 +249,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
           if (slots.length > _limit)
             TextButton(
               onPressed: () => setState(() => _limit += 7),
-              child: const Text('Show more slots'),
+              child: Text(context.tr("Show more slots")),
             ),
         ],
         const SizedBox(height: 12),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
@@ -49,14 +50,14 @@ class PersonalScreen extends ConsumerWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    'Your personal day',
+                    context.tr("Your personal day"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(data.asData?.value.dayLabel ?? 'Today'),
+                Text(context.tr(data.asData?.value.dayLabel ?? 'Today')),
                 const SizedBox(height: AppSpacing.sm),
-                const Text('A little structure. More room for you.'),
+                Text(context.tr("A little structure. More room for you.")),
                 const SizedBox(height: AppSpacing.lg),
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -65,17 +66,17 @@ class PersonalScreen extends ConsumerWidget {
                     FilledButton.icon(
                       onPressed: () => context.go('/personal/tasks'),
                       icon: const Icon(Icons.checklist),
-                      label: const Text('Personal tasks'),
+                      label: Text(context.tr("Personal tasks")),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/personal/planner'),
                       icon: const Icon(Icons.calendar_today_outlined),
-                      label: const Text('Open planner'),
+                      label: Text(context.tr("Open planner")),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/personal/habits'),
                       icon: const Icon(Icons.repeat),
-                      label: const Text('Habits'),
+                      label: Text(context.tr("Habits")),
                     ),
                     const GoalsButton(),
                     const ProjectsButton(),
@@ -102,12 +103,13 @@ class PersonalScreen extends ConsumerWidget {
                         tasks.when(
                           skipLoadingOnRefresh: false,
                           loading: () =>
-                              const AppLoader(label: 'Loading tasks'),
+                              AppLoader(label: context.tr("Loading tasks")),
                           error: (error, _) => RepositoryError(
                             error: error,
-                            fallback:
-                                'Tasks could not be loaded. Please try again.',
-                            retryLabel: 'Retry tasks',
+                            fallback: context.tr(
+                              "Tasks could not be loaded. Please try again.",
+                            ),
+                            retryLabel: context.tr("Retry tasks"),
                             onRetry: () => ref.invalidate(
                               tasksProvider(TaskMode.personal),
                             ),
@@ -132,12 +134,15 @@ class PersonalScreen extends ConsumerWidget {
                     );
                     final wellbeingColumn = data.when(
                       skipLoadingOnRefresh: false,
-                      loading: () =>
-                          const AppLoader(label: 'Loading your personal day'),
+                      loading: () => AppLoader(
+                        label: context.tr("Loading your personal day"),
+                      ),
                       error: (error, _) => RepositoryError(
                         error: error,
-                        fallback: 'Your personal day could not be loaded. Please try again.',
-                        retryLabel: 'Retry',
+                        fallback: context.tr(
+                          "Your personal day could not be loaded. Please try again.",
+                        ),
+                        retryLabel: context.tr("Retry"),
                         onRetry: () => ref.invalidate(personalDataProvider),
                       ),
                       data: (day) => Column(
@@ -173,8 +178,10 @@ class PersonalScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const Text(
-                  'Mock tasks, goals and time blocks stay until restart. Habits and focus are sample previews.',
+                Text(
+                  context.tr(
+                    "Mock tasks, goals and time blocks stay until restart. Habits and focus are sample previews.",
+                  ),
                 ),
               ],
             ),
@@ -191,26 +198,29 @@ class _TodayTasks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PersonalCard(
-    title: 'Today’s tasks',
+    title: context.tr("Today’s tasks"),
     icon: Icons.today_outlined,
     children: [
       if (tasks.isEmpty)
-        const AppEmptyState(
-          message: 'No tasks yet. Your plans will appear here.',
+        AppEmptyState(
+          message: context.tr("No tasks yet. Your plans will appear here."),
         ),
       for (final task in tasks.take(4))
         ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           leading: Icon(
             task.isCompleted ? Icons.check_circle : Icons.circle_outlined,
-            semanticLabel: task.isCompleted ? 'Completed' : 'To do',
+            semanticLabel: task.isCompleted
+                ? context.tr("Completed")
+                : context.tr("To do"),
           ),
           title: Text(task.title, style: Theme.of(context).textTheme.bodyLarge),
-          subtitle: Text(task.status.label),
+          subtitle: Text(context.tr(task.status.label)),
           onTap: () =>
               context.go(TaskNavigation.detail(TaskMode.personal, task.id)),
         ),
-      if (tasks.length > 4) Text('+${tasks.length - 4} more in Personal tasks'),
+      if (tasks.length > 4)
+        Text(context.tr("+{0} more in Personal tasks", [tasks.length - 4])),
     ],
   );
 }
@@ -237,7 +247,7 @@ class _TodayBlocks extends ConsumerWidget {
     String at(DateTime instant) =>
         instant.toIso8601String().substring(0, 16).replaceFirst('T', ' ');
     return PersonalCard(
-      title: 'Today’s time blocks (UTC)',
+      title: context.tr("Today’s time blocks (UTC)"),
       icon: Icons.schedule,
       children: [
         PersonalConflictPanel(conflicts: day.conflicts, zone: 'UTC'),

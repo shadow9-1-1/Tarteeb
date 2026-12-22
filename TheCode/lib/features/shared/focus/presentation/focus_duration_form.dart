@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../settings/domain/app_settings.dart';
@@ -74,13 +75,13 @@ class _FocusDurationFormState extends State<FocusDurationForm> {
       if (mounted) {
         setState(() {
           _edited = false;
-          _message = 'Durations saved for your next timer.';
+          _message = context.tr("Durations saved for your next timer.");
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _message = 'Durations could not be saved. Try again.';
+          _message = context.tr("Durations could not be saved. Try again.");
         });
       }
     } finally {
@@ -98,13 +99,15 @@ class _FocusDurationFormState extends State<FocusDurationForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Changes apply to the next timer. Choose and start each focus or break timer below.',
+        Text(
+          context.tr(
+            "Changes apply to the next timer. Choose and start each focus or break timer below.",
+          ),
         ),
         for (final (index, label, max) in [
-          (0, 'Focus minutes', 180),
-          (1, 'Short break minutes', 60),
-          (2, 'Long break minutes', 60),
+          (0, context.tr("Focus minutes"), 180),
+          (1, context.tr("Short break minutes"), 60),
+          (2, context.tr("Long break minutes"), 60),
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -120,14 +123,18 @@ class _FocusDurationFormState extends State<FocusDurationForm> {
               validator: (text) {
                 final value = int.tryParse((text ?? '').trim());
                 return value == null || value < 1 || value > max
-                    ? 'Enter a whole number from 1 to $max.'
+                    ? context.tr("Enter a whole number from 1 to {0}.", [max])
                     : null;
               },
             ),
           ),
         if (_message != null)
           Semantics(liveRegion: true, child: Text(_message!)),
-        AppButton(label: 'Save durations', onPressed: _save, isLoading: _busy),
+        AppButton(
+          label: context.tr("Save durations"),
+          onPressed: _save,
+          isLoading: _busy,
+        ),
       ],
     ),
   );

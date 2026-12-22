@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n/app_strings.dart';
 import '../features/shared/dashboard/application/dashboard_view_model.dart';
 import '../features/campus/application/timetable_providers.dart';
 import '../features/campus/application/upcoming_exam_providers.dart';
@@ -16,6 +17,7 @@ import 'routing/app_routes.dart';
 import '../features/shared/tasks/domain/task_mode.dart';
 import '../features/shared/tasks/presentation/task_feedback_banner.dart';
 import '../features/shared/settings/presentation/mode_navigation_bar.dart';
+import '../features/shared/settings/presentation/language_menu.dart';
 import '../features/shared/settings/presentation/settings_sync_status.dart';
 
 /// Two mode branches keep independent navigation and scroll state.
@@ -29,10 +31,14 @@ class HomeScreen extends ConsumerWidget {
     listenable: navigation,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Tarteeb')),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(context.tr("Tarteeb")),
+        ),
         actions: [
+          const LanguageMenu(),
           IconButton(
-            tooltip: 'Summary',
+            tooltip: context.tr("Summary"),
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => context.go(
               '/${shell.currentIndex == 0 ? 'campus' : 'personal'}/summary',
@@ -40,12 +46,12 @@ class HomeScreen extends ConsumerWidget {
           ),
           if (navigation.preferences != null)
             IconButton(
-              tooltip: 'Preferences',
+              tooltip: context.tr("Preferences"),
               icon: const Icon(Icons.settings_outlined),
               onPressed: () => context.go(AppRoutes.preferencesPath),
             ),
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: context.tr("Sign out"),
             icon: const Icon(Icons.logout),
             onPressed: navigation.busy ? null : navigation.signOut,
           ),
@@ -66,7 +72,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             if (navigation.preferences?.state.saving == true)
-              const LinearProgressIndicator(semanticsLabel: 'Saving mode'),
+              LinearProgressIndicator(
+                semanticsLabel: context.tr("Saving mode"),
+              ),
             if (navigation.preferences?.state.message != null)
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
@@ -155,19 +163,19 @@ class ModeWorkspace extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                workspaceLabel,
+                context.tr(workspaceLabel),
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               Tooltip(
-                message: 'Calendar',
+                message: context.tr("Calendar"),
                 child: TextButton.icon(
                   onPressed: () => context.go(
                     '/${mode.startsWith('personal') ? 'personal' : 'campus'}/calendar',
                   ),
                   icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('Calendar'),
+                  label: Text(context.tr("Calendar")),
                 ),
               ),
               TextButton.icon(
@@ -175,14 +183,14 @@ class ModeWorkspace extends StatelessWidget {
                   '/${mode.startsWith('personal') ? 'personal' : 'campus'}/search',
                 ),
                 icon: const Icon(Icons.search),
-                label: const Text('Search'),
+                label: Text(context.tr("Search")),
               ),
               TextButton.icon(
                 onPressed: () => context.go(
                   '/${mode.startsWith('personal') ? 'personal' : 'campus'}/focus',
                 ),
                 icon: const Icon(Icons.timer_outlined),
-                label: const Text('Focus timer'),
+                label: Text(context.tr("Focus timer")),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/repository_error.dart';
@@ -77,7 +78,7 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
         _busy = false;
         _error = repositoryWriteMessage(
           error,
-          'Could not save changes. Try again.',
+          context.tr("Could not save changes. Try again."),
         );
       });
     }
@@ -93,11 +94,11 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
     }
     if (!identical(current, widget.actions)) {
       return AlertDialog(
-        title: const Text('Your account changed'),
+        title: Text(context.tr("Your account changed")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -115,10 +116,10 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
         scrollable: true,
         title: Text(
           task != null
-              ? 'Choose project'
+              ? context.tr("Choose project")
               : widget.project == null
-              ? 'New project'
-              : 'Rename project',
+              ? context.tr("New project")
+              : context.tr("Rename project"),
         ),
         content: Form(
           key: _form,
@@ -127,7 +128,11 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (projects == null && !_busy)
-                const Text('Projects unavailable. Close and refresh projects.')
+                Text(
+                  context.tr(
+                    "Projects unavailable. Close and refresh projects.",
+                  ),
+                )
               else if (task != null) ...[
                 Text(
                   task.title,
@@ -145,7 +150,7 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
                         enabled: !_busy,
                         contentPadding: EdgeInsets.zero,
                         value: '',
-                        title: const Text('No project'),
+                        title: Text(context.tr("No project")),
                       ),
                       for (final project
                           in projects ?? const <ProjectDocument>[])
@@ -160,14 +165,16 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
                 ),
               ] else
                 AppTextField(
-                  label: 'Project title',
+                  label: context.tr("Project title"),
                   controller: _title,
                   enabled: !_busy,
                   validator: (value) {
                     final title = (value ?? '').trim();
-                    if (title.isEmpty) return 'Enter a project title.';
+                    if (title.isEmpty) {
+                      return context.tr("Enter a project title.");
+                    }
                     if (title.length > 160) {
-                      return 'Use no more than 160 characters.';
+                      return context.tr("Use no more than 160 characters.");
                     }
                     if (projects?.any(
                           (p) =>
@@ -175,7 +182,9 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
                               p.title.toLowerCase() == title.toLowerCase(),
                         ) ==
                         true) {
-                      return 'You already have a project with this title.';
+                      return context.tr(
+                        "You already have a project with this title.",
+                      );
                     }
                     return null;
                   },
@@ -190,7 +199,7 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           FilledButton(
             onPressed: _busy || projects == null || !validChoice
@@ -198,10 +207,10 @@ class _ProjectDialogState extends ConsumerState<_ProjectDialog> {
                 : () => _save(projects),
             child: Text(
               _busy
-                  ? 'Saving…'
+                  ? context.tr("Saving…")
                   : task == null
-                  ? 'Save project'
-                  : 'Save changes',
+                  ? context.tr("Save project")
+                  : context.tr("Save changes"),
             ),
           ),
         ],

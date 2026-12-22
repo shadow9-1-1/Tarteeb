@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../../calendar/application/calendar_view_model.dart';
 import '../../calendar/domain/calendar_repository.dart';
@@ -98,7 +99,7 @@ class _ReminderLifecycleState extends ConsumerState<ReminderLifecycle>
                   child: Material(
                     child: AppErrorBanner(
                       message: state.message!,
-                      actionLabel: 'Retry reminders',
+                      actionLabel: context.tr("Retry reminders"),
                       onAction: state.busy ? null : controller.refresh,
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../settings/application/account_settings_view_model.dart';
 import '../../settings/application/settings_providers.dart';
@@ -35,7 +36,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   Widget build(BuildContext context) {
     final model = ref.watch(focusTimerViewModelProvider);
     if (model == null) {
-      return const SliverToBoxAdapter(child: Text('Focus timer unavailable.'));
+      return SliverToBoxAdapter(
+        child: Text(context.tr("Focus timer unavailable.")),
+      );
     }
     final settings = ref.watch(focusSettingsProvider);
     final refreshing =
@@ -65,12 +68,14 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             if (timer?.studyLink != null && widget.mode != TaskMode.campus) {
               return Column(
                 children: [
-                  const Text(
-                    'A Campus study timer is active or waiting to save.',
+                  Text(
+                    context.tr(
+                      "A Campus study timer is active or waiting to save.",
+                    ),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/focus'),
-                    child: const Text('Open Campus focus'),
+                    child: Text(context.tr("Open Campus focus")),
                   ),
                 ],
               );
@@ -78,12 +83,14 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             if (timer?.taskLink != null && widget.mode != TaskMode.personal) {
               return Column(
                 children: [
-                  const Text(
-                    'A Personal task focus session is active or waiting to save.',
+                  Text(
+                    context.tr(
+                      "A Personal task focus session is active or waiting to save.",
+                    ),
                   ),
                   TextButton(
                     onPressed: () => context.go('/personal/focus'),
-                    child: const Text('Open Personal focus'),
+                    child: Text(context.tr("Open Personal focus")),
                   ),
                 ],
               );
@@ -101,49 +108,54 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       60
                 : (timer.remainingAt(model.now).inMilliseconds / 1000).ceil();
             final phase = study == null ? _phase : FocusPhase.focus;
-            final label = timer?.phase.label ?? phase.label;
+            final label = context.tr(timer?.phase.label ?? phase.label);
             final linked = timer?.studyLink ?? (timer == null ? study : null);
             final status = timer?.status.name ?? 'ready';
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Focus timer',
+                  context.tr("Focus timer"),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 16),
                 if (state.owner == null)
-                  const Text('Sign in to use your timer.'),
+                  Text(context.tr("Sign in to use your timer.")),
                 if (state.busy)
-                  const LinearProgressIndicator(
-                    semanticsLabel: 'Saving or restoring timer',
+                  LinearProgressIndicator(
+                    semanticsLabel: context.tr("Saving or restoring timer"),
                   ),
                 if (linked != null) ...[
                   Text(
                     linked.courseLabel,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text('Study session · ${linked.minutes} min'),
+                  Text(context.tr("Study session · {0} min", [linked.minutes])),
                 ],
                 if (study != null &&
                     timer != null &&
                     timer.studyLink?.id != study.id)
-                  const Text(
-                    'Finish the current timer before starting this study session.',
+                  Text(
+                    context.tr(
+                      "Finish the current timer before starting this study session.",
+                    ),
                   ),
                 if (state.message != null && !otherModeLink) ...[
-                  Semantics(liveRegion: true, child: Text(state.message!)),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(context.feedback(state.message!)),
+                  ),
                   if (!state.ready && !state.busy)
                     Wrap(
                       spacing: 8,
                       children: [
                         AppButton(
-                          label: 'Retry timer',
+                          label: context.tr("Retry timer"),
                           onPressed: () =>
                               model.configure(state.owner, reload: true),
                         ),
                         AppButton(
-                          label: 'Reset saved timer',
+                          label: context.tr("Reset saved timer"),
                           variant: AppButtonVariant.secondary,
                           onPressed: model.reset,
                         ),
@@ -152,14 +164,18 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 ],
                 if (timer != null)
                   Text(
-                    '${timer.mode == TaskMode.campus ? 'Campus' : 'Personal'} · $label',
+                    '${timer.mode == TaskMode.campus ? context.tr("Campus") : context.tr("Personal")} · $label',
                   ),
                 if (timer?.taskLink != null)
-                  Text('Linked task: ${timer!.taskLink!.title}'),
+                  Text(
+                    context.tr("Linked task: {0}", [timer!.taskLink!.title]),
+                  ),
                 Semantics(liveRegion: true, child: Text('$label $status')),
                 Semantics(
-                  label:
-                      '$label time remaining: ${seconds ~/ 60} minutes ${seconds % 60} seconds',
+                  label: context.tr(
+                    "{0} time remaining: {1} minutes {2} seconds",
+                    [context.tr(label), seconds ~/ 60, seconds % 60],
+                  ),
                   excludeSemantics: true,
                   child: Text(
                     '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
@@ -170,7 +186,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 const SizedBox(height: 16),
                 if (pending)
                   AppButton(
-                    label: 'Retry saving session',
+                    label: context.tr("Retry saving session"),
                     onPressed: enabled ? model.retrySession : null,
                   )
                 else if (active)
@@ -180,8 +196,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     children: [
                       AppButton(
                         label: timer.status == TimerStatus.paused
-                            ? 'Resume'
-                            : 'Pause',
+                            ? context.tr("Resume")
+                            : context.tr("Pause"),
                         onPressed: !enabled
                             ? null
                             : timer.status == TimerStatus.paused
@@ -189,7 +205,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                             : model.pause,
                       ),
                       AppButton(
-                        label: 'Finish',
+                        label: context.tr("Finish"),
                         variant: AppButtonVariant.secondary,
                         onPressed: enabled ? model.finish : null,
                       ),
@@ -199,8 +215,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   if (study == null)
                     DropdownButtonFormField<FocusPhase>(
                       initialValue: _phase,
-                      decoration: const InputDecoration(
-                        labelText: 'Timer type',
+                      decoration: InputDecoration(
+                        labelText: context.tr("Timer type"),
                       ),
                       isExpanded: true,
                       itemHeight: null,
@@ -208,7 +224,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         for (final phase in FocusPhase.values)
                           DropdownMenuItem(
                             value: phase,
-                            child: Text(phase.label),
+                            child: Text(context.tr(phase.label)),
                           ),
                       ],
                       onChanged: enabled
@@ -219,7 +235,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     ),
                   const SizedBox(height: 12),
                   AppButton(
-                    label: 'Start ${phase.label.toLowerCase()}',
+                    label: context.tr("Start {0}", [
+                      context.tr(phase.label.toLowerCase()),
+                    ]),
                     onPressed:
                         enabled &&
                             (preferences != null || study != null) &&
@@ -237,19 +255,23 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                const Text(
-                  'One timer per account on this device. Running timers continue while the app is closed; paused timers stay paused.',
+                Text(
+                  context.tr(
+                    "One timer per account on this device. Running timers continue while the app is closed; paused timers stay paused.",
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (study != null)
-                  const Text(
-                    'This session uses its planned duration. Your timer preferences stay the same.',
+                  Text(
+                    context.tr(
+                      "This session uses its planned duration. Your timer preferences stay the same.",
+                    ),
                   )
                 else if (preferences != null)
                   ExpansionTile(
                     key: const PageStorageKey('focus-durations'),
                     enabled: !refreshing,
-                    title: const Text('Configure durations'),
+                    title: Text(context.tr("Configure durations")),
                     children: [
                       PageStorage(
                         bucket: _durationStorage,
@@ -263,14 +285,14 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     ],
                   )
                 else if (settings.hasError) ...[
-                  const Text('Durations could not be loaded.'),
+                  Text(context.tr("Durations could not be loaded.")),
                   AppButton(
-                    label: 'Retry durations',
+                    label: context.tr("Retry durations"),
                     onPressed: () => ref.invalidate(focusSettingsProvider),
                   ),
                 ] else
-                  const LinearProgressIndicator(
-                    semanticsLabel: 'Loading durations',
+                  LinearProgressIndicator(
+                    semanticsLabel: context.tr("Loading durations"),
                   ),
                 const SizedBox(height: 24),
                 FocusSessionHistory(mode: widget.mode),

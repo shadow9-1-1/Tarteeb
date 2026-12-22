@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../../shared/tasks/presentation/task_list_screen.dart';
 import '../../shared/tasks/presentation/task_order_screen.dart';
@@ -22,17 +23,17 @@ class CampusTasksScreen extends ConsumerWidget {
           OutlinedButton.icon(
             onPressed: () => context.go('/campus/reminders'),
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Campus reminders'),
+            label: Text(context.tr("Campus reminders")),
           ),
           OutlinedButton.icon(
             onPressed: () => context.go('/campus/assignments'),
             icon: const Icon(Icons.sort),
-            label: const Text('View assignments'),
+            label: Text(context.tr("View assignments")),
           ),
           OutlinedButton.icon(
             onPressed: () => context.go('/campus/assignments/new'),
             icon: const Icon(Icons.assignment_outlined),
-            label: const Text('New assignment'),
+            label: Text(context.tr("New assignment")),
           ),
         ],
       ],

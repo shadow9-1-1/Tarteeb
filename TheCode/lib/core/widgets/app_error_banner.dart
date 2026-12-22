@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_tokens.dart';
 import 'app_button.dart';
 
@@ -42,7 +43,7 @@ class AppErrorBanner extends StatelessWidget {
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      message,
+                      context.feedback(message),
                       style: theme.textTheme.bodyLarge!.copyWith(
                         color: theme.colorScheme.onErrorContainer,
                       ),
@@ -53,7 +54,7 @@ class AppErrorBanner extends StatelessWidget {
             ),
             if (actionLabel != null) ...[
               const SizedBox(height: AppSpacing.md),
-              AppButton(label: actionLabel!, onPressed: onAction),
+              AppButton(label: context.tr(actionLabel!), onPressed: onAction),
             ],
           ],
         ),

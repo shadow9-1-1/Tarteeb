@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/repository_error.dart';
 import '../../tasks/domain/task_deadline.dart';
 import '../application/schedule_review.dart';
@@ -24,21 +25,21 @@ Future<bool> reviewSchedule(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Could not check your schedule'),
+        title: Text(context.tr("Could not check your schedule")),
         content: Text(
           repositoryReadMessage(
             error,
-            'Your draft is still here. Please retry.',
+            context.tr("Your draft is still here. Please retry."),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
+            child: Text(context.tr("Keep editing")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Retry check'),
+            child: Text(context.tr("Retry check")),
           ),
         ],
       ),
@@ -57,15 +58,24 @@ Future<bool> showConflictWarning(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
-      title: const Text('Schedule conflict'),
+      title: Text(context.tr("Schedule conflict")),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (changed)
-            const Text('Your schedule changed. Review the updated conflicts.'),
+            Text(
+              context.tr(
+                "Your schedule changed. Review the updated conflicts.",
+              ),
+            ),
           Text(
-            '“${conflicts.first.first.title}” overlaps ${conflicts.length == 1 ? 'this event' : '${conflicts.length} events'}.',
+            context.tr("“{0}” overlaps {1}.", [
+              conflicts.first.first.title,
+              conflicts.length == 1
+                  ? context.tr('this event')
+                  : context.tr('{0} events', [conflicts.length]),
+            ]),
           ),
           ConflictList(conflicts: conflicts, zone: zone, proposed: true),
         ],
@@ -73,11 +83,15 @@ Future<bool> showConflictWarning(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Adjust time'),
+          child: Text(context.tr("Adjust time")),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: Text(conflicts.length == 1 ? 'Keep both' : 'Keep all'),
+          child: Text(
+            conflicts.length == 1
+                ? context.tr("Keep both")
+                : context.tr("Keep all"),
+          ),
         ),
       ],
     ),
@@ -151,7 +165,11 @@ class _ConflictListState extends State<ConflictList> {
         if (conflicts.length > _limit)
           TextButton(
             onPressed: () => setState(() => _limit += 10),
-            child: Text('Show more conflicts (${conflicts.length - _limit})'),
+            child: Text(
+              context.tr("Show more conflicts ({0})", [
+                conflicts.length - _limit,
+              ]),
+            ),
           ),
       ],
     );

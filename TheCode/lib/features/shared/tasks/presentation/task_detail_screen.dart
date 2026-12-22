@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_confirmation_sheet.dart';
@@ -72,8 +73,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         () => _error = repositoryWriteMessage(
           error,
           task.isAssignment
-              ? 'Subtask could not be saved. Please try again.'
-              : 'Checklist could not be saved. Please try again.',
+              ? context.tr("Subtask could not be saved. Please try again.")
+              : context.tr("Checklist could not be saved. Please try again."),
         ),
       );
     } finally {
@@ -92,9 +93,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _confirming = true;
     final confirmed = await showAppConfirmationSheet(
       context: context,
-      title: 'Delete task?',
-      message: 'This task will be removed from your tasks and dashboard.',
-      confirmLabel: 'Delete task',
+      title: context.tr("Delete task?"),
+      message: context.tr(
+        "This task will be removed from your tasks and dashboard.",
+      ),
+      confirmLabel: context.tr("Delete task"),
       destructive: true,
     );
     _confirming = false;
@@ -115,7 +118,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         setState(
           () => _error = repositoryWriteMessage(
             error,
-            'Task could not be deleted. Please try again.',
+            context.tr("Task could not be deleted. Please try again."),
           ),
         );
       }
@@ -143,24 +146,32 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ? null
                   : () => context.go(TaskNavigation.list(widget.mode)),
               icon: const Icon(Icons.arrow_back),
-              label: Text('Back to ${TaskNavigation.label(widget.mode)} tasks'),
+              label: Text(
+                context.tr("Back to {0} tasks", [
+                  context.tr(TaskNavigation.label(widget.mode)),
+                ]),
+              ),
             ),
           ),
           ref
               .watch(taskProvider((widget.mode, widget.taskId)))
               .when(
                 skipLoadingOnRefresh: false,
-                loading: () => const AppLoader(label: 'Loading task'),
+                loading: () => AppLoader(label: context.tr("Loading task")),
                 error: (error, _) => RepositoryError(
                   error: error,
-                  fallback: 'Task could not be loaded. Please try again.',
-                  retryLabel: 'Retry',
+                  fallback: context.tr(
+                    "Task could not be loaded. Please try again.",
+                  ),
+                  retryLabel: context.tr("Retry"),
                   onRetry: () => ref.invalidate(tasksProvider(widget.mode)),
                 ),
                 data: (task) => task == null
-                    ? const AppEmptyState(
-                        title: 'Task not found',
-                        message: 'It may belong to another mode or a previous app session.',
+                    ? AppEmptyState(
+                        title: context.tr("Task not found"),
+                        message: context.tr(
+                          "It may belong to another mode or a previous app session.",
+                        ),
                       )
                     : _content(context, task),
               ),
@@ -173,7 +184,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        '${TaskNavigation.label(task.mode)} task',
+        context.tr("{0} task", [context.tr(TaskNavigation.label(task.mode))]),
         style: Theme.of(context).textTheme.labelLarge,
       ),
       const SizedBox(height: AppSpacing.sm),
@@ -189,14 +200,23 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: Chip(
           avatar: const Icon(Icons.flag_outlined, size: 18),
-          label: Text('${task.priority.label} priority', maxLines: 3),
+          label: Text(
+            context.tr("{0} priority", [context.tr(task.priority.label)]),
+            maxLines: 3,
+          ),
         ),
       ),
       const SizedBox(height: AppSpacing.lg),
-      Text(taskDueLabel(task)),
+      Text(taskDueLabel(context, task)),
       if (task.repeat case final rule?)
         Text(
-          'Repeats ${rule.frequency.label.toLowerCase()} from ${rule.start}. Completing a date leaves future deadlines open.',
+          context.tr(
+            "Repeats {0} from {1}. Completing a date leaves future deadlines open.",
+            [
+              context.tr(rule.frequency.label.toLowerCase()),
+              context.displayDate(rule.start),
+            ],
+          ),
         ),
       TaskOverdueIndicator(task: task),
       if (task.mode == TaskMode.personal)
@@ -209,16 +229,31 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ),
       if (task.startsAt != null && task.endsAt != null) ...[
         const SizedBox(height: AppSpacing.sm),
-        Text('Starts ${task.startsAt!.toLocal().toString().substring(0, 16)}'),
-        Text('Ends ${task.endsAt!.toLocal().toString().substring(0, 16)}'),
+        Text(
+          context.tr("Starts {0}", [
+            context.displayDate(
+              task.startsAt!.toLocal().toString().substring(0, 16),
+            ),
+          ]),
+        ),
+        Text(
+          context.tr("Ends {0}", [
+            context.displayDate(
+              task.endsAt!.toLocal().toString().substring(0, 16),
+            ),
+          ]),
+        ),
       ],
       const SizedBox(height: AppSpacing.lg),
       if (task.category != null) ...[
-        Text('Category: ${task.category}'),
+        Text(context.tr("Category: {0}", [task.category])),
         const SizedBox(height: AppSpacing.sm),
       ],
       if (task.tags.isNotEmpty) ...[
-        Text('Tags', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          context.tr("Tags"),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -227,37 +262,46 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         const SizedBox(height: AppSpacing.sm),
       ],
       if (task.estimatedMinutes != null) ...[
-        Text('Estimated effort: ${task.estimatedMinutes} minutes'),
+        Text(
+          context.tr("Estimated effort: {0} minutes", [task.estimatedMinutes]),
+        ),
         const SizedBox(height: AppSpacing.sm),
       ],
-      Text('Description', style: Theme.of(context).textTheme.titleMedium),
+      Text(
+        context.tr("Description"),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
       const SizedBox(height: AppSpacing.sm),
-      Text(task.description.isEmpty ? 'No description yet.' : task.description),
+      Text(
+        task.description.isEmpty
+            ? context.tr("No description yet.")
+            : task.description,
+      ),
       if (task.mode == TaskMode.personal || task.isAssignment) ...[
         if (task.mode == TaskMode.personal)
           ?widget.noteControl?.call(task, !_busy),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          task.isAssignment ? 'Subtasks' : 'Checklist',
+          task.isAssignment ? context.tr("Subtasks") : context.tr("Checklist"),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         if (task.isAssignment) ...[
           if (task.checklist.items.isEmpty)
-            const Text('Use Edit task to add subtasks.')
+            Text(context.tr("Use Edit task to add subtasks."))
           else ...[
-            Text(task.checklist.subtaskProgress),
+            Text(context.feedback(task.checklist.subtaskProgress)),
             const SizedBox(height: AppSpacing.sm),
             LinearProgressIndicator(
               value: task.checklist.completed / task.checklist.items.length,
             ),
             const SizedBox(height: AppSpacing.sm),
-            const Text('Assignment status is set separately.'),
+            Text(context.tr("Assignment status is set separately.")),
           ],
         ] else
           Text(
             task.checklist.items.isEmpty
-                ? 'No checklist items. Use Edit task to add steps.'
-                : task.checklist.progressLabel,
+                ? context.tr("No checklist items. Use Edit task to add steps.")
+                : context.feedback(task.checklist.progressLabel),
           ),
         for (final item in task.checklist.items)
           CheckboxListTile(
@@ -272,7 +316,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ),
         if (_saving && !_deleting)
           AppLoader(
-            label: task.isAssignment ? 'Saving subtask' : 'Saving checklist',
+            label: task.isAssignment
+                ? context.tr("Saving subtask")
+                : context.tr("Saving checklist"),
           ),
         if (_error != null && _retryChecklist != null)
           TextButton(
@@ -284,12 +330,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     _retryChecklist!.$2,
                   ),
             child: Text(
-              task.isAssignment ? 'Retry subtask' : 'Retry checklist',
+              task.isAssignment
+                  ? context.tr("Retry subtask")
+                  : context.tr("Retry checklist"),
             ),
           ),
       ],
       const SizedBox(height: AppSpacing.lg),
-      Text('Status', style: Theme.of(context).textTheme.titleMedium),
+      Text(
+        context.tr("Status"),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
       const SizedBox(height: AppSpacing.sm),
       Wrap(
         spacing: AppSpacing.sm,
@@ -297,7 +348,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         children: [
           for (final status in TaskStatus.values)
             ChoiceChip(
-              label: Text(status.label, maxLines: 3),
+              label: Text(context.tr(status.label), maxLines: 3),
               selected: task.status == status,
               onSelected: _busy
                   ? null
@@ -321,11 +372,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ).toString(),
                 ),
           icon: const Icon(Icons.timer_outlined),
-          label: const Text('Focus on this task'),
+          label: Text(context.tr("Focus on this task")),
         ),
       TaskCompletionControl(task: task, enabled: !_saving),
       TaskStatusFeedback(task: task),
-      if (_deleting) const AppLoader(label: 'Deleting task'),
+      if (_deleting) AppLoader(label: context.tr("Deleting task")),
       if (_error != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppErrorBanner(message: _error!),
@@ -339,12 +390,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   });
                   ref.invalidate(tasksProvider(widget.mode));
                 },
-          child: const Text('Reload task'),
+          child: Text(context.tr("Reload task")),
         ),
       ],
       const SizedBox(height: AppSpacing.lg),
       AppButton(
-        label: 'Edit task',
+        label: context.tr("Edit task"),
         icon: Icons.edit_outlined,
         onPressed: _busy
             ? null
@@ -352,7 +403,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.lg),
       AppButton(
-        label: 'Delete task',
+        label: context.tr("Delete task"),
         icon: Icons.delete_outline,
         variant: AppButtonVariant.text,
         onPressed: _busy ? null : () => _delete(task),
@@ -360,8 +411,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       const SizedBox(height: AppSpacing.lg),
       Text(
         ref.watch(persistentTasksEnabledProvider)
-            ? 'Saved to your private account.'
-            : 'Mock task · Changes last until the app restarts.',
+            ? context.tr("Saved to your private account.")
+            : context.tr("Mock task · Changes last until the app restarts."),
       ),
     ],
   );

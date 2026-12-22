@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/lazy_sections.dart';
@@ -21,7 +22,7 @@ class GoalsButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => context.go('/personal/goals'),
     icon: const Icon(Icons.flag_outlined),
-    label: const Text('Goals'),
+    label: Text(context.tr("Goals")),
   );
 }
 
@@ -46,12 +47,15 @@ class GoalPreview extends ConsumerWidget {
             children: [
               Text(
                 open == 0
-                    ? 'All goals completed'
-                    : '$open open ${open == 1 ? 'goal' : 'goals'}',
+                    ? context.tr("All goals completed")
+                    : context.tr("{0} open {1}", [
+                        open,
+                        context.tr(open == 1 ? 'goal' : 'goals'),
+                      ]),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(first.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              Text(first.targetLabel(today)),
+              Text(context.feedback(first.targetLabel(today))),
               const SizedBox(height: 8),
               GoalProgressView(first.progress),
             ],
@@ -116,7 +120,7 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
           _failed = goal.metadata.id;
           _message = repositoryWriteMessage(
             error,
-            'Could not update this milestone. Try again.',
+            context.tr("Could not update this milestone. Try again."),
           );
         });
       }
@@ -139,12 +143,12 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/personal'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Personal dashboard'),
+                label: Text(context.tr("Personal dashboard")),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  'Personal goals',
+                  context.tr("Personal goals"),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -156,12 +160,12 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
                   FilledButton.icon(
                     onPressed: enabled ? () => _edit() : null,
                     icon: const Icon(Icons.add),
-                    label: const Text('Add goal'),
+                    label: Text(context.tr("Add goal")),
                   ),
                   OutlinedButton.icon(
                     onPressed: _pending == null ? _refresh : null,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh goals'),
+                    label: Text(context.tr("Refresh goals")),
                   ),
                 ],
               ),
@@ -172,14 +176,16 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
         RepositoryStateView(
           sliver: true,
           state: state,
-          loadingLabel: 'Loading goals',
-          errorMessage: 'Goals could not be loaded. Please retry.',
-          retryLabel: 'Retry goals',
+          loadingLabel: context.tr("Loading goals"),
+          errorMessage: context.tr("Goals could not be loaded. Please retry."),
+          retryLabel: context.tr("Retry goals"),
           onRetry: _refresh,
           builder: (goals) => goals.isEmpty
               ? sectionBox(
-                  const AppEmptyState(
-                    message: 'No goals yet. Add a goal to get started.',
+                  AppEmptyState(
+                    message: context.tr(
+                      "No goals yet. Add a goal to get started.",
+                    ),
                   ),
                 )
               : LazySectionRows(
@@ -207,7 +213,10 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
               child: Text(goal.title, style: theme.textTheme.titleLarge),
             ),
             const SizedBox(height: 4),
-            Text(goal.targetLabel(today), style: theme.textTheme.labelLarge),
+            Text(
+              context.feedback(goal.targetLabel(today)),
+              style: theme.textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Text(goal.description),
             const SizedBox(height: 16),
@@ -226,12 +235,12 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
             if (_pending == id)
               Semantics(
                 liveRegion: true,
-                child: const Text('Saving milestone…'),
+                child: Text(context.tr("Saving milestone…")),
               ),
             if (_failed == id)
               AppErrorBanner(
                 message: _message!,
-                actionLabel: 'Reload goals',
+                actionLabel: context.tr("Reload goals"),
                 onAction: _refresh,
               ),
             Align(
@@ -239,7 +248,7 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
               child: OutlinedButton.icon(
                 onPressed: enabled ? () => _edit(goal) : null,
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit goal'),
+                label: Text(context.tr("Edit goal")),
               ),
             ),
           ],

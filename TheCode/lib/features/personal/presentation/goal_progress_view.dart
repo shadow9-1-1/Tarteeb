@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/personal_goal.dart';
 
@@ -17,11 +18,16 @@ class GoalProgressView extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(progress.label, style: theme.textTheme.titleMedium),
+          Text(
+            context.tr(context.feedback(progress.label)),
+            style: theme.textTheme.titleMedium,
+          ),
           Text(
             preview
-                ? 'Saving will leave this goal open without progress.'
-                : 'Add a milestone to track progress.',
+                ? context.tr(
+                    "Saving will leave this goal open without progress.",
+                  )
+                : context.tr("Add a milestone to track progress."),
           ),
         ],
       );
@@ -32,18 +38,23 @@ class GoalProgressView extends StatelessWidget {
       container: true,
       excludeSemantics: true,
       liveRegion: true,
-      label: preview ? 'Progress after saving' : 'Goal progress',
-      value: '$percent · ${progress.label}',
+      label: preview
+          ? context.tr("Progress after saving")
+          : context.tr("Goal progress"),
+      value: '$percent · ${context.feedback(progress.label)}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (preview) const Text('Progress after saving'),
+          if (preview) Text(context.tr("Progress after saving")),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             children: [
-              Text(progress.label, style: theme.textTheme.titleMedium),
+              Text(
+                context.tr(context.feedback(progress.label)),
+                style: theme.textTheme.titleMedium,
+              ),
               Text(
                 percent,
                 style: theme.textTheme.titleMedium?.copyWith(

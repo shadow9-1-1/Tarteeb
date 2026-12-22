@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../tasks/domain/task_mode.dart';
 
@@ -28,12 +29,12 @@ class ModeNavigationBar extends StatelessWidget {
       NavigationDestination(
         enabled: onSelected != null,
         icon: const Icon(Icons.school_outlined),
-        label: 'Campus',
+        label: context.tr("Campus"),
       ),
       NavigationDestination(
         enabled: onSelected != null,
         icon: const Icon(Icons.person_outline),
-        label: 'Personal',
+        label: context.tr("Personal"),
       ),
     ],
   );

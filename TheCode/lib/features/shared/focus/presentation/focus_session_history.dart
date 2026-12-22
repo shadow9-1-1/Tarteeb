@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/repository_state_view.dart';
 import '../../calendar/domain/calendar.dart';
 import '../../settings/application/account_settings_view_model.dart';
@@ -34,23 +35,24 @@ class FocusSessionHistory extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Saved focus sessions',
+          context.tr("Saved focus sessions"),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         TextButton(
           onPressed: () => ref.invalidate(provider),
-          child: const Text('Refresh focus history'),
+          child: Text(context.tr("Refresh focus history")),
         ),
         RepositoryStateView(
           state: history,
-          loadingLabel: 'Loading focus history',
-          errorMessage: 'Focus history could not be loaded.',
-          retryLabel: 'Retry focus history',
+          loadingLabel: context.tr("Loading focus history"),
+          errorMessage: context.tr("Focus history could not be loaded."),
+          retryLabel: context.tr("Retry focus history"),
           onRetry: () => ref.invalidate(provider),
           builder: (entries) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (entries.isEmpty) const Text('No saved focus sessions yet.'),
+              if (entries.isEmpty)
+                Text(context.tr("No saved focus sessions yet.")),
               for (final entry in entries.take(20))
                 Card(
                   child: Padding(
@@ -61,43 +63,62 @@ class FocusSessionHistory extends ConsumerWidget {
                         Text(
                           entry.courseId != null
                               ? (entry.studySessionId == null
-                                    ? 'Course focus'
-                                    : 'Study session')
+                                    ? context.tr("Course focus")
+                                    : context.tr("Study session"))
                               : entry.taskId == null
-                              ? 'Unlinked focus'
+                              ? context.tr("Unlinked focus")
                               : tasks
                                         ?.where(
                                           (task) => task.id == entry.taskId,
                                         )
                                         .firstOrNull
                                         ?.title ??
-                                    'Linked ${mode == TaskMode.campus ? 'Campus' : 'Personal'} task',
+                                    context.tr("Linked {0} task", [
+                                      context.tr(
+                                        mode == TaskMode.campus
+                                            ? 'Campus'
+                                            : 'Personal',
+                                      ),
+                                    ]),
                         ),
                         Text(
-                          '${entry.durationSeconds ~/ 60}m ${entry.durationSeconds % 60}s focused',
+                          context.tr("{0}m {1}s focused", [
+                            entry.durationSeconds ~/ 60,
+                            entry.durationSeconds % 60,
+                          ]),
                         ),
-                        Text('Started ${stamp(entry.startedAt)} · $zone'),
-                        Text('Ended ${stamp(entry.endedAt)} · $zone'),
+                        Text(
+                          context.tr("Started {0} · {1}", [
+                            context.displayDate(stamp(entry.startedAt)),
+                            zone,
+                          ]),
+                        ),
+                        Text(
+                          context.tr("Ended {0} · {1}", [
+                            context.displayDate(stamp(entry.endedAt)),
+                            zone,
+                          ]),
+                        ),
                         if (entry.courseId != null && mode == TaskMode.campus)
                           TextButton(
                             onPressed: () => context.go(
                               '/campus/courses/${Uri.encodeComponent(entry.courseId!)}',
                             ),
-                            child: const Text('Open linked course'),
+                            child: Text(context.tr("Open linked course")),
                           ),
                         if (entry.taskId != null)
                           TextButton(
                             onPressed: () => context.go(
                               TaskNavigation.detail(mode, entry.taskId!),
                             ),
-                            child: const Text('Open linked task'),
+                            child: Text(context.tr("Open linked task")),
                           ),
                       ],
                     ),
                   ),
                 ),
               if (entries.length > 20)
-                const Text('Showing the 20 most recent sessions.'),
+                Text(context.tr("Showing the 20 most recent sessions.")),
             ],
           ),
         ),

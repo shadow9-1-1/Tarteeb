@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -26,7 +27,7 @@ class DashboardPreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final campus = mode == TaskMode.campus;
-    final label = campus ? 'Campus' : 'Personal';
+    final label = campus ? context.tr("Campus") : context.tr("Personal");
     final background = campus
         ? theme.colorScheme.secondaryContainer
         : theme.colorScheme.tertiaryContainer;
@@ -37,18 +38,30 @@ class DashboardPreviewScreen extends StatelessWidget {
         ? [
             (
               '09:00',
-              'Review lecture notes',
-              'A fresh start for your next class',
+              context.tr("Review lecture notes"),
+              context.tr("A fresh start for your next class"),
             ),
-            ('14:00', 'Study group', 'Make progress together'),
+            (
+              '14:00',
+              context.tr("Study group"),
+              context.tr("Make progress together"),
+            ),
           ]
         : [
-            ('08:00', 'Morning walk', 'A little movement, a clearer mind'),
-            ('20:00', 'Read a chapter', 'Make room for something you enjoy'),
+            (
+              '08:00',
+              context.tr("Morning walk"),
+              context.tr("A little movement, a clearer mind"),
+            ),
+            (
+              '20:00',
+              context.tr("Read a chapter"),
+              context.tr("Make room for something you enjoy"),
+            ),
           ];
     return OnboardingFrame(
-      title: '$label dashboard preview',
-      subtitle: 'Here is what a little more order could look like.',
+      title: context.tr("{0} dashboard preview", [context.tr(label)]),
+      subtitle: context.tr("Here is what a little more order could look like."),
       step: 3,
       onBack: busy ? null : onBack,
       children: [
@@ -62,14 +75,14 @@ class DashboardPreviewScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'SAMPLE DAY',
+                context.tr("SAMPLE DAY"),
                 style: theme.textTheme.labelLarge!.copyWith(color: foreground),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 campus
-                    ? 'Ready for a focused day?'
-                    : 'A day with room for you.',
+                    ? context.tr("Ready for a focused day?")
+                    : context.tr("A day with room for you."),
                 style: theme.textTheme.headlineSmall!.copyWith(
                   color: foreground,
                 ),
@@ -77,8 +90,8 @@ class DashboardPreviewScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 campus
-                    ? '2 study plans · one step at a time'
-                    : '2 personal plans · at your own pace',
+                    ? context.tr("2 study plans · one step at a time")
+                    : context.tr("2 personal plans · at your own pace"),
                 style: theme.textTheme.bodyLarge!.copyWith(color: foreground),
               ),
             ],
@@ -86,7 +99,9 @@ class DashboardPreviewScreen extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          campus ? 'Your campus focus' : 'Your personal rhythm',
+          campus
+              ? context.tr("Your campus focus")
+              : context.tr("Your personal rhythm"),
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.md),
@@ -115,8 +130,9 @@ class DashboardPreviewScreen extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Preview only · These fictional plans are not added to your workspace. '
-          'Times are examples, not scheduled reminders.',
+          context.tr(
+            "Preview only · These fictional plans are not added to your workspace. Times are examples, not scheduled reminders.",
+          ),
           style: theme.textTheme.bodyMedium,
         ),
         if (errorMessage != null) ...[
@@ -125,14 +141,14 @@ class DashboardPreviewScreen extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.lg),
         AppButton(
-          label: 'Continue with $label',
-          loadingLabel: 'Saving your choice',
+          label: context.tr("Continue with {0}", [context.tr(label)]),
+          loadingLabel: context.tr("Saving your choice"),
           isLoading: busy,
           onPressed: onContinue,
         ),
         const SizedBox(height: AppSpacing.sm),
         AppButton(
-          label: 'Compare the other space',
+          label: context.tr("Compare the other space"),
           variant: AppButtonVariant.text,
           onPressed: busy ? null : onBack,
         ),

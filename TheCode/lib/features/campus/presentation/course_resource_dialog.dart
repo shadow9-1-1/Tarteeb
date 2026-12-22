@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -68,17 +69,19 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
     final link = _link.text.trim();
     final notes = _notes.text.trim();
     if (link.isEmpty && notes.isEmpty) {
-      _showError('Enter a URL, a note or both.');
+      _showError(context.tr("Enter a URL, a note or both."));
       return;
     }
     if (link.isNotEmpty && !validCourseUrl(link)) {
       _showError(
-        'Enter a valid http:// or https:// URL of up to 2,048 characters.',
+        context.tr(
+          "Enter a valid http:// or https:// URL of up to 2,048 characters.",
+        ),
       );
       return;
     }
     if (notes.length > 10000) {
-      _showError('Use up to 10,000 characters for the note.');
+      _showError(context.tr("Use up to 10,000 characters for the note."));
       return;
     }
     setState(() {
@@ -104,7 +107,8 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
         return;
       }
       if (ack == null) {
-        throw ref.read(provider).error ?? StateError('Save unavailable');
+        throw ref.read(provider).error ??
+            StateError(context.tr("Save unavailable"));
       }
       Navigator.of(context).pop();
     } catch (error) {
@@ -117,7 +121,7 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
       _showError(
         repositoryWriteMessage(
           error,
-          'Could not save this resource. Try again.',
+          context.tr("Could not save this resource. Try again."),
         ),
       );
     } finally {
@@ -150,10 +154,10 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
         scrollable: true,
         title: Text(
           widget.archive
-              ? 'Archive resource?'
+              ? context.tr("Archive resource?")
               : item == null
-              ? 'Add resource'
-              : 'Edit resource',
+              ? context.tr("Add resource")
+              : context.tr("Edit resource"),
         ),
         content: SizedBox(
           width: 460,
@@ -163,20 +167,24 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
             spacing: 16,
             children: [
               if (!current)
-                const Text(
-                  'This course is no longer available. Reopen Resources.',
+                Text(
+                  context.tr(
+                    "This course is no longer available. Reopen Resources.",
+                  ),
                 )
               else ...[
                 Text('${course.code} · ${course.title} · ${course.term}'),
                 if (widget.archive) ...[
-                  const Text('This will hide the resource from this course.'),
+                  Text(
+                    context.tr("This will hide the resource from this course."),
+                  ),
                   Text(
                     item!.url ?? item.notes,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ] else ...[
-                  const Text('Add a link, a text note or both.'),
+                  Text(context.tr("Add a link, a text note or both.")),
                   TextField(
                     key: const ValueKey('resource-url'),
                     controller: _link,
@@ -184,8 +192,8 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
                     keyboardType: TextInputType.url,
                     autocorrect: false,
                     enableSuggestions: false,
-                    decoration: const InputDecoration(
-                      labelText: 'URL',
+                    decoration: InputDecoration(
+                      labelText: context.tr("URL"),
                       hintText: 'https://example.org',
                     ),
                   ),
@@ -196,8 +204,8 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
                     minLines: 3,
                     maxLines: 8,
                     keyboardType: TextInputType.multiline,
-                    decoration: const InputDecoration(
-                      labelText: 'Text note',
+                    decoration: InputDecoration(
+                      labelText: context.tr("Text note"),
                       alignLabelWithHint: true,
                     ),
                   ),
@@ -211,7 +219,7 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           if (current && _reload)
             FilledButton(
@@ -219,17 +227,17 @@ class _CourseResourceDialogState extends ConsumerState<CourseResourceDialog> {
                 ref.invalidate(courseMaterialsProvider(course.metadata.id));
                 Navigator.pop(context);
               },
-              child: const Text('Reload saved data'),
+              child: Text(context.tr("Reload saved data")),
             )
           else if (current)
             FilledButton(
               onPressed: _busy ? null : _submit,
               child: Text(
                 _busy
-                    ? 'Saving…'
+                    ? context.tr("Saving…")
                     : widget.archive
-                    ? 'Archive'
-                    : 'Save resource',
+                    ? context.tr("Archive")
+                    : context.tr("Save resource"),
               ),
             ),
         ],

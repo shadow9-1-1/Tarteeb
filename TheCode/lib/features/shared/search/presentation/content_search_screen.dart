@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/lazy_sections.dart';
 import '../../../../core/widgets/repository_state_view.dart';
@@ -62,7 +63,7 @@ class _ContentSearchScreenState extends ConsumerState<ContentSearchScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Search and filter',
+              context.tr("Search and filter"),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
@@ -77,7 +78,7 @@ class _ContentSearchScreenState extends ConsumerState<ContentSearchScreen>
               child: TextButton.icon(
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Refresh results'),
+                label: Text(context.tr("Refresh results")),
               ),
             ),
           ],
@@ -87,23 +88,29 @@ class _ContentSearchScreenState extends ConsumerState<ContentSearchScreen>
         RepositoryStateView(
           sliver: true,
           state: ref.watch(contentSearchViewModelProvider(widget.query)),
-          loadingLabel: 'Searching your content',
-          errorMessage: 'Your content could not be searched. Please retry.',
+          loadingLabel: context.tr("Searching your content"),
+          errorMessage: context.tr(
+            "Your content could not be searched. Please retry.",
+          ),
           onRetry: _refresh,
           builder: (results) => SliverMainAxisGroup(
             slivers: [
               sectionBox(
                 Text(
-                  '${results.length} ${results.length == 1 ? 'result' : 'results'}',
-                  semanticsLabel: '${results.length} search results',
+                  '${results.length} ${context.tr(results.length == 1 ? 'result' : 'results')}',
+                  semanticsLabel: context.tr("{0} search results", [
+                    results.length,
+                  ]),
                 ),
               ),
               if (results.isEmpty)
                 sectionBox(
                   AppEmptyState(
-                    title: 'No matching content',
-                    message: 'Try different words or clear the filters.',
-                    actionLabel: 'Clear filters',
+                    title: context.tr("No matching content"),
+                    message: context.tr(
+                      "Try different words or clear the filters.",
+                    ),
+                    actionLabel: context.tr("Clear filters"),
                     onAction: _clear,
                   ),
                 ),
@@ -140,24 +147,62 @@ class _ResultCard extends StatelessWidget {
       RoutineDocument() => '/personal/routines',
       FocusDocument() => '/${result.mode.name}/focus',
       CalendarDocument() => '/${result.mode.name}/calendar',
-      UserDocument() => throw StateError('Profiles are not searchable.'),
+      UserDocument() => throw StateError(
+        context.tr("Profiles are not searchable."),
+      ),
+    };
+    final title = switch (document) {
+      FocusDocument() ||
+      CourseResourceDocument(url: null) => context.tr(result.title),
+      _ => result.title,
+    };
+    // Localize only the generated prefix. The remaining detail is user text.
+    final detail = switch (document) {
+      RoutineDocument() => context.tr(result.detail),
+      MeetingDocument d => result.detail.replaceFirst(
+        d.meetingKind.name,
+        context.tr(d.meetingKind.name),
+      ),
+      FocusDocument d => result.detail.replaceFirst(
+        '${d.durationSeconds ~/ 60} minutes',
+        context.tr('{0} minutes', [d.durationSeconds ~/ 60]),
+      ),
+      _ => result.detail,
+    };
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    String weekday(int day) => context.tr(weekdays[day - 1]);
+    final date = switch (document) {
+      MeetingDocument d => context.tr('{0} · {1} to {2}', [
+        weekday(d.weekday),
+        context.displayDate(d.validFrom),
+        context.displayDate(d.validUntil),
+      ]),
+      HabitDocument d => context.tr('{0} · From {1}', [
+        d.weekdays.map(weekday).join(context.arabic ? '، ' : ', '),
+        context.displayDate(d.startDate),
+      ]),
+      FocusDocument() => context.displayDate(result.dateLabel),
+      _ => context.feedback(result.dateLabel),
     };
     return Card(
       child: ListTile(
-        title: Text(result.title),
+        title: Text(title),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${result.mode == TaskMode.campus ? 'Campus' : 'Personal'} · ${result.kindLabel}',
+              '${result.mode == TaskMode.campus ? context.tr("Campus") : context.tr("Personal")} · ${context.tr(result.kindLabel)}',
             ),
             if (document is TaskDocument)
               Text(
-                '${document.status.label} · ${document.priority.label} priority',
+                context.tr("{0} · {1} priority", [
+                  context.tr(document.status.label),
+                  context.tr(document.priority.label),
+                ]),
               ),
-            if (result.dateLabel.isNotEmpty) Text(result.dateLabel),
-            if (result.detail.isNotEmpty)
-              Text(result.detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (date.isNotEmpty) Text(date),
+            if (detail.isNotEmpty)
+              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
         trailing: const Icon(Icons.chevron_right),

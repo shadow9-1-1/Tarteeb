@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/personal_data.dart';
 
@@ -55,7 +56,7 @@ class PersonalProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PersonalCard(
-    title: 'Daily progress',
+    title: context.tr("Daily progress"),
     icon: Icons.donut_large_outlined,
     highlight: true,
     children: [
@@ -64,29 +65,33 @@ class PersonalProgressCard extends StatelessWidget {
         style: Theme.of(context).textTheme.displaySmall,
       ),
       const SizedBox(height: AppSpacing.sm),
-      Text('$completed of $total tasks complete'),
+      Text(context.tr("{0} of {1} tasks complete", [completed, total])),
       const SizedBox(height: AppSpacing.md),
       LinearProgressIndicator(
         value: progress,
         minHeight: 8,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        semanticsLabel:
-            'Daily task progress: $completed of $total tasks complete',
+        semanticsLabel: context.tr(
+          "Daily task progress: {0} of {1} tasks complete",
+          [completed, total],
+        ),
       ),
       const SizedBox(height: AppSpacing.md),
       Text(
         total == 0
-            ? 'A little space to plan your day.'
+            ? context.tr("A little space to plan your day.")
             : completed == total
-            ? 'All done. Make time to recharge.'
-            : '${total - completed} tasks left. One small step at a time.',
+            ? context.tr("All done. Make time to recharge.")
+            : context.tr("{0} tasks left. One small step at a time.", [
+                total - completed,
+              ]),
       ),
       const SizedBox(height: AppSpacing.sm),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton(
           onPressed: onTasks,
-          child: const Text('View all tasks'),
+          child: Text(context.tr("View all tasks")),
         ),
       ),
     ],
@@ -104,29 +109,33 @@ class PersonalFocusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PersonalCard(
-    title: 'Focus time',
+    title: context.tr("Focus time"),
     icon: Icons.timer_outlined,
     children: [
       Text(
-        '${data.focusMinutes} min',
+        context.tr("{0} min", [data.focusMinutes]),
         style: Theme.of(context).textTheme.headlineMedium,
       ),
-      Text('of ${data.focusGoalMinutes} min daily goal'),
+      Text(context.tr("of {0} min daily goal", [data.focusGoalMinutes])),
       const SizedBox(height: AppSpacing.md),
       LinearProgressIndicator(
         value: data.focusProgress,
         minHeight: 8,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        semanticsLabel: 'Daily focus progress',
+        semanticsLabel: context.tr("Daily focus progress"),
       ),
       const SizedBox(height: AppSpacing.md),
-      const Text('Give one thing your full attention. Leave room for a break.'),
+      Text(
+        context.tr(
+          "Give one thing your full attention. Leave room for a break.",
+        ),
+      ),
       const SizedBox(height: AppSpacing.sm),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton(
           onPressed: onPlanner,
-          child: const Text('See focus plan'),
+          child: Text(context.tr("See focus plan")),
         ),
       ),
     ],
@@ -139,14 +148,19 @@ class PersonalHabitsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PersonalCard(
-    title: 'Small habits',
+    title: context.tr("Small habits"),
     icon: Icons.spa_outlined,
     children: [
-      Text('${data.completedHabits} of ${data.habits.length} habits complete'),
+      Text(
+        context.tr("{0} of {1} habits complete", [
+          data.completedHabits,
+          data.habits.length,
+        ]),
+      ),
       if (data.habits.isEmpty)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: AppSpacing.md),
-          child: Text('Your daily habits will appear here.'),
+          child: Text(context.tr("Your daily habits will appear here.")),
         ),
       for (final habit in data.habits)
         Padding(
@@ -157,7 +171,9 @@ class PersonalHabitsCard extends StatelessWidget {
               Icon(
                 habit.isCompleted ? Icons.check_circle : Icons.circle_outlined,
                 color: Theme.of(context).colorScheme.primary,
-                semanticLabel: habit.isCompleted ? 'Completed' : 'In progress',
+                semanticLabel: habit.isCompleted
+                    ? context.tr("Completed")
+                    : context.tr("In progress"),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -170,7 +186,7 @@ class PersonalHabitsCard extends StatelessWidget {
                     ),
                     Text(habit.detail),
                     Text(
-                      '${habit.streakDays}-day streak',
+                      context.tr("{0}-day streak", [habit.streakDays]),
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ],

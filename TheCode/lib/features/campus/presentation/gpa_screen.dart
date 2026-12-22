@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -11,10 +12,10 @@ import '../application/gpa_provider.dart';
 import '../domain/gpa.dart';
 import 'gpa_editor.dart';
 
-String _creditLabel(double? amount) {
-  if (amount == null) return '— credits';
+String _creditLabel(BuildContext context, double? amount) {
+  if (amount == null) return context.tr("— credits");
   final number = double.parse(amount.toStringAsPrecision(12));
-  return '${gpaNumber(number)} ${number == 1 ? 'credit' : 'credits'}';
+  return '${gpaNumber(number)} ${context.tr(number == 1 ? 'credit' : 'credits')}';
 }
 
 class GpaScreen extends ConsumerStatefulWidget {
@@ -59,15 +60,15 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/campus'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Campus dashboard'),
+                label: Text(context.tr("Campus dashboard")),
               ),
               TextButton(
                 onPressed: () => context.go('/campus/courses'),
-                child: const Text('Courses'),
+                child: Text(context.tr("Courses")),
               ),
               if (live)
                 IconButton(
-                  tooltip: 'Refresh GPA',
+                  tooltip: context.tr("Refresh GPA"),
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -76,26 +77,28 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
         ),
         if (!live)
           sectionBox(
-            const AppEmptyState(
-              title: 'GPA estimator',
-              message: 'Sign in to use your Campus courses.',
+            AppEmptyState(
+              title: context.tr("GPA estimator"),
+              message: context.tr("Sign in to use your Campus courses."),
             ),
           )
         else
           RepositoryStateView(
             sliver: true,
             state: ref.watch(gpaProvider),
-            loadingLabel: 'Loading GPA estimate',
-            errorMessage: 'Could not load your grades and credits.',
+            loadingLabel: context.tr("Loading GPA estimate"),
+            errorMessage: context.tr("Could not load your grades and credits."),
             onRetry: _refresh,
             builder: (data) => SliverMainAxisGroup(
               slivers: [
                 sectionBox(_Summary(data: data, configure: () => _edit(data))),
                 if (data.courses.isEmpty)
                   sectionBox(
-                    const AppEmptyState(
-                      title: 'No active courses',
-                      message: 'Add a course in Courses to enter a grade and credits.',
+                    AppEmptyState(
+                      title: context.tr("No active courses"),
+                      message: context.tr(
+                        "Add a course in Courses to enter a grade and credits.",
+                      ),
                     ),
                   )
                 else
@@ -107,13 +110,15 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
                       final points = data.scale[grade];
                       final credits = course.credits;
                       final reason = grade == null
-                          ? 'No grade yet'
+                          ? context.tr("No grade yet")
                           : points == null
-                          ? 'Grade $grade is outside your scale'
+                          ? context.tr("Grade {0} is outside your scale", [
+                              grade,
+                            ])
                           : credits == null
-                          ? 'Credits missing'
+                          ? context.tr("Credits missing")
                           : credits == 0
-                          ? 'Zero credits'
+                          ? context.tr("Zero credits")
                           : null;
                       return Card(
                         key: ValueKey('gpa-${course.metadata.id}'),
@@ -130,12 +135,19 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
                               ),
                               Text(course.term),
                               Text(
-                                'Grade ${grade ?? '—'} · ${_creditLabel(credits)}',
+                                context.tr("Grade {0} · {1}", [
+                                  grade ?? '—',
+                                  _creditLabel(context, credits),
+                                ]),
                               ),
                               if (reason != null)
-                                Text('$reason · Excluded')
+                                Text(context.tr("{0} · Excluded", [reason]))
                               else
-                                Text('${gpaNumber(points!)} points per credit'),
+                                Text(
+                                  context.tr("{0} points per credit", [
+                                    gpaNumber(points!),
+                                  ]),
+                                ),
                               TextButton.icon(
                                 key: ValueKey(
                                   'edit-grade-${course.metadata.id}',
@@ -144,8 +156,8 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
                                 icon: const Icon(Icons.edit_outlined),
                                 label: Text(
                                   grade == null
-                                      ? 'Enter grade and credits'
-                                      : 'Edit grade and credits',
+                                      ? context.tr("Enter grade and credits")
+                                      : context.tr("Edit grade and credits"),
                                 ),
                               ),
                             ],
@@ -187,13 +199,15 @@ class _Summary extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    'GPA estimate',
+                    context.tr("GPA estimate"),
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
                 if (result == null)
-                  const Text(
-                    'Enter a grade and positive credits for at least one course to see an estimate.',
+                  Text(
+                    context.tr(
+                      "Enter a grade and positive credits for at least one course to see an estimate.",
+                    ),
                   )
                 else
                   Text(
@@ -203,22 +217,33 @@ class _Summary extends StatelessWidget {
                     ),
                   ),
                 Text(
-                  '${data.included} of ${data.courses.length} ${data.courses.length == 1 ? 'course' : 'courses'} included · ${_creditLabel(data.credits)}',
+                  context.tr("{0} of {1} {2} included · {3}", [
+                    data.included,
+                    data.courses.length,
+                    context.tr(data.courses.length == 1 ? 'course' : 'courses'),
+                    _creditLabel(context, data.credits),
+                  ]),
                 ),
-                const Text('For planning only. Your official GPA may differ.'),
+                Text(
+                  context.tr(
+                    "For planning only. Your official GPA may differ.",
+                  ),
+                ),
                 OutlinedButton.icon(
                   onPressed: configure,
                   icon: const Icon(Icons.tune),
-                  label: const Text('Configure grading scale'),
+                  label: Text(context.tr("Configure grading scale")),
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 20),
-        Text('Course grades', style: theme.textTheme.titleLarge),
-        const Text(
-          'Each grade is weighted by course credits. Changes to credits also update the course.',
+        Text(context.tr("Course grades"), style: theme.textTheme.titleLarge),
+        Text(
+          context.tr(
+            "Each grade is weighted by course credits. Changes to credits also update the course.",
+          ),
         ),
         const SizedBox(height: 8),
       ],

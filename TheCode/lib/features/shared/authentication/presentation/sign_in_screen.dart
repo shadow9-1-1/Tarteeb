@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -91,10 +92,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return PopScope(
       canPop: !busy,
       child: OnboardingFrame(
-        title: 'Sign in to Tarteeb',
+        title: context.tr("Sign in to Tarteeb"),
         subtitle: logout
-            ? 'Your workspace is locked while sign-out finishes.'
-            : 'Welcome back to your private workspace.',
+            ? context.tr("Your workspace is locked while sign-out finishes.")
+            : context.tr("Welcome back to your private workspace."),
         onBack: busy || logout ? null : widget.onBack,
         children: [
           const AccountDeletionReceipt(),
@@ -111,11 +112,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               ),
             ),
           if (pending)
-            const Text(
-              'Your credentials are verified. Load your private profile to continue.',
+            Text(
+              context.tr(
+                "Your credentials are verified. Load your private profile to continue.",
+              ),
             ),
           if (ready)
-            const Text('You are signed in. Continue to your workspace.'),
+            Text(context.tr("You are signed in. Continue to your workspace.")),
           if (message != null) ...[
             const SizedBox(height: AppSpacing.md),
             AppErrorBanner(message: message),
@@ -123,20 +126,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             label: logout
-                ? 'Retry sign out'
+                ? context.tr("Retry sign out")
                 : pending
-                ? 'Retry profile'
+                ? context.tr("Retry profile")
                 : ready
-                ? 'Open workspace'
-                : 'Sign in',
-            loadingLabel: logout ? 'Signing out' : 'Signing in',
+                ? context.tr("Open workspace")
+                : context.tr("Sign in"),
+            loadingLabel: logout
+                ? context.tr("Signing out")
+                : context.tr("Signing in"),
             isLoading: busy,
             onPressed: logout ? _signOut : _submit,
           ),
           if (!logout && !pending && !ready) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Forgot password?',
+              label: context.tr("Forgot password?"),
               variant: AppButtonVariant.text,
               onPressed: busy ? null : widget.onResetPassword,
             ),
@@ -144,7 +149,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           if (pending) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Sign out',
+              label: context.tr("Sign out"),
               variant: AppButtonVariant.secondary,
               onPressed: busy ? null : _signOut,
             ),
@@ -152,7 +157,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           if (!logout) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'New here? Create account',
+              label: context.tr("New here? Create account"),
               variant: AppButtonVariant.text,
               onPressed: busy ? null : widget.onRegister,
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
@@ -26,10 +27,12 @@ class AssignmentEditorScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(persistentTasksEnabledProvider)) {
-      return const TaskPage(
+      return TaskPage(
         child: AppEmptyState(
-          title: 'Assignments need a signed-in workspace',
-          message: 'Course-linked assignments are available in the Firebase Campus workspace.',
+          title: context.tr("Assignments need a signed-in workspace"),
+          message: context.tr(
+            "Course-linked assignments are available in the Firebase Campus workspace.",
+          ),
         ),
       );
     }
@@ -46,7 +49,7 @@ class AssignmentEditorScreen extends ConsumerWidget {
       return TaskPage(
         child: RepositoryError(
           error: error,
-          fallback: 'Assignments could not be loaded.',
+          fallback: context.tr("Assignments could not be loaded."),
           onRetry: () => ref.invalidate(planningRepositoriesProvider),
         ),
       );
@@ -108,10 +111,10 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
         !_dirty ||
         await showAppConfirmationSheet(
           context: context,
-          title: 'Discard assignment?',
-          message: 'Your unsaved assignment changes will be lost.',
-          confirmLabel: 'Discard changes',
-          cancelLabel: 'Keep editing',
+          title: context.tr("Discard assignment?"),
+          message: context.tr("Your unsaved assignment changes will be lost."),
+          confirmLabel: context.tr("Discard changes"),
+          cancelLabel: context.tr("Keep editing"),
           destructive: true,
         );
     _confirming = false;
@@ -130,8 +133,9 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
       );
     }
     setState(() => _allowExit = true);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Assignment created.')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.tr("Assignment created."))));
     context.go('/campus/courses/${Uri.encodeComponent(document.courseId!)}');
   }
 
@@ -238,28 +242,30 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               child: TextButton.icon(
                 onPressed: _busy ? null : _cancel,
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Cancel'),
+                label: Text(context.tr("Cancel")),
               ),
             ),
             Semantics(
               header: true,
               child: Text(
-                'Create assignment',
+                context.tr("Create assignment"),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            const Text('Campus · Saved to your private account'),
+            Text(context.tr("Campus · Saved to your private account")),
             const SizedBox(height: 16),
             RepositoryStateView(
               state: state,
-              loadingLabel: 'Loading your courses',
-              errorMessage: 'Courses could not be loaded.',
+              loadingLabel: context.tr("Loading your courses"),
+              errorMessage: context.tr("Courses could not be loaded."),
               onRetry: () => ref.invalidate(courses.list(TaskMode.campus)),
               builder: (_) => active.isEmpty
                   ? AppEmptyState(
-                      title: 'No active courses',
-                      message: 'Create a course before adding an assignment.',
-                      actionLabel: 'Go to courses',
+                      title: context.tr("No active courses"),
+                      message: context.tr(
+                        "Create a course before adding an assignment.",
+                      ),
+                      actionLabel: context.tr("Go to courses"),
                       onAction: _busy
                           ? null
                           : () => _cancel(destination: '/campus/courses'),
@@ -273,7 +279,9 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
                       initialValue: selected?.metadata.id,
                       isExpanded: true,
                       itemHeight: null,
-                      decoration: const InputDecoration(labelText: 'Course'),
+                      decoration: InputDecoration(
+                        labelText: context.tr("Course"),
+                      ),
                       items: [
                         for (final course in active)
                           DropdownMenuItem(
@@ -286,13 +294,16 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
                       onChanged: enabled
                           ? (value) => setState(() => _courseId = value)
                           : null,
-                      validator: (value) =>
-                          value == null ? 'Choose an active course.' : null,
+                      validator: (value) => value == null
+                          ? context.tr("Choose an active course.")
+                          : null,
                     ),
             ),
             if (_courseId != null && state.asData != null && selected == null)
-              const Text(
-                'The selected course is no longer available. Choose an active course.',
+              Text(
+                context.tr(
+                  "The selected course is no longer available. Choose an active course.",
+                ),
               ),
             const SizedBox(height: 16),
             TextFormField(
@@ -300,8 +311,10 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               controller: _title,
               enabled: enabled,
               maxLines: null,
-              decoration: const InputDecoration(labelText: 'Assignment title'),
-              validator: validateTaskTitle,
+              decoration: InputDecoration(
+                labelText: context.tr("Assignment title"),
+              ),
+              validator: (v) => context.validation(validateTaskTitle(v)),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
@@ -318,10 +331,13 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               initialValue: _status,
               isExpanded: true,
               itemHeight: null,
-              decoration: const InputDecoration(labelText: 'Status'),
+              decoration: InputDecoration(labelText: context.tr("Status")),
               items: [
                 for (final value in TaskStatus.values)
-                  DropdownMenuItem(value: value, child: Text(value.label)),
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(context.tr(value.label)),
+                  ),
               ],
               onChanged: enabled
                   ? (value) => setState(() => _status = value!)
@@ -333,10 +349,13 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               initialValue: _priority,
               isExpanded: true,
               itemHeight: null,
-              decoration: const InputDecoration(labelText: 'Priority'),
+              decoration: InputDecoration(labelText: context.tr("Priority")),
               items: [
                 for (final value in TaskPriority.values)
-                  DropdownMenuItem(value: value, child: Text(value.label)),
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(context.tr(value.label)),
+                  ),
               ],
               onChanged: enabled
                   ? (value) => setState(() => _priority = value!)
@@ -349,8 +368,10 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               enabled: enabled,
               minLines: 2,
               maxLines: null,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
-              validator: validateTaskNotes,
+              decoration: InputDecoration(
+                labelText: context.tr("Notes (optional)"),
+              ),
+              validator: (v) => context.validation(validateTaskNotes(v)),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
@@ -365,26 +386,30 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               AppErrorBanner(
                 message: repositoryWriteMessage(
                   _error!,
-                  'Assignment could not be saved. Your draft is still here.',
+                  context.tr(
+                    "Assignment could not be saved. Your draft is still here.",
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: _busy
                     ? null
                     : () => ref.invalidate(courses.list(TaskMode.campus)),
-                child: const Text('Refresh courses'),
+                child: Text(context.tr("Refresh courses")),
               ),
             ],
             if (_uncertain)
               TextButton(
                 onPressed: _busy ? null : _checkSaved,
-                child: const Text('Check saved assignment'),
+                child: Text(context.tr("Check saved assignment")),
               ),
             FilledButton(
               onPressed: enabled && state.asData != null && active.isNotEmpty
                   ? () => _save(selected)
                   : null,
-              child: Text(_busy ? 'Saving…' : 'Create assignment'),
+              child: Text(
+                _busy ? context.tr("Saving…") : context.tr("Create assignment"),
+              ),
             ),
           ],
         ),

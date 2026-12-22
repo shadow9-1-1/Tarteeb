@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -57,10 +58,10 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
     if (_dirty) {
       final discard = await showAppConfirmationSheet(
         context: context,
-        title: 'Discard goal changes?',
-        message: 'Your unsaved changes will be lost.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
+        title: context.tr("Discard goal changes?"),
+        message: context.tr("Your unsaved changes will be lost."),
+        confirmLabel: context.tr("Discard changes"),
+        cancelLabel: context.tr("Keep editing"),
         destructive: true,
       );
       if (!mounted || !discard) return;
@@ -104,7 +105,7 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
         _busy = false;
         _error = repositoryWriteMessage(
           error,
-          'Could not save this goal. Try again.',
+          context.tr("Could not save this goal. Try again."),
         );
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -125,12 +126,12 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
     }
     if (!identical(current, widget.actions)) {
       return AlertDialog(
-        title: const Text('Your account changed'),
-        content: const Text('Close this form and reopen Goals.'),
+        title: Text(context.tr("Your account changed")),
+        content: Text(context.tr("Close this form and reopen Goals.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -154,27 +155,29 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    widget.goal == null ? 'Create goal' : 'Edit goal',
+                    widget.goal == null
+                        ? context.tr("Create goal")
+                        : context.tr("Edit goal"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
-                    label: 'Goal title',
+                    label: context.tr("Goal title"),
                     controller: _title,
                     enabled: !_busy,
                     textInputAction: TextInputAction.next,
                     validator: (value) => (value ?? '').trim().isEmpty
-                        ? 'Enter a goal title.'
+                        ? context.tr("Enter a goal title.")
                         : validateTaskTitle(value),
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
-                    label: 'Description',
+                    label: context.tr("Description"),
                     controller: _description,
                     enabled: !_busy,
                     maxLines: 3,
                     validator: (value) => (value ?? '').trim().isEmpty
-                        ? 'Enter a description.'
+                        ? context.tr("Enter a description.")
                         : validateTaskNotes(value),
                   ),
                   const SizedBox(height: 12),
@@ -211,11 +214,15 @@ class _GoalEditorState extends ConsumerState<GoalEditorDialog> {
                     children: [
                       TextButton(
                         onPressed: _busy ? null : _cancel,
-                        child: const Text('Cancel'),
+                        child: Text(context.tr("Cancel")),
                       ),
                       FilledButton(
                         onPressed: _busy ? null : _save,
-                        child: Text(_busy ? 'Saving…' : 'Save goal'),
+                        child: Text(
+                          _busy
+                              ? context.tr("Saving…")
+                              : context.tr("Save goal"),
+                        ),
                       ),
                     ],
                   ),

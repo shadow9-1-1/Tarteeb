@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_button.dart';
 import 'onboarding_frame.dart';
@@ -20,8 +21,8 @@ class WelcomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return OnboardingFrame(
-      title: 'Welcome to Tarteeb',
-      subtitle: 'A calmer place for everything you want to do.',
+      title: context.tr("Welcome to Tarteeb"),
+      subtitle: context.tr("A calmer place for everything you want to do."),
       children: [
         Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -33,15 +34,16 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Less juggling.\nMore living.',
+                context.tr("Less juggling.\nMore living."),
                 style: theme.textTheme.displaySmall!.copyWith(
                   color: colors.onPrimaryContainer,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'From your next study session to a little time for yourself. '
-                'Find the space that fits your day.',
+                context.tr(
+                  "From your next study session to a little time for yourself. Find the space that fits your day.",
+                ),
                 style: theme.textTheme.bodyLarge!.copyWith(
                   color: colors.onPrimaryContainer,
                 ),
@@ -51,7 +53,10 @@ class WelcomeScreen extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  for (final label in ['Campus life', 'Personal goals'])
+                  for (final label in [
+                    context.tr("Campus life"),
+                    context.tr("Personal goals"),
+                  ])
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: colors.surface,
@@ -72,25 +77,27 @@ class WelcomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
-          label: 'Get started',
+          label: context.tr("Get started"),
           icon: Icons.arrow_forward,
           onPressed: onStart,
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Explore both spaces before choosing. No account needed for previews.',
+          context.tr(
+            "Explore both spaces before choosing. No account needed for previews.",
+          ),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
-          label: 'Create account',
+          label: context.tr("Create account"),
           variant: AppButtonVariant.secondary,
           onPressed: onRegister,
         ),
         const SizedBox(height: AppSpacing.sm),
         AppButton(
-          label: 'Sign in',
+          label: context.tr("Sign in"),
           variant: AppButtonVariant.text,
           onPressed: onSignIn,
         ),

@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_strings.dart';
 import '../application/habit_completion_providers.dart';
 import 'habit_progress_control.dart';
 
@@ -76,18 +77,20 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                   child: TextButton.icon(
                     onPressed: () => context.go('/personal'),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Personal dashboard'),
+                    label: Text(context.tr("Personal dashboard")),
                   ),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    'Personal habits',
+                    context.tr("Personal habits"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
-                const Text(
-                  'Build a repeating schedule with the days and reminder time that suit you.',
+                Text(
+                  context.tr(
+                    "Build a repeating schedule with the days and reminder time that suit you.",
+                  ),
                 ),
                 Wrap(
                   spacing: 8,
@@ -98,31 +101,35 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                           ? () => edit(null)
                           : null,
                       icon: const Icon(Icons.add),
-                      label: const Text('Add habit'),
+                      label: Text(context.tr("Add habit")),
                     ),
                     OutlinedButton.icon(
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh habits'),
+                      label: Text(context.tr("Refresh habits")),
                     ),
                     TextButton(
                       onPressed: () => context.go('/personal/calendar'),
-                      child: const Text('Calendar'),
+                      child: Text(context.tr("Calendar")),
                     ),
                   ],
                 ),
                 RepositoryStateView(
                   state: state,
-                  loadingLabel: 'Loading habits',
-                  errorMessage: 'Habits could not be loaded. Please retry.',
-                  retryLabel: 'Retry habits',
+                  loadingLabel: context.tr("Loading habits"),
+                  errorMessage: context.tr(
+                    "Habits could not be loaded. Please retry.",
+                  ),
+                  retryLabel: context.tr("Retry habits"),
                   onRetry: _refresh,
                   builder: (habits) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (habits.isEmpty)
-                        const Text(
-                          'No habits yet. Add a habit to plan your week.',
+                        Text(
+                          context.tr(
+                            "No habits yet. Add a habit to plan your week.",
+                          ),
                         ),
                       for (final habit in habits)
                         Card(
@@ -137,22 +144,29 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 Text(
-                                  '${HabitSchedule.frequency(habit)} · ${HabitSchedule.days(habit)}',
+                                  '${context.feedback(HabitSchedule.frequency(habit))} · ${HabitSchedule.days(habit).split(', ').map((day) => context.tr(day)).join(context.arabic ? '، ' : ', ')}',
                                 ),
                                 Text(
-                                  'Starts ${habit.startDate} · ${habit.timeZone}',
+                                  context.tr("Starts {0} · {1}", [
+                                    context.displayDate(habit.startDate),
+                                    habit.timeZone,
+                                  ]),
                                 ),
                                 Text(
                                   habit.reminderMinute == null
-                                      ? 'No reminder time'
-                                      : 'Reminder time: ${HabitSchedule.time(habit.reminderMinute)}',
+                                      ? context.tr("No reminder time")
+                                      : context.tr("Reminder time: {0}", [
+                                          HabitSchedule.time(
+                                            habit.reminderMinute,
+                                          ),
+                                        ]),
                                 ),
                                 if (habit.notes.isNotEmpty) Text(habit.notes),
                                 Align(
                                   alignment: AlignmentDirectional.centerStart,
                                   child: OutlinedButton(
                                     onPressed: () => edit(habit),
-                                    child: const Text('Edit habit'),
+                                    child: Text(context.tr("Edit habit")),
                                   ),
                                 ),
                                 HabitProgressControl(habit: habit, now: now),
@@ -160,10 +174,14 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                                   key: PageStorageKey(
                                     'habit-days-${habit.metadata.ownerId}-${habit.metadata.id}',
                                   ),
-                                  title: const Text('Next scheduled days'),
+                                  title: Text(
+                                    context.tr("Next scheduled days"),
+                                  ),
                                   children: [
-                                    const Text(
-                                      'Device alerts are optional. Save a reminder for a dated occurrence below; device permission and notification preferences apply.',
+                                    Text(
+                                      context.tr(
+                                        "Device alerts are optional. Save a reminder for a dated occurrence below; device permission and notification preferences apply.",
+                                      ),
                                     ),
                                     for (final occurrence in HabitSchedule.next(
                                       habit,
@@ -176,13 +194,15 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                                               CrossAxisAlignment.stretch,
                                           children: [
                                             Text(
-                                              '${occurrence.date} · ${weekdayLabels[DateTime.parse(occurrence.date).weekday - 1]}',
+                                              '${context.displayDate(occurrence.date)} · ${context.tr(weekdayLabels[DateTime.parse(occurrence.date).weekday - 1])}',
                                             ),
                                             Text(
                                               occurrence.skipped
-                                                  ? 'Habit scheduled · reminder skipped for daylight saving'
+                                                  ? context.tr(
+                                                      "Habit scheduled · reminder skipped for daylight saving",
+                                                    )
                                                   : habit.reminderMinute == null
-                                                  ? 'Any time'
+                                                  ? context.tr("Any time")
                                                   : '${HabitSchedule.time(habit.reminderMinute)} ${habit.timeZone}',
                                             ),
                                             if (occurrence.reminderAt?.isAfter(

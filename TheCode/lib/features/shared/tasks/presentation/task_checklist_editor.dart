@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../domain/task.dart';
 
 /// Steps remain local to the parent form until Save.
@@ -38,15 +39,23 @@ class TaskChecklistEditor extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        _checklist ? 'Checklist' : '${_item}s',
+        _checklist ? context.tr("Checklist") : context.tr('${_item}s'),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       Text(
         _item == 'Step'
-            ? 'Add 1 to ${TaskChecklist.maxItems} steps in order. Check them off after saving.'
+            ? context.tr(
+                "Add 1 to {0} steps in order. Check them off after saving.",
+                [TaskChecklist.maxItems],
+              )
             : !_checklist
-            ? 'Add up to ${TaskChecklist.maxItems} ${_item.toLowerCase()}s. Check them off separately after saving.'
-            : 'Add up to 8 steps. Checking steps does not change the task status.',
+            ? context.tr(
+                "Add up to {0} {1}s. Check them off separately after saving.",
+                [TaskChecklist.maxItems, context.tr(_item.toLowerCase())],
+              )
+            : context.tr(
+                "Add up to 8 steps. Checking steps does not change the task status.",
+              ),
       ),
       for (var index = 0; index < items.length; index++)
         Padding(
@@ -61,13 +70,15 @@ class TaskChecklistEditor extends StatelessWidget {
                 enabled: enabled,
                 maxLines: null,
                 decoration: InputDecoration(
-                  labelText: '$_item ${index + 1}',
+                  labelText: '${context.tr(_item)} ${index + 1}',
                   errorMaxLines: 4,
                 ),
                 validator: (value) =>
                     !_checklist && (value ?? '').trim().isEmpty
-                    ? 'Enter a ${_item.toLowerCase()} title.'
-                    : validateChecklistTitle(value),
+                    ? context.tr("Enter a {0} title.", [
+                        context.tr(_item.toLowerCase()),
+                      ])
+                    : context.validation(validateChecklistTitle(value)),
                 onChanged: (title) => onChanged([
                   for (var i = 0; i < items.length; i++)
                     i == index ? items[i].copyWith(title: title) : items[i],
@@ -81,14 +92,18 @@ class TaskChecklistEditor extends StatelessWidget {
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
                   label: Text(
-                    'Remove ${_checklist ? 'item' : _item.toLowerCase()} ${index + 1}',
+                    context.tr("Remove {0} {1}", [
+                      context.tr(_checklist ? 'item' : _item.toLowerCase()),
+                      index + 1,
+                    ]),
                   ),
                 ),
               ),
             ],
           ),
         ),
-      if (items.isEmpty && _checklist) const Text('No checklist items yet.'),
+      if (items.isEmpty && _checklist)
+        Text(context.tr("No checklist items yet.")),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
@@ -104,7 +119,7 @@ class TaskChecklistEditor extends StatelessWidget {
                 }
               : null,
           icon: const Icon(Icons.add),
-          label: Text('Add ${_item.toLowerCase()}'),
+          label: Text(context.tr("Add {0}", [context.tr(_item.toLowerCase())])),
         ),
       ),
     ],

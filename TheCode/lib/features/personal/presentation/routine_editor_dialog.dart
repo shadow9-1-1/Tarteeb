@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -51,10 +52,10 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
     if (_dirty) {
       final discard = await showAppConfirmationSheet(
         context: context,
-        title: 'Discard routine changes?',
-        message: 'Your unsaved changes will be lost.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
+        title: context.tr("Discard routine changes?"),
+        message: context.tr("Your unsaved changes will be lost."),
+        confirmLabel: context.tr("Discard changes"),
+        cancelLabel: context.tr("Keep editing"),
         destructive: true,
       );
       if (!mounted || !discard) return;
@@ -112,7 +113,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
         _busy = false;
         _error = repositoryWriteMessage(
           error,
-          'Could not save this routine. Try again.',
+          context.tr("Could not save this routine. Try again."),
         );
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,12 +134,12 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
     }
     if (!identical(current, widget.actions)) {
       return AlertDialog(
-        title: const Text('Your account changed'),
-        content: const Text('Close this form and reopen Routines.'),
+        title: Text(context.tr("Your account changed")),
+        content: Text(context.tr("Close this form and reopen Routines.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -162,22 +163,24 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    widget.routine == null ? 'Create routine' : 'Edit routine',
+                    widget.routine == null
+                        ? context.tr("Create routine")
+                        : context.tr("Edit routine"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
-                    label: 'Routine title',
+                    label: context.tr("Routine title"),
                     controller: _title,
                     enabled: !_busy,
                     textInputAction: TextInputAction.next,
                     validator: (value) => (value ?? '').trim().isEmpty
-                        ? 'Enter a routine title.'
+                        ? context.tr("Enter a routine title.")
                         : validateTaskTitle(value),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Routine type',
+                    context.tr("Routine type"),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Wrap(
@@ -185,7 +188,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
                     children: [
                       for (final type in RoutineType.values)
                         ChoiceChip(
-                          label: Text(type.label),
+                          label: Text(context.tr(type.label)),
                           selected: _type == type,
                           onSelected: _busy
                               ? null
@@ -201,7 +204,7 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
                   ),
                   const SizedBox(height: 16),
                   if (today == null)
-                    const Text('Waiting for your profile time zone…'),
+                    Text(context.tr("Waiting for your profile time zone…")),
                   if (_error != null)
                     AppErrorBanner(key: _banner, message: _error!),
                   Wrap(
@@ -211,11 +214,15 @@ class _RoutineEditorState extends ConsumerState<RoutineEditorDialog> {
                     children: [
                       TextButton(
                         onPressed: _busy ? null : _cancel,
-                        child: const Text('Cancel'),
+                        child: Text(context.tr("Cancel")),
                       ),
                       FilledButton(
                         onPressed: _busy || today == null ? null : _save,
-                        child: Text(_busy ? 'Saving…' : 'Save routine'),
+                        child: Text(
+                          _busy
+                              ? context.tr("Saving…")
+                              : context.tr("Save routine"),
+                        ),
                       ),
                     ],
                   ),

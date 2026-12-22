@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -64,8 +65,10 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open this link. Select the URL to copy it.'),
+        SnackBar(
+          content: Text(
+            context.tr("Could not open this link. Select the URL to copy it."),
+          ),
         ),
       );
     }
@@ -86,17 +89,25 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                 onPressed: () =>
                     context.go(id == null ? '/campus' : '/campus/resources'),
                 icon: const Icon(Icons.arrow_back),
-                label: Text(id == null ? 'Campus dashboard' : 'All resources'),
+                label: Text(
+                  id == null
+                      ? context.tr("Campus dashboard")
+                      : context.tr("All resources"),
+                ),
               ),
               TextButton(
                 onPressed: () => context.go(
                   id == null ? '/campus/courses' : '/campus/courses/$id',
                 ),
-                child: Text(id == null ? 'Courses' : 'Course details'),
+                child: Text(
+                  id == null
+                      ? context.tr("Courses")
+                      : context.tr("Course details"),
+                ),
               ),
               if (live)
                 IconButton(
-                  tooltip: 'Refresh resources',
+                  tooltip: context.tr("Refresh resources"),
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -105,17 +116,17 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
         ),
         if (!live)
           sectionBox(
-            const AppEmptyState(
-              title: 'Your resource shelf',
-              message: 'Sign in to add course links and notes.',
+            AppEmptyState(
+              title: context.tr("Your resource shelf"),
+              message: context.tr("Sign in to add course links and notes."),
             ),
           )
         else if (id == null)
           RepositoryStateView(
             sliver: true,
             state: ref.watch(courses.list(TaskMode.campus)),
-            loadingLabel: 'Loading courses',
-            errorMessage: 'Could not load courses.',
+            loadingLabel: context.tr("Loading courses"),
+            errorMessage: context.tr("Could not load courses."),
             onRetry: _refresh,
             builder: (records) {
               final sorted = records.toList()
@@ -134,11 +145,13 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your resource shelf',
+                          context.tr("Your resource shelf"),
                           style: theme.textTheme.headlineSmall,
                         ),
-                        const Text(
-                          'Choose a course to view its links and notes.',
+                        Text(
+                          context.tr(
+                            "Choose a course to view its links and notes.",
+                          ),
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -146,9 +159,11 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                   ),
                   if (sorted.isEmpty)
                     sectionBox(
-                      const AppEmptyState(
-                        title: 'No active courses',
-                        message: 'Add a course in Courses to start saving resources.',
+                      AppEmptyState(
+                        title: context.tr("No active courses"),
+                        message: context.tr(
+                          "Add a course in Courses to start saving resources.",
+                        ),
                       ),
                     ),
                   LazySectionRows(
@@ -177,15 +192,17 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
           RepositoryStateView<CourseMaterials?>(
             sliver: true,
             state: ref.watch(courseMaterialsProvider(id)),
-            loadingLabel: 'Loading links and notes',
-            errorMessage: 'Could not load resources.',
+            loadingLabel: context.tr("Loading links and notes"),
+            errorMessage: context.tr("Could not load resources."),
             onRetry: _refresh,
             builder: (data) {
               if (data == null) {
                 return sectionBox(
-                  const AppEmptyState(
-                    title: 'Course unavailable',
-                    message: 'Choose an active course from All resources.',
+                  AppEmptyState(
+                    title: context.tr("Course unavailable"),
+                    message: context.tr(
+                      "Choose an active course from All resources.",
+                    ),
                   ),
                 );
               }
@@ -198,7 +215,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                       spacing: 8,
                       children: [
                         Text(
-                          'Links and notes',
+                          context.tr("Links and notes"),
                           style: theme.textTheme.headlineSmall,
                         ),
                         Text(
@@ -208,7 +225,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                         FilledButton.icon(
                           onPressed: () => _edit(course),
                           icon: const Icon(Icons.add),
-                          label: const Text('Add resource'),
+                          label: Text(context.tr("Add resource")),
                         ),
                         const SizedBox(height: 4),
                       ],
@@ -216,10 +233,11 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                   ),
                   if (data.items.isEmpty)
                     sectionBox(
-                      const AppEmptyState(
-                        title: 'No resources yet',
-                        message:
-                            'Save a reading link or a note for this course.',
+                      AppEmptyState(
+                        title: context.tr("No resources yet"),
+                        message: context.tr(
+                          "Save a reading link or a note for this course.",
+                        ),
                       ),
                     ),
                   LazySectionRows(
@@ -252,15 +270,15 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                                     TextButton.icon(
                                       onPressed: () => _open(url),
                                       icon: const Icon(Icons.open_in_new),
-                                      label: const Text('Open link'),
+                                      label: Text(context.tr("Open link")),
                                     ),
                                   TextButton.icon(
                                     onPressed: () => _edit(course, item: item),
                                     icon: const Icon(Icons.edit_outlined),
-                                    label: const Text('Edit'),
+                                    label: Text(context.tr("Edit")),
                                   ),
                                   IconButton(
-                                    tooltip: 'Archive resource',
+                                    tooltip: context.tr("Archive resource"),
                                     onPressed: () => _edit(
                                       course,
                                       item: item,

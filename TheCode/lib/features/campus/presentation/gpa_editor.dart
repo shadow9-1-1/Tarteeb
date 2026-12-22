@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -108,7 +109,8 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
           return;
         }
         if (saved == null) {
-          throw ref.read(mutation).error ?? StateError('Save unavailable');
+          throw ref.read(mutation).error ??
+              StateError(context.tr("Save unavailable"));
         }
       }
       if (mounted) Navigator.pop(context);
@@ -122,7 +124,7 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
           failure.kind == FailureKind.notFound;
       _error = repositoryWriteMessage(
         error,
-        'Could not save your changes. Try again.',
+        context.tr("Could not save your changes. Try again."),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -153,7 +155,9 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
         scrollable: true,
         insetPadding: const EdgeInsets.all(12),
         title: Text(
-          course == null ? 'Configure grading scale' : 'Grade and credits',
+          course == null
+              ? context.tr("Configure grading scale")
+              : context.tr("Grade and credits"),
         ),
         content: SizedBox(
           width: 470,
@@ -163,7 +167,9 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
             spacing: 12,
             children: [
               if (!sameOwner)
-                const Text('Your account changed. Reopen the GPA estimator.')
+                Text(
+                  context.tr("Your account changed. Reopen the GPA estimator."),
+                )
               else if (course == null)
                 ..._scaleFields()
               else ...[
@@ -175,12 +181,12 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Credits',
-                    helperText: '0–30 · Updates course credits',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Credits"),
+                    helperText: context.tr("0–30 · Updates course credits"),
                   ),
                 ),
-                const Text('Grade'),
+                Text(context.tr("Grade")),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -194,7 +200,7 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                             : (_) => setState(() => _grade = entry.key),
                       ),
                     ChoiceChip(
-                      label: const Text('Ungraded'),
+                      label: Text(context.tr("Ungraded")),
                       selected: _grade == null,
                       onSelected: _busy || _reload
                           ? null
@@ -205,7 +211,10 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                 if (_grade != null &&
                     !widget.estimate.scale.containsKey(_grade))
                   Text(
-                    'Grade $_grade is outside your current scale. Choose another grade or Ungraded.',
+                    context.tr(
+                      "Grade {0} is outside your current scale. Choose another grade or Ungraded.",
+                      [_grade],
+                    ),
                   ),
               ],
               if (_error != null && sameOwner)
@@ -216,7 +225,7 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           if (sameOwner && _reload)
             FilledButton(
@@ -224,17 +233,17 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                 ref.invalidate(gpaProvider);
                 Navigator.pop(context);
               },
-              child: const Text('Reload saved data'),
+              child: Text(context.tr("Reload saved data")),
             )
           else if (sameOwner)
             FilledButton(
               onPressed: _busy ? null : _save,
               child: Text(
                 _busy
-                    ? 'Saving…'
+                    ? context.tr("Saving…")
                     : course == null
-                    ? 'Save scale'
-                    : 'Save grade',
+                    ? context.tr("Save scale")
+                    : context.tr("Save grade"),
               ),
             ),
         ],
@@ -245,11 +254,15 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
   List<Widget> _scaleFields() {
     final enabled = !_busy && !_reload;
     return [
-      const Text(
-        'Use 2–16 grades and assign 0–100 points to each. The highest point value sets the scale.',
+      Text(
+        context.tr(
+          "Use 2–16 grades and assign 0–100 points to each. The highest point value sets the scale.",
+        ),
       ),
-      const Text(
-        'Removing a grade excludes its courses until you restore it or change their grades.',
+      Text(
+        context.tr(
+          "Removing a grade excludes its courses until you restore it or change their grades.",
+        ),
       ),
       for (var i = 0; i < _rows.length; i++)
         Row(
@@ -261,7 +274,7 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                 controller: _rows[i].label,
                 enabled: enabled,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(labelText: 'Grade'),
+                decoration: InputDecoration(labelText: context.tr("Grade")),
               ),
             ),
             const SizedBox(width: 8),
@@ -273,11 +286,11 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(labelText: 'Points'),
+                decoration: InputDecoration(labelText: context.tr("Points")),
               ),
             ),
             IconButton(
-              tooltip: 'Remove grade ${i + 1}',
+              tooltip: context.tr("Remove grade {0}", [i + 1]),
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: !enabled || _rows.length <= 2
                   ? null
@@ -293,13 +306,13 @@ class _GpaEditorState extends ConsumerState<GpaEditor> {
                 ? null
                 : () => setState(() => _rows.add(_ScaleRow('', ''))),
             icon: const Icon(Icons.add),
-            label: const Text('Add grade'),
+            label: Text(context.tr("Add grade")),
           ),
           TextButton(
             onPressed: enabled
                 ? () => setState(() => _loadScale(defaultGradingScale))
                 : null,
-            child: const Text('Restore 4.0 scale'),
+            child: Text(context.tr("Restore 4.0 scale")),
           ),
         ],
       ),

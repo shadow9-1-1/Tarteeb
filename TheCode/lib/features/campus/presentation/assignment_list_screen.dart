@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/dashboard/domain/dashboard.dart';
@@ -47,10 +48,12 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(persistentTasksEnabledProvider)) {
-      return const SliverToBoxAdapter(
+      return SliverToBoxAdapter(
         child: AppEmptyState(
-          title: 'Assignments need a signed-in workspace',
-          message: 'Course-linked assignments are available in the Firebase Campus workspace.',
+          title: context.tr("Assignments need a signed-in workspace"),
+          message: context.tr(
+            "Course-linked assignments are available in the Firebase Campus workspace.",
+          ),
         ),
       );
     }
@@ -69,40 +72,43 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                     TextButton.icon(
                       onPressed: () => context.go('/campus/tasks'),
                       icon: const Icon(Icons.arrow_back),
-                      label: const Text('Campus tasks'),
+                      label: Text(context.tr("Campus tasks")),
                     ),
                     OutlinedButton.icon(
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh'),
+                      label: Text(context.tr("Refresh")),
                     ),
                     FilledButton.icon(
                       onPressed: () => _open('/campus/assignments/new'),
                       icon: const Icon(Icons.add),
-                      label: const Text('New assignment'),
+                      label: Text(context.tr("New assignment")),
                     ),
                   ],
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    'Campus assignments',
+                    context.tr("Campus assignments"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
-                const Text('All statuses · Course-linked assignments'),
+                Text(context.tr("All statuses · Course-linked assignments")),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<AssignmentSort>(
                   key: ValueKey(widget.sort),
                   initialValue: widget.sort,
                   isExpanded: true,
                   itemHeight: null,
-                  decoration: const InputDecoration(
-                    labelText: 'Sort assignments by',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Sort assignments by"),
                   ),
                   items: [
                     for (final sort in AssignmentSort.values)
-                      DropdownMenuItem(value: sort, child: Text(sort.label)),
+                      DropdownMenuItem(
+                        value: sort,
+                        child: Text(context.tr(sort.label)),
+                      ),
                   ],
                   onChanged: (sort) {
                     if (sort != null) context.go(sort.location);
@@ -111,8 +117,12 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                 const SizedBox(height: 8),
                 Text(
                   widget.sort == AssignmentSort.dueDate
-                      ? 'Earliest due first, then course. No due date comes last.'
-                      : 'Course code and term, then earliest due date within each course.',
+                      ? context.tr(
+                          "Earliest due first, then course. No due date comes last.",
+                        )
+                      : context.tr(
+                          "Course code and term, then earliest due date within each course.",
+                        ),
                 ),
               ],
             ),
@@ -121,13 +131,17 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
         RepositoryStateView(
           state: ref.watch(assignmentListProvider(widget.sort)),
           sliver: true,
-          loadingLabel: 'Loading assignments',
-          errorMessage: 'Assignments could not be loaded. Please retry.',
+          loadingLabel: context.tr("Loading assignments"),
+          errorMessage: context.tr(
+            "Assignments could not be loaded. Please retry.",
+          ),
           onRetry: _refresh,
           isEmpty: (list) => list.entries.isEmpty,
-          empty: const AppEmptyState(
-            title: 'No assignments yet',
-            message: 'Create a course-linked assignment to see it here.',
+          empty: AppEmptyState(
+            title: context.tr("No assignments yet"),
+            message: context.tr(
+              "Create a course-linked assignment to see it here.",
+            ),
           ),
           builder: (list) => SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -140,10 +154,17 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                     ? null
                     : DashboardCalculator.local(task.dueAt!, list.timeZone);
                 final due = task.dueDate != null
-                    ? 'Due ${task.dueDate} · All day'
+                    ? context.tr("Due {0} · All day", [
+                        context.displayDate(task.dueDate),
+                      ])
                     : local == null
-                    ? 'No due date'
-                    : 'Due ${DashboardCalculator.dateKey(local)} ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} · ${list.timeZone}';
+                    ? context.tr("No due date")
+                    : context.tr("Due {0} {1}:{2} · {3}", [
+                        context.displayDate(DashboardCalculator.dateKey(local)),
+                        local.hour.toString().padLeft(2, '0'),
+                        local.minute.toString().padLeft(2, '0'),
+                        list.timeZone,
+                      ]);
                 return Card(
                   key: ValueKey('assignment-row-${task.metadata.id}'),
                   child: Padding(
@@ -158,9 +179,14 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                         Text(entry.courseLabel),
                         Text(due),
                         if (task.checklist.items.isNotEmpty)
-                          Text(task.checklist.subtaskProgress),
+                          Text(
+                            context.feedback(task.checklist.subtaskProgress),
+                          ),
                         Text(
-                          '${task.status.label} · ${task.priority.label} priority',
+                          context.tr("{0} · {1} priority", [
+                            context.tr(task.status.label),
+                            context.tr(task.priority.label),
+                          ]),
                         ),
                         Wrap(
                           spacing: 12,
@@ -173,14 +199,14 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                                   task.metadata.id,
                                 ),
                               ),
-                              child: const Text('Open assignment'),
+                              child: Text(context.tr("Open assignment")),
                             ),
                             if (entry.course != null)
                               TextButton(
                                 onPressed: () => _open(
                                   '/campus/courses/${Uri.encodeComponent(task.courseId!)}',
                                 ),
-                                child: const Text('Open course'),
+                                child: Text(context.tr("Open course")),
                               ),
                           ],
                         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_tokens.dart';
 
 enum AppButtonVariant { primary, secondary, text, destructive }
@@ -30,7 +31,9 @@ class AppButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final callback = isLoading ? null : onPressed;
     final child = Semantics(
-      label: isLoading ? loadingLabel : semanticLabel ?? label,
+      label: isLoading
+          ? context.tr(loadingLabel)
+          : context.tr(semanticLabel ?? label),
       liveRegion: isLoading,
       excludeSemantics: true,
       child: Row(
@@ -48,7 +51,7 @@ class AppButton extends StatelessWidget {
           ],
           Flexible(
             child: Text(
-              isLoading ? loadingLabel : label,
+              isLoading ? context.tr(loadingLabel) : context.tr(label),
               textAlign: TextAlign.center,
             ),
           ),

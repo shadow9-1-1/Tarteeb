@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -31,7 +32,11 @@ class QuickNotesButton extends ConsumerWidget {
     ).toString();
     return OutlinedButton.icon(
       icon: const Icon(Icons.sticky_note_2_outlined),
-      label: Text(taskId == null ? 'Quick notes' : 'Notes for this task'),
+      label: Text(
+        taskId == null
+            ? context.tr("Quick notes")
+            : context.tr("Notes for this task"),
+      ),
       onPressed: enabled ? () => context.push(path) : null,
     );
   }
@@ -57,7 +62,7 @@ class QuickNotePreview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Recent notes',
+                context.tr("Recent notes"),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               for (final note in notes.take(2)) ...[
@@ -137,15 +142,20 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Quick notes', style: theme.textTheme.headlineSmall),
+              Text(
+                context.tr("Quick notes"),
+                style: theme.textTheme.headlineSmall,
+              ),
               const SizedBox(height: 8),
               Text(
                 taskId == null
-                    ? 'Keep a thought on its own or link it to a Personal task.'
+                    ? context.tr(
+                        "Keep a thought on its own or link it to a Personal task.",
+                      )
                     : titles[taskId] ??
                           (tasks.isLoading
-                              ? 'Loading task…'
-                              : 'Task unavailable'),
+                              ? context.tr("Loading task…")
+                              : context.tr("Task unavailable")),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -154,7 +164,7 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
                 children: [
                   FilledButton.icon(
                     icon: const Icon(Icons.add),
-                    label: const Text('New note'),
+                    label: Text(context.tr("New note")),
                     onPressed:
                         repository == null ||
                             taskId != null && !titles.containsKey(taskId)
@@ -168,17 +178,17 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
                   if (taskId != null)
                     TextButton(
                       onPressed: () => context.go('/personal/notes'),
-                      child: const Text('All notes'),
+                      child: Text(context.tr("All notes")),
                     ),
                   TextButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh notes'),
+                    label: Text(context.tr("Refresh notes")),
                   ),
                 ],
               ),
               if (tasks.hasError)
-                const Text('Could not load tasks. Refresh to try again.'),
+                Text(context.tr("Could not load tasks. Refresh to try again.")),
               const SizedBox(height: 16),
             ],
           ),
@@ -186,8 +196,8 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
         RepositoryStateView(
           sliver: true,
           state: notes,
-          loadingLabel: 'Loading notes',
-          errorMessage: 'Could not load your notes.',
+          loadingLabel: context.tr("Loading notes"),
+          errorMessage: context.tr("Could not load your notes."),
           onRetry: _refresh,
           builder: (all) {
             final visible = taskId == null
@@ -197,11 +207,13 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
               return sectionBox(
                 AppEmptyState(
                   title: taskId == null
-                      ? 'No quick notes yet'
-                      : 'No notes for this task',
+                      ? context.tr("No quick notes yet")
+                      : context.tr("No notes for this task"),
                   message: taskId != null && !titles.containsKey(taskId)
-                      ? 'Open All notes to write an independent note.'
-                      : 'Select New note to write your first note.',
+                      ? context.tr(
+                          "Open All notes to write an independent note.",
+                        )
+                      : context.tr("Select New note to write your first note."),
                 ),
               );
             }
@@ -232,12 +244,12 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (note.taskId == null)
-                              const Text('Independent note')
+                              Text(context.tr("Independent note"))
                             else if (title == null)
                               Text(
                                 tasks.isLoading
-                                    ? 'Loading task…'
-                                    : 'Linked task unavailable',
+                                    ? context.tr("Loading task…")
+                                    : context.tr("Linked task unavailable"),
                               )
                             else
                               TextButton.icon(
@@ -259,7 +271,7 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
                                       note: note,
                                       taskId: taskId,
                                     ),
-                              child: const Text('Edit note'),
+                              child: Text(context.tr("Edit note")),
                             ),
                           ],
                         ),
@@ -278,7 +290,9 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
   String _stamp(QuickNoteDocument note, String zone) {
     final instant = note.metadata.updatedAt!;
     final local = CalendarCalculator.local(instant, zone);
-    final label = instant == note.metadata.createdAt ? 'Created' : 'Updated';
+    final label = instant == note.metadata.createdAt
+        ? context.tr("Created")
+        : context.tr("Updated");
     return '$label ${local.toIso8601String().substring(0, 16).replaceFirst('T', ' ')} · $zone';
   }
 }

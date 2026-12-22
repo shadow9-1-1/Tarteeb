@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/repository_error.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_repository.dart';
@@ -77,7 +78,7 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
         _saving = false;
         _error = repositoryWriteMessage(
           error,
-          'Could not save your note. Try again.',
+          context.tr("Could not save your note. Try again."),
         );
       });
     }
@@ -87,11 +88,11 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
   Widget build(BuildContext context) {
     if (!identical(ref.watch(quickNoteRepositoryProvider), widget.repository)) {
       return AlertDialog(
-        title: const Text('Your account changed'),
+        title: Text(context.tr("Your account changed")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -113,7 +114,11 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
       canPop: !_saving,
       child: AlertDialog(
         scrollable: true,
-        title: Text(widget.note == null ? 'New note' : 'Edit note'),
+        title: Text(
+          widget.note == null
+              ? context.tr("New note")
+              : context.tr("Edit note"),
+        ),
         content: Form(
           key: _form,
           child: SizedBox(
@@ -128,15 +133,15 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
                   minLines: 3,
                   maxLines: 7,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Note',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Note"),
                     alignLabelWithHint: true,
                   ),
                   validator: (value) {
                     final text = value?.trim() ?? '';
-                    if (text.isEmpty) return 'Enter a note.';
+                    if (text.isEmpty) return context.tr("Enter a note.");
                     if (text.length > QuickNoteDocument.maxLength) {
-                      return 'Use 10,000 characters or fewer.';
+                      return context.tr("Use 10,000 characters or fewer.");
                     }
                     return null;
                   },
@@ -146,17 +151,22 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
                   isExpanded: true,
                   itemHeight: null,
                   initialValue: _task,
-                  decoration: const InputDecoration(
-                    labelText: 'Link to task (optional)',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Link to task (optional)"),
                   ),
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('No task')),
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text(context.tr("No task")),
+                    ),
                     if (missing)
                       DropdownMenuItem(
                         value: _task,
                         enabled: false,
                         child: Text(
-                          state.isLoading ? 'Loading…' : 'Task unavailable',
+                          state.isLoading
+                              ? context.tr("Loading…")
+                              : context.tr("Task unavailable"),
                         ),
                       ),
                     for (final task in tasks)
@@ -179,20 +189,26 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
                   TextButton(
                     onPressed: () =>
                         ref.invalidate(tasksProvider(TaskMode.personal)),
-                    child: const Text('Retry loading tasks'),
+                    child: Text(context.tr("Retry loading tasks")),
                   )
                 else if (state.isLoading)
                   const LinearProgressIndicator()
                 else if (missing)
-                  const Text(
-                    'Choose another task or select No task to keep this note independently.',
+                  Text(
+                    context.tr(
+                      "Choose another task or select No task to keep this note independently.",
+                    ),
                   )
                 else if (tasks.isEmpty)
-                  const Text(
-                    'No Personal tasks yet. You can save this note on its own.',
+                  Text(
+                    context.tr(
+                      "No Personal tasks yet. You can save this note on its own.",
+                    ),
                   ),
                 if (!missing && widget.taskId != null && _task != widget.taskId)
-                  const Text('After saving, find this note in All notes.'),
+                  Text(
+                    context.tr("After saving, find this note in All notes."),
+                  ),
                 if (_error case final message?)
                   Semantics(
                     liveRegion: true,
@@ -210,11 +226,13 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           FilledButton(
             onPressed: _saving || missing ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Save note'),
+            child: Text(
+              _saving ? context.tr("Saving…") : context.tr("Save note"),
+            ),
           ),
         ],
       ),

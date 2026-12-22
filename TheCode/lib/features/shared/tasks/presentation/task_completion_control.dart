@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../../../../core/widgets/app_loader.dart';
@@ -54,7 +55,9 @@ class TaskCompletionControl extends ConsumerWidget {
     final pending = ref
         .watch(taskStatusViewModelProvider((task.mode, task.id)))
         .isLoading;
-    final label = task.isCompleted ? 'Reopen task' : 'Mark complete';
+    final label = task.isCompleted
+        ? context.tr("Reopen task")
+        : context.tr("Mark complete");
     final target = task.isCompleted ? TaskStatus.toDo : TaskStatus.completed;
     void change() => changeTaskStatus(context, ref, task, target);
     if (compact) {
@@ -79,12 +82,12 @@ class TaskStatusFeedback extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(taskStatusViewModelProvider((task.mode, task.id)));
-    if (state.isLoading) return const AppLoader(label: 'Updating status');
+    if (state.isLoading) return AppLoader(label: context.tr("Updating status"));
     if (state.hasError) {
       return AppErrorBanner(
         message: repositoryWriteMessage(
           state.error!,
-          'Status could not be updated. Please try again.',
+          context.tr("Status could not be updated. Please try again."),
         ),
       );
     }

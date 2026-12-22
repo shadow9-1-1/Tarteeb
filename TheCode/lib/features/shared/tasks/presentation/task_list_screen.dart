@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../domain/task_mode.dart';
@@ -28,20 +29,22 @@ class TaskListScreen extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: () => context.go('/${mode.name}'),
                   icon: const Icon(Icons.arrow_back),
-                  label: Text('$label dashboard'),
+                  label: Text(context.tr('$label dashboard')),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    '$label tasks',
+                    context.tr('$label tasks'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   ref.watch(persistentTasksEnabledProvider)
-                      ? 'Your private tasks'
-                      : 'Mock workspace · Changes last until the app restarts.',
+                      ? context.tr("Your private tasks")
+                      : context.tr(
+                          "Mock workspace · Changes last until the app restarts.",
+                        ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Wrap(
@@ -49,7 +52,7 @@ class TaskListScreen extends ConsumerWidget {
                   runSpacing: AppSpacing.sm,
                   children: [
                     AppButton(
-                      label: 'New task',
+                      label: context.tr("New task"),
                       icon: Icons.add,
                       onPressed: () => context.go(TaskNavigation.create(mode)),
                     ),

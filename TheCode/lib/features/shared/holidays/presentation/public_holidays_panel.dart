@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/state/app_clock.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../tasks/presentation/task_navigation.dart';
@@ -51,8 +52,8 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
         // Keep the tile's boolean state separate from the calendar scroll
         // offset, and the text fields' offsets separate from the tile state.
         key: PageStorageKey('holidays-${widget.mode.name}'),
-        title: const Text('Public holidays'),
-        subtitle: const Text('Choose a country and year'),
+        title: Text(context.tr("Public holidays")),
+        subtitle: Text(context.tr("Choose a country and year")),
         childrenPadding: const EdgeInsets.all(16),
         children: [
           Form(
@@ -64,25 +65,30 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
                   key: const PageStorageKey('holiday-country'),
                   controller: _country,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    labelText: 'Country code',
-                    helperText: 'Two letters, e.g. EG (Egypt), US or GB.',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Country code"),
+                    helperText: context.tr(
+                      "Two letters, e.g. EG (Egypt), US or GB.",
+                    ),
                     helperMaxLines: 3,
                     errorMaxLines: 3,
                   ),
-                  validator: (value) => HolidayQuery.countryError(value ?? ''),
+                  validator: (value) => context.validation(
+                    HolidayQuery.countryError(value ?? ''),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const PageStorageKey('holiday-year'),
                   controller: _year,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Holiday year',
+                  decoration: InputDecoration(
+                    labelText: context.tr("Holiday year"),
                     helperText: '1900–2100',
                     errorMaxLines: 3,
                   ),
-                  validator: (value) => HolidayQuery.yearError(value ?? ''),
+                  validator: (value) =>
+                      context.validation(HolidayQuery.yearError(value ?? '')),
                   onFieldSubmitted: (_) => _load(),
                 ),
                 const SizedBox(height: 12),
@@ -92,12 +98,12 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
                   children: [
                     FilledButton(
                       onPressed: _load,
-                      child: const Text('Show holidays'),
+                      child: Text(context.tr("Show holidays")),
                     ),
                     OutlinedButton(
                       onPressed: () =>
                           context.go(TaskNavigation.create(widget.mode)),
-                      child: const Text('Create task'),
+                      child: Text(context.tr("Create task")),
                     ),
                   ],
                 ),
@@ -106,14 +112,21 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
           ),
           if (query != null) ...[
             const SizedBox(height: 16),
-            Text('Public holidays · ${query.countryCode} · ${query.year}'),
+            Text(
+              context.tr("Public holidays · {0} · {1}", [
+                query.countryCode,
+                query.year,
+              ]),
+            ),
             state!.when(
               skipLoadingOnRefresh: false,
               loading: () => Semantics(
                 liveRegion: true,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('Loading holidays… You can still create tasks.'),
+                  child: Text(
+                    context.tr("Loading holidays… You can still create tasks."),
+                  ),
                 ),
               ),
               error: (_, _) => _unavailable(),
@@ -121,9 +134,10 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
             ),
           ],
           const SizedBox(height: 8),
-          const Text(
-            'Source: Nager.Date. Coverage varies by country; regional '
-            'holidays apply only to the listed subdivisions.',
+          Text(
+            context.tr(
+              "Source: Nager.Date. Coverage varies by country; regional holidays apply only to the listed subdivisions.",
+            ),
           ),
         ],
       ),
@@ -134,13 +148,13 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
     children: [
       Semantics(
         liveRegion: true,
-        child: const Text(
-          'Holidays unavailable for this country/year. No saved dates '
-          'are available. Check the country code or try again. '
-          'You can still create tasks.',
+        child: Text(
+          context.tr(
+            "Holidays unavailable for this country/year. No saved dates are available. Check the country code or try again. You can still create tasks.",
+          ),
         ),
       ),
-      TextButton(onPressed: _retry, child: const Text('Retry holidays')),
+      TextButton(onPressed: _retry, child: Text(context.tr("Retry holidays"))),
     ],
   );
 
@@ -155,24 +169,32 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
           liveRegion: true,
           child: Text(
             result.source == HolidaySource.cached
-                ? 'Holiday service unavailable. Showing saved dates from '
-                      '${result.fetchedAt!.toIso8601String()} (UTC); they may be '
-                      'out of date. You can still create tasks.'
-                : 'Provider dates retrieved ${result.fetchedAt!.toIso8601String()} (UTC).',
+                ? context.tr(
+                    "Holiday service unavailable. Showing saved dates from {0} (UTC); they may be out of date. You can still create tasks.",
+                    [result.fetchedAt!.toIso8601String()],
+                  )
+                : context.tr("Provider dates retrieved {0} (UTC).", [
+                    result.fetchedAt!.toIso8601String(),
+                  ]),
           ),
         ),
         if (result.source == HolidaySource.cached)
-          TextButton(onPressed: _retry, child: const Text('Retry holidays')),
+          TextButton(
+            onPressed: _retry,
+            child: Text(context.tr("Retry holidays")),
+          ),
         if (result.holidays.isEmpty)
-          const Text(
-            'The provider returned no public holidays for this selection.',
+          Text(
+            context.tr(
+              "The provider returned no public holidays for this selection.",
+            ),
           ),
         for (final holiday in result.holidays)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               '${holiday.date} — ${holiday.name}\n'
-              '${holiday.national ? 'Nationwide' : 'Regional: ${holiday.subdivisions.join(', ')}'}',
+              '${holiday.national ? context.tr("Nationwide") : context.tr("Regional: {0}", [holiday.subdivisions.join(', ')])}',
             ),
           ),
       ],

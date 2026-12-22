@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -39,20 +40,24 @@ class CourseManagement extends ConsumerWidget {
         child: FilledButton.icon(
           onPressed: () => open(null),
           icon: const Icon(Icons.add),
-          label: const Text('Add course'),
+          label: Text(context.tr("Add course")),
         ),
       );
     }
     final provider = courses.item((TaskMode.campus, courseId!));
     return RepositoryStateView(
       state: ref.watch(provider),
-      loadingLabel: 'Loading course controls',
-      errorMessage: 'Course could not be loaded.',
+      loadingLabel: context.tr("Loading course controls"),
+      errorMessage: context.tr("Course could not be loaded."),
       onRetry: () => ref.invalidate(provider),
       builder: (course) => course == null
           ? const SizedBox.shrink()
           : course.archived
-          ? const Text('Course archived. Linked records have been preserved.')
+          ? Text(
+              context.tr(
+                "Course archived. Linked records have been preserved.",
+              ),
+            )
           : Wrap(
               spacing: 12,
               runSpacing: 8,
@@ -60,7 +65,7 @@ class CourseManagement extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: () => open(course),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit course'),
+                  label: Text(context.tr("Edit course")),
                 ),
                 OutlinedButton.icon(
                   onPressed: () {
@@ -68,7 +73,7 @@ class CourseManagement extends ConsumerWidget {
                     open(course, archive: true);
                   },
                   icon: const Icon(Icons.archive_outlined),
-                  label: const Text('Archive course'),
+                  label: Text(context.tr("Archive course")),
                 ),
               ],
             ),
@@ -202,12 +207,12 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
       repository = ref.watch(courses.repository);
     } catch (_) {
       return AlertDialog(
-        title: const Text('Session ended'),
-        content: const Text('Sign in again to manage your courses.'),
+        title: Text(context.tr("Session ended")),
+        content: Text(context.tr("Sign in again to manage your courses.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -218,10 +223,10 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
         ? ref.watch(courseLinksProvider(widget.course!.metadata.id))
         : null;
     final title = widget.archive
-        ? 'Archive course?'
+        ? context.tr("Archive course?")
         : widget.course == null
-        ? 'Add course'
-        : 'Edit course';
+        ? context.tr("Add course")
+        : context.tr("Edit course");
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
@@ -236,32 +241,45 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!sameOwner)
-                  const Text(
-                    'Your account changed. Close this form and reopen it.',
+                  Text(
+                    context.tr(
+                      "Your account changed. Close this form and reopen it.",
+                    ),
                   )
                 else if (widget.archive) ...[
                   Text(
-                    'Archive ${widget.course!.code} — ${widget.course!.title}?',
+                    context.tr("Archive {0} — {1}?", [
+                      widget.course!.code,
+                      widget.course!.title,
+                    ]),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'This hides the course from active course lists. Linked assignments, meetings, calendar events and study records will be kept with their existing course links. Nothing is deleted.',
+                  Text(
+                    context.tr(
+                      "This hides the course from active course lists. Linked assignments, meetings, calendar events and study records will be kept with their existing course links. Nothing is deleted.",
+                    ),
                   ),
                   const SizedBox(height: 12),
                   RepositoryStateView(
                     state: links!,
-                    loadingLabel: 'Checking linked records',
-                    errorMessage: 'Linked records could not be checked.',
+                    loadingLabel: context.tr("Checking linked records"),
+                    errorMessage: context.tr(
+                      "Linked records could not be checked.",
+                    ),
                     onRetry: () => ref.invalidate(
                       courseLinksProvider(widget.course!.metadata.id),
                     ),
                     builder: (records) => Text(
-                      '${records.length} active records link directly to this course: '
-                      '${records.whereType<TaskDocument>().length} assignments/tasks, '
-                      '${records.whereType<MeetingDocument>().length} meetings, '
-                      '${records.whereType<FocusDocument>().length} focus sessions, '
-                      '${records.whereType<CalendarDocument>().length} calendar events. '
-                      'Already archived and indirectly linked records are also preserved.',
+                      context.tr(
+                        "{0} active records link directly to this course: {1} assignments/tasks, {2} meetings, {3} focus sessions, {4} calendar events. Already archived and indirectly linked records are also preserved.",
+                        [
+                          records.length,
+                          records.whereType<TaskDocument>().length,
+                          records.whereType<MeetingDocument>().length,
+                          records.whereType<FocusDocument>().length,
+                          records.whereType<CalendarDocument>().length,
+                        ],
+                      ),
                     ),
                   ),
                 ] else
@@ -278,12 +296,18 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
                               enabled: !_busy && !_uncertain,
                               decoration: InputDecoration(
                                 labelText: switch (field) {
-                                  CourseField.code => 'Course code',
-                                  CourseField.title => 'Title',
-                                  CourseField.term => 'Term',
-                                  CourseField.instructor => 'Instructor',
-                                  CourseField.color => 'Color (#RRGGBB)',
-                                  CourseField.credits => 'Credits (optional)',
+                                  CourseField.code => context.tr("Course code"),
+                                  CourseField.title => context.tr("Title"),
+                                  CourseField.term => context.tr("Term"),
+                                  CourseField.instructor => context.tr(
+                                    "Instructor",
+                                  ),
+                                  CourseField.color => context.tr(
+                                    "Color (#RRGGBB)",
+                                  ),
+                                  CourseField.credits => context.tr(
+                                    "Credits (optional)",
+                                  ),
                                 },
                               ),
                               keyboardType: field == CourseField.credits
@@ -291,7 +315,8 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
                                       decimal: true,
                                     )
                                   : TextInputType.text,
-                              validator: (_) => _input.error(field),
+                              validator: (_) =>
+                                  context.validation(_input.error(field)),
                             ),
                           ),
                       ],
@@ -301,13 +326,15 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
                   AppErrorBanner(
                     message: repositoryWriteMessage(
                       _error!,
-                      'Could not confirm these changes. Close and reopen the course to check its saved version.',
+                      context.tr(
+                        "Could not confirm these changes. Close and reopen the course to check its saved version.",
+                      ),
                     ),
                   ),
                 if (_uncertain)
                   TextButton(
                     onPressed: _busy || !sameOwner ? null : _checkSaved,
-                    child: const Text('Check saved course'),
+                    child: Text(context.tr("Check saved course")),
                   ),
               ],
             ),
@@ -316,7 +343,7 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.tr("Cancel")),
           ),
           FilledButton(
             onPressed:
@@ -328,10 +355,10 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
                 : _save,
             child: Text(
               _busy
-                  ? 'Saving…'
+                  ? context.tr("Saving…")
                   : widget.archive
-                  ? 'Archive'
-                  : 'Save course',
+                  ? context.tr("Archive")
+                  : context.tr("Save course"),
             ),
           ),
         ],

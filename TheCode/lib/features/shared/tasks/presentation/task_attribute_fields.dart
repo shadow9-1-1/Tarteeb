@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../application/task_editor_view_model.dart';
@@ -49,7 +50,7 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
     children: [
       AppTextField(
         key: widget.fieldKeys[TaskEditorField.category],
-        label: 'Category (optional)',
+        label: context.tr("Category (optional)"),
         controller: widget.category,
         focusNode: widget.focusNodes[TaskEditorField.category],
         validator: (_) => widget.validate(TaskEditorField.category),
@@ -65,17 +66,17 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Tags (optional)',
+              context.tr("Tags (optional)"),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const Text('Up to 10 unique tags, 32 characters each.'),
+            Text(context.tr("Up to 10 unique tags, 32 characters each.")),
             for (var index = 0; index < widget.tags.length; index++)
               Column(
                 key: ValueKey(_tagIds[index]),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppTextField(
-                    label: 'Tag ${index + 1}',
+                    label: context.tr("Tag {0}", [index + 1]),
                     initialValue: widget.tags[index],
                     enabled: widget.enabled,
                     maxLines: null,
@@ -96,7 +97,7 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
                               );
                             },
                       icon: const Icon(Icons.remove_circle_outline),
-                      label: Text('Remove tag ${index + 1}'),
+                      label: Text(context.tr("Remove tag {0}", [index + 1])),
                     ),
                   ),
                 ],
@@ -119,7 +120,7 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
                         widget.onTagsChanged([...widget.tags, '']);
                       },
                 icon: const Icon(Icons.add),
-                label: const Text('Add tag'),
+                label: Text(context.tr("Add tag")),
               ),
             ),
           ],
@@ -128,8 +129,10 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
       const SizedBox(height: AppSpacing.lg),
       AppTextField(
         key: widget.fieldKeys[TaskEditorField.estimatedMinutes],
-        label: 'Estimated effort (minutes, optional)',
-        helperText: '1–1440 minutes. This estimate does not change your start/end times.',
+        label: context.tr("Estimated effort (minutes, optional)"),
+        helperText: context.tr(
+          "1–1440 minutes. This estimate does not change your start/end times.",
+        ),
         controller: widget.effort,
         focusNode: widget.focusNodes[TaskEditorField.estimatedMinutes],
         validator: (_) => widget.validate(TaskEditorField.estimatedMinutes),

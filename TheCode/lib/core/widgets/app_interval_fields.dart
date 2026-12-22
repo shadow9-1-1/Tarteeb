@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../domain/field_validation.dart';
 import '../theme/app_tokens.dart';
 import 'app_text_field.dart';
@@ -27,22 +28,24 @@ class AppIntervalFields extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        'Time interval (optional)',
+        context.tr("Time interval (optional)"),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: AppSpacing.sm),
-      const Text(
-        'Use device-local dates (YYYY-MM-DD) and 24-hour times (HH:mm). Leave all four fields blank for no interval.',
+      Text(
+        context.tr(
+          "Use device-local dates (YYYY-MM-DD) and 24-hour times (HH:mm). Leave all four fields blank for no interval.",
+        ),
       ),
       for (final field in IntervalField.values) ...[
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           key: fieldKeys[field],
           label: switch (field) {
-            IntervalField.startDate => 'Start date',
-            IntervalField.startTime => 'Start time',
-            IntervalField.endDate => 'End date',
-            IntervalField.endTime => 'End time',
+            IntervalField.startDate => context.tr("Start date"),
+            IntervalField.startTime => context.tr("Start time"),
+            IntervalField.endDate => context.tr("End date"),
+            IntervalField.endTime => context.tr("End time"),
           },
           controller: controllers[field],
           focusNode: focusNodes[field],

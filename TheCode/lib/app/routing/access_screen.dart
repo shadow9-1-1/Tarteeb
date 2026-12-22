@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/app_error_banner.dart';
 import '../../core/widgets/app_loader.dart';
@@ -21,16 +22,18 @@ class AccessScreen extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.page),
             child: navigation.startupFailed
                 ? AppErrorBanner(
-                    message: 'Tarteeb could not start. Please try again.',
-                    actionLabel: 'Retry',
+                    message: context.tr(
+                      "Tarteeb could not start. Please try again.",
+                    ),
+                    actionLabel: context.tr("Retry"),
                     onAction: navigation.retryStartup,
                   )
-                : const Column(
+                : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       BrandMark(size: 96),
                       SizedBox(height: AppSpacing.lg),
-                      AppLoader(label: 'Starting Tarteeb'),
+                      AppLoader(label: context.tr("Starting Tarteeb")),
                     ],
                   ),
           ),

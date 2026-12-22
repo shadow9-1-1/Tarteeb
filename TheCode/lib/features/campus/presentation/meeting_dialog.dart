@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/field_validation.dart';
 import '../../../core/state/repository_async.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -152,13 +153,13 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
         return;
       }
       throw ref.read(meetings.mutations(_mode)).error ??
-          StateError('Session changed');
+          StateError(context.tr("Session changed"));
     } catch (error) {
       if (!mounted) return;
       _uncertain = repositoryFailure(error).writeMayHaveCommitted;
       _error = repositoryWriteMessage(
         error,
-        'Could not save the meeting. Please try again.',
+        context.tr("Could not save the meeting. Please try again."),
       );
       _reveal(_banner);
     } finally {
@@ -187,14 +188,16 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                 saved.metadata.updatedAt ==
                     widget.meeting!.metadata.updatedAt) {
         _uncertain = false;
-        _error = 'Changes were not saved. You can try again.';
+        _error = context.tr("Changes were not saved. You can try again.");
       } else {
-        _error = 'The saved meeting changed. Close this form and refresh the course.';
+        _error = context.tr(
+          "The saved meeting changed. Close this form and refresh the course.",
+        );
       }
     } catch (error) {
       _error = repositoryReadMessage(
         error,
-        'Could not check the meeting. Try again.',
+        context.tr("Could not check the meeting. Try again."),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -253,11 +256,13 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
               : time
               ? 'HH:mm'
               : null,
-          errorText: _errors[field],
+          errorText: context.validation(_errors[field]),
           errorMaxLines: 8,
           suffixIcon: date || time
               ? IconButton(
-                  tooltip: 'Choose ${label.toLowerCase()}',
+                  tooltip: context.tr("Choose {0}", [
+                    context.tr(label.toLowerCase()),
+                  ]),
                   onPressed: _enabled ? () => _pick(field, date) : null,
                   icon: Icon(
                     date ? Icons.calendar_today_outlined : Icons.schedule,
@@ -297,12 +302,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
     if (!identical(current, _repository) ||
         _repository.ownerId != widget.course.metadata.ownerId) {
       return AlertDialog(
-        title: const Text('Session changed'),
-        content: const Text('Close this form and reopen the course.'),
+        title: Text(context.tr("Session changed")),
+        content: Text(context.tr("Close this form and reopen the course.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -324,16 +329,23 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                   header: true,
                   child: Text(
                     widget.archive
-                        ? 'Archive meeting?'
+                        ? context.tr("Archive meeting?")
                         : m == null
-                        ? 'Add meeting'
-                        : 'Edit meeting',
+                        ? context.tr("Add meeting")
+                        : context.tr("Edit meeting"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
                 if (widget.archive)
                   Text(
-                    'Remove ${m!.title} on ${meetingDays[m.weekday - 1]} at ${meetingTime(m.startMinute)} from the active schedule? This archives the entire weekly series.',
+                    context.tr(
+                      "Remove {0} on {1} at {2} from the active schedule? This archives the entire weekly series.",
+                      [
+                        m!.title,
+                        context.tr(meetingDays[m.weekday - 1]),
+                        meetingTime(m.startMinute),
+                      ],
+                    ),
                   )
                 else ...[
                   Text(
@@ -345,7 +357,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     children: [
                       for (final kind in MeetingKind.values)
                         ChoiceChip(
-                          label: Text(kind.label),
+                          label: Text(context.tr(kind.label)),
                           selected: _kind == kind,
                           onSelected: _enabled
                               ? (_) => setState(() => _kind = kind)
@@ -354,7 +366,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     ],
                   ),
                   Text(
-                    'Repeats every week',
+                    context.tr("Repeats every week"),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   Wrap(
@@ -363,8 +375,8 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     children: [
                       for (final (index, day) in meetingDays.indexed)
                         ChoiceChip(
-                          tooltip: day,
-                          label: Text(day.substring(0, 3)),
+                          tooltip: context.tr(day),
+                          label: Text(context.tr(day.substring(0, 3))),
                           showCheckmark: false,
                           selected: _day == index + 1,
                           onSelected: _enabled
@@ -377,15 +389,15 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                     ],
                   ),
                   _pair(
-                    _input(MeetingField.start, 'Start time'),
-                    _input(MeetingField.end, 'End time'),
+                    _input(MeetingField.start, context.tr("Start time")),
+                    _input(MeetingField.end, context.tr("End time")),
                   ),
                   _pair(
-                    _input(MeetingField.from, 'Start date'),
-                    _input(MeetingField.until, 'End date'),
+                    _input(MeetingField.from, context.tr("Start date")),
+                    _input(MeetingField.until, context.tr("End date")),
                   ),
-                  _input(MeetingField.room, 'Room (optional)'),
-                  _input(MeetingField.title, 'Title (optional)'),
+                  _input(MeetingField.room, context.tr("Room (optional)")),
+                  _input(MeetingField.title, context.tr("Title (optional)")),
                 ],
                 if (_error != null)
                   AppErrorBanner(key: _banner, message: _error!),
@@ -396,7 +408,7 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                   children: [
                     TextButton(
                       onPressed: _busy ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel'),
+                      child: Text(context.tr("Cancel")),
                     ),
                     FilledButton(
                       onPressed: _busy
@@ -406,12 +418,12 @@ class _MeetingDialogState extends ConsumerState<MeetingDialog> {
                           : _save,
                       child: Text(
                         _busy
-                            ? 'Please wait…'
+                            ? context.tr("Please wait…")
                             : _uncertain
-                            ? 'Check saved meeting'
+                            ? context.tr("Check saved meeting")
                             : widget.archive
-                            ? 'Archive'
-                            : 'Save meeting',
+                            ? context.tr("Archive")
+                            : context.tr("Save meeting"),
                       ),
                     ),
                   ],

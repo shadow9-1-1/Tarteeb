@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../domain/task.dart';
 
@@ -30,20 +31,22 @@ class TaskDueDateField extends StatelessWidget {
     children: [
       AppTextField(
         label: targetDate
-            ? 'Target date'
+            ? context.tr("Target date")
             : isRequired
-            ? 'Due date'
-            : 'Due date (optional)',
+            ? context.tr("Due date")
+            : context.tr("Due date (optional)"),
         controller: controller,
         focusNode: focusNode,
         enabled: enabled,
         helperText: isRequired
-            ? 'Use YYYY-MM-DD. Past dates are allowed.'
-            : 'Use YYYY-MM-DD, or leave blank. Past dates are allowed.',
+            ? context.tr("Use YYYY-MM-DD. Past dates are allowed.")
+            : context.tr(
+                "Use YYYY-MM-DD, or leave blank. Past dates are allowed.",
+              ),
         validator: (value) => isRequired && (value?.trim().isEmpty ?? true)
             ? targetDate
-                  ? 'Enter a target date.'
-                  : 'Enter a due date.'
+                  ? context.tr("Enter a target date.")
+                  : context.tr("Enter a due date.")
             : validateTaskDueDate(value?.trim()),
         onChanged: (_) => onChanged(),
         textInputAction: TextInputAction.next,
@@ -52,7 +55,11 @@ class TaskDueDateField extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           icon: const Icon(Icons.calendar_today_outlined),
-          label: Text(targetDate ? 'Choose target date' : 'Choose due date'),
+          label: Text(
+            targetDate
+                ? context.tr("Choose target date")
+                : context.tr("Choose due date"),
+          ),
           onPressed: !enabled
               ? null
               : () async {
@@ -77,13 +84,20 @@ class TaskDueDateField extends StatelessWidget {
   );
 }
 
-String taskDueLabel(Task task) {
+String taskDueLabel(BuildContext context, Task task) {
   if (task.repeat case final rule?) {
-    return 'Due ${task.dueDate} · ${rule.frequency.label}';
+    return context.tr("Due {0} · {1}", [
+      context.displayDate(task.dueDate),
+      context.tr(rule.frequency.label),
+    ]);
   }
-  if (task.dueDate != null) return 'Due ${task.dueDate}';
+  if (task.dueDate != null) {
+    return context.tr("Due {0}", [context.displayDate(task.dueDate)]);
+  }
   if (task.dueAt != null) {
-    return 'Due ${task.dueAt!.toLocal().toString().substring(0, 16)}';
+    return context.tr("Due {0}", [
+      context.displayDate(task.dueAt!.toLocal().toString().substring(0, 16)),
+    ]);
   }
-  return 'No due date';
+  return context.tr("No due date");
 }

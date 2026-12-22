@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_confirmation_sheet.dart';
@@ -41,18 +42,22 @@ class TaskEditorScreen extends ConsumerWidget {
           .watch(taskProvider((mode, taskId!)))
           .when(
             skipLoadingOnRefresh: false,
-            loading: () => const AppLoader(label: 'Loading task'),
+            loading: () => AppLoader(label: context.tr("Loading task")),
             error: (error, _) => RepositoryError(
               error: error,
-              fallback: 'Task could not be loaded. Please try again.',
-              retryLabel: 'Retry',
+              fallback: context.tr(
+                "Task could not be loaded. Please try again.",
+              ),
+              retryLabel: context.tr("Retry"),
               onRetry: () => ref.invalidate(tasksProvider(mode)),
             ),
             data: (task) => task == null
                 ? AppEmptyState(
-                    title: 'Task not found',
-                    message: 'It may belong to another mode or a previous app session.',
-                    actionLabel: 'Back to tasks',
+                    title: context.tr("Task not found"),
+                    message: context.tr(
+                      "It may belong to another mode or a previous app session.",
+                    ),
+                    actionLabel: context.tr("Back to tasks"),
                     onAction: () => context.go(TaskNavigation.list(mode)),
                   )
                 : _TaskEditor(
@@ -227,10 +232,10 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
         !_dirty ||
         await showAppConfirmationSheet(
           context: context,
-          title: 'Discard changes?',
-          message: 'Your unsaved task changes will be lost.',
-          confirmLabel: 'Discard changes',
-          cancelLabel: 'Keep editing',
+          title: context.tr("Discard changes?"),
+          message: context.tr("Your unsaved task changes will be lost."),
+          confirmLabel: context.tr("Discard changes"),
+          cancelLabel: context.tr("Keep editing"),
           destructive: true,
         );
     _confirming = false;
@@ -359,7 +364,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
           _saving = false;
           _error = repositoryWriteMessage(
             error,
-            'Task could not be saved. Your changes are still here. Please try again.',
+            context.tr(
+              "Task could not be saved. Your changes are still here. Please try again.",
+            ),
           );
         });
       }
@@ -385,28 +392,36 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 onPressed: _saving ? null : _cancel,
                 icon: const Icon(Icons.arrow_back),
                 label: Text(
-                  widget.original == null ? 'Back to tasks' : 'Back to task',
+                  widget.original == null
+                      ? context.tr("Back to tasks")
+                      : context.tr("Back to task"),
                 ),
               ),
             ),
             Semantics(
               header: true,
               child: Text(
-                widget.original == null ? 'Create task' : 'Edit task',
+                widget.original == null
+                    ? context.tr("Create task")
+                    : context.tr("Edit task"),
                 style: theme.textTheme.headlineSmall,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               ref.watch(persistentTasksEnabledProvider)
-                  ? '${TaskNavigation.label(widget.mode)} · Saved to your private account'
-                  : '${TaskNavigation.label(widget.mode)} · Saved in memory until restart',
+                  ? context.tr("{0} · Saved to your private account", [
+                      context.tr(TaskNavigation.label(widget.mode)),
+                    ])
+                  : context.tr("{0} · Saved in memory until restart", [
+                      context.tr(TaskNavigation.label(widget.mode)),
+                    ]),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
               key: _titleKey,
-              label: 'Task title',
-              hintText: 'What would you like to do?',
+              label: context.tr("Task title"),
+              hintText: context.tr("What would you like to do?"),
               controller: _title,
               focusNode: _titleFocus,
               validator: (_) => _validation.errors[TaskEditorField.title],
@@ -426,13 +441,18 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             ),
             const SizedBox(height: AppSpacing.lg),
             if (widget.mode == TaskMode.personal) ...[
-              Text('Repeat', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                context.tr("Repeat"),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               Wrap(
                 spacing: 8,
                 children: [
                   for (final option in [null, ...RepeatFrequency.values])
                     ChoiceChip(
-                      label: Text(option?.label ?? 'Does not repeat'),
+                      label: Text(
+                        context.tr(option?.label ?? 'Does not repeat'),
+                      ),
                       selected: _repeat == option,
                       onSelected: _saving
                           ? null
@@ -452,8 +472,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               if (_repeat != null)
                 Text(
                   _repeat == RepeatFrequency.daily
-                      ? 'The due date is the first day. Only the deadline repeats each day.'
-                      : 'The deadline repeats every week on the weekday of the first due date.',
+                      ? context.tr(
+                          "The due date is the first day. Only the deadline repeats each day.",
+                        )
+                      : context.tr(
+                          "The deadline repeats every week on the weekday of the first due date.",
+                        ),
                 ),
               const SizedBox(height: AppSpacing.lg),
             ],
@@ -483,8 +507,8 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
               key: _notesKey,
-              label: 'Description (optional)',
-              helperText: 'Add a little context or a next step.',
+              label: context.tr("Description (optional)"),
+              helperText: context.tr("Add a little context or a next step."),
               controller: _notes,
               focusNode: _notesFocus,
               validator: (_) => _validation.errors[TaskEditorField.notes],
@@ -508,7 +532,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
-            Text('Priority', style: theme.textTheme.titleMedium),
+            Text(context.tr("Priority"), style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
@@ -516,7 +540,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               children: [
                 for (final priority in TaskPriority.values)
                   ChoiceChip(
-                    label: Text(priority.label, maxLines: 3),
+                    label: Text(context.tr(priority.label), maxLines: 3),
                     selected: _priority == priority,
                     onSelected: _saving
                         ? null
@@ -525,7 +549,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('Status', style: theme.textTheme.titleMedium),
+            Text(context.tr("Status"), style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
@@ -533,7 +557,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               children: [
                 for (final status in TaskStatus.values)
                   ChoiceChip(
-                    label: Text(status.label, maxLines: 3),
+                    label: Text(context.tr(status.label), maxLines: 3),
                     selected: _status == status,
                     onSelected: _saving
                         ? null
@@ -551,10 +575,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                       : () async {
                           final discard = await showAppConfirmationSheet(
                             context: context,
-                            title: 'Reload task?',
-                            message: 'Discard this draft and load the latest saved task?',
-                            confirmLabel: 'Reload task',
-                            cancelLabel: 'Keep editing',
+                            title: context.tr("Reload task?"),
+                            message: context.tr(
+                              "Discard this draft and load the latest saved task?",
+                            ),
+                            confirmLabel: context.tr("Reload task"),
+                            cancelLabel: context.tr("Keep editing"),
                             destructive: true,
                           );
                           if (!discard || !context.mounted) return;
@@ -562,19 +588,21 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                           ref.invalidate(tasksProvider(widget.mode));
                           context.go(_returnPath);
                         },
-                  child: const Text('Reload task'),
+                  child: Text(context.tr("Reload task")),
                 ),
             ],
             const SizedBox(height: AppSpacing.lg),
             AppButton(
-              label: widget.original == null ? 'Create task' : 'Save changes',
+              label: widget.original == null
+                  ? context.tr("Create task")
+                  : context.tr("Save changes"),
               onPressed: _save,
               isLoading: _saving,
-              loadingLabel: 'Saving task',
+              loadingLabel: context.tr("Saving task"),
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Cancel',
+              label: context.tr("Cancel"),
               variant: AppButtonVariant.text,
               onPressed: _saving ? null : _cancel,
             ),

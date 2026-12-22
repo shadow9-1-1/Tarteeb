@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_tokens.dart';
 import '../theme/app_motion.dart';
 
@@ -39,7 +40,7 @@ class AppSuccessBanner extends StatelessWidget {
               ),
               if (onDismiss != null)
                 IconButton(
-                  tooltip: 'Dismiss confirmation',
+                  tooltip: context.tr("Dismiss confirmation"),
                   color: colors.onSecondaryContainer,
                   onPressed: onDismiss,
                   icon: const Icon(Icons.close),

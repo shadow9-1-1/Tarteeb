@@ -49,6 +49,9 @@ Both workspaces support [FR-S22 account deletion](docs/account-deletion.md)
 through Preferences, with password verification and a server-side removal queue.
 From the same screen, signed-in users can [export their data as JSON](docs/data-export.md)
 including both workspaces, archives and reminders saved on this device.
+Use the globe on the welcome screen, in either workspace or in Preferences
+to choose [English, Arabic or the device language](docs/language.md).
+Arabic mirrors the interface. Signed-in choices are saved per account on this device.
 Firebase-disabled production remains a signed-out preview. The offline demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 

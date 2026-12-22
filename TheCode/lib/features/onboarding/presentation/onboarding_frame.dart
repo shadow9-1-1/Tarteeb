@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
+import '../../shared/settings/presentation/language_menu.dart';
 
 /// A scrollable, bounded layout shared by the public introduction screens.
 class OnboardingFrame extends StatelessWidget {
@@ -37,7 +39,7 @@ class OnboardingFrame extends StatelessWidget {
                       children: [
                         if (onBack != null) ...[
                           IconButton(
-                            tooltip: 'Back',
+                            tooltip: context.tr("Back"),
                             onPressed: onBack,
                             icon: const Icon(Icons.arrow_back),
                           ),
@@ -47,16 +49,17 @@ class OnboardingFrame extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
-                            'Tarteeb',
+                            context.tr("Tarteeb"),
                             style: theme.textTheme.titleLarge,
                           ),
                         ),
+                        const LanguageMenu(),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     if (step != null) ...[
                       Text(
-                        'Step $step of 3',
+                        context.tr("Step {0} of 3", [step]),
                         style: theme.textTheme.labelLarge!.copyWith(
                           color: theme.colorScheme.primary,
                         ),
@@ -64,7 +67,10 @@ class OnboardingFrame extends StatelessWidget {
                       const SizedBox(height: AppSpacing.sm),
                       LinearProgressIndicator(
                         value: step! / 3,
-                        semanticsLabel: 'Setup progress, step $step of 3',
+                        semanticsLabel: context.tr(
+                          "Setup progress, step {0} of 3",
+                          [step],
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],

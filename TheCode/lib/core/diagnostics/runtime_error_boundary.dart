@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../domain/repository_failure.dart';
 import 'app_diagnostics.dart';
 
@@ -66,12 +67,12 @@ class RuntimeErrorSurface extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           liveRegion: true,
-                          child: const Text(runtimeRecoveryMessage),
+                          child: Text(context.tr(runtimeRecoveryMessage)),
                         ),
                       ),
                       TextButton(
                         onPressed: () => runtimeErrorVisible.value = false,
-                        child: const Text('Dismiss'),
+                        child: Text(context.tr("Dismiss")),
                       ),
                     ],
                   ),

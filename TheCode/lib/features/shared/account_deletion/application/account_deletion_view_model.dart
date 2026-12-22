@@ -5,6 +5,7 @@ import '../../focus/application/focus_timer_view_model.dart';
 import '../../registration/application/registration_view_model.dart';
 import '../../reminders/application/reminder_controller.dart';
 import '../../settings/application/account_settings_view_model.dart';
+import '../../settings/application/language_view_model.dart';
 import '../domain/account_deletion_repository.dart';
 
 final accountDeletionRepositoryProvider = Provider<AccountDeletionRepository?>(
@@ -128,10 +129,12 @@ class AccountDeletionViewModel extends Notifier<AccountDeletionState> {
     String? warning;
     try {
       final cache = ref.read(accountSettingsCacheProvider);
+      final language = ref.read(languageRepositoryProvider);
       final timer = ref.read(focusTimerViewModelProvider);
       final reminders = ref.read(reminderControllerProvider);
       await Future.wait([
         if (cache != null) cache.clear(owner),
+        if (language != null) language.clear(owner),
         if (timer != null) timer.forgetOwner(owner),
         if (reminders != null) reminders.forgetOwner(owner),
       ]).timeout(const Duration(seconds: 15));

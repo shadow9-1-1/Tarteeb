@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/tasks/application/task_providers.dart';
@@ -17,7 +18,7 @@ class ProjectsButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => context.go('/personal/projects'),
     icon: const Icon(Icons.folder_outlined),
-    label: const Text('Projects'),
+    label: Text(context.tr("Projects")),
   );
 }
 
@@ -45,19 +46,19 @@ class ProjectPreview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Project overview',
+                context.tr("Project overview"),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               for (final group in projects.take(3)) ...[
                 const SizedBox(height: 12),
                 Text(
-                  group.title,
+                  group.project?.title ?? context.tr('Unassigned tasks'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Text(group.summary),
+                Text(context.feedback(group.summary)),
               ],
               if (projects.length > 3)
-                Text('View all ${projects.length} projects'),
+                Text(context.tr("View all {0} projects", [projects.length])),
             ],
           ),
         ),
@@ -92,8 +93,8 @@ class TaskProjectControl extends ConsumerWidget {
         if (task.projectId != null)
           Text(
             project == null
-                ? 'Project unavailable'
-                : 'Project · ${project.title}',
+                ? context.tr("Project unavailable")
+                : context.tr("Project · {0}", [project.title]),
           ),
         _AssignButton(task: task, enabled: enabled),
       ],
@@ -112,7 +113,11 @@ class _AssignButton extends ConsumerWidget {
         ? () => showProjectDialog(context, ref, task: task)
         : null,
     icon: const Icon(Icons.drive_file_move_outlined),
-    label: Text(task.projectId == null ? 'Assign project' : 'Change project'),
+    label: Text(
+      task.projectId == null
+          ? context.tr("Assign project")
+          : context.tr("Change project"),
+    ),
   );
 }
 
@@ -154,12 +159,12 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/personal'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Personal dashboard'),
+                label: Text(context.tr("Personal dashboard")),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  'Personal projects',
+                  context.tr("Personal projects"),
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
@@ -175,17 +180,17 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                         ? null
                         : () => showProjectDialog(context, ref),
                     icon: const Icon(Icons.create_new_folder_outlined),
-                    label: const Text('Add project'),
+                    label: Text(context.tr("Add project")),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => context.go('/personal/tasks/new'),
                     icon: const Icon(Icons.add_task),
-                    label: const Text('New task'),
+                    label: Text(context.tr("New task")),
                   ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh projects'),
+                    label: Text(context.tr("Refresh projects")),
                   ),
                 ],
               ),
@@ -196,9 +201,11 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
         RepositoryStateView(
           sliver: true,
           state: state,
-          loadingLabel: 'Loading projects',
-          errorMessage: 'Could not load projects and tasks. Please retry.',
-          retryLabel: 'Retry projects',
+          loadingLabel: context.tr("Loading projects"),
+          errorMessage: context.tr(
+            "Could not load projects and tasks. Please retry.",
+          ),
+          retryLabel: context.tr("Retry projects"),
           onRetry: _refresh,
           builder: (data) {
             final hasProjects = data.groups.any(
@@ -208,13 +215,17 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
               slivers: [
                 if (!hasProjects)
                   sectionBox(
-                    const Text(
-                      'No projects yet. Add a project, then assign your Personal tasks.',
+                    Text(
+                      context.tr(
+                        "No projects yet. Add a project, then assign your Personal tasks.",
+                      ),
                     ),
                   ),
                 if (data.groups.every((group) => group.tasks.isEmpty))
                   sectionBox(
-                    const Text('Create a task to start grouping your work.'),
+                    Text(
+                      context.tr("Create a task to start grouping your work."),
+                    ),
                   ),
                 for (final group in data.groups) ...[
                   sectionBox(
@@ -228,11 +239,12 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                             Semantics(
                               header: true,
                               child: Text(
-                                group.title,
+                                group.project?.title ??
+                                    context.tr('Unassigned tasks'),
                                 style: theme.textTheme.titleLarge,
                               ),
                             ),
-                            Text(group.summary),
+                            Text(context.feedback(group.summary)),
                             if (group.project case final project?)
                               TextButton.icon(
                                 onPressed: () => showProjectDialog(
@@ -241,7 +253,7 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                                   project: project,
                                 ),
                                 icon: const Icon(Icons.edit_outlined),
-                                label: const Text('Rename project'),
+                                label: Text(context.tr("Rename project")),
                               ),
                           ],
                         ),
@@ -268,12 +280,16 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                                 title: Text(task.title),
                                 subtitle: Text(
                                   [
-                                    task.status.label,
-                                    if (day != null) 'Due $day',
-                                    if (data.isOverdue(task)) 'Overdue',
+                                    context.tr(task.status.label),
+                                    if (day != null)
+                                      context.tr("Due {0}", [
+                                        context.displayDate(day),
+                                      ]),
+                                    if (data.isOverdue(task))
+                                      context.tr("Overdue"),
                                     if (task.projectId != null &&
                                         group.project == null)
-                                      'Project unavailable',
+                                      context.tr("Project unavailable"),
                                   ].join(' · '),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),

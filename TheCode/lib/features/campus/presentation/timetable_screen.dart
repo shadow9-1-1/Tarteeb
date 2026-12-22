@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -69,19 +70,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/campus'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Campus dashboard'),
+                label: Text(context.tr("Campus dashboard")),
               ),
               TextButton(
                 onPressed: () => context.go('/campus/courses'),
-                child: const Text('Courses'),
+                child: Text(context.tr("Courses")),
               ),
               if (!sample)
                 TextButton(
                   onPressed: () => context.go('/campus/study-slots'),
-                  child: const Text('Find study time'),
+                  child: Text(context.tr("Find study time")),
                 ),
               IconButton(
-                tooltip: 'Refresh timetable',
+                tooltip: context.tr("Refresh timetable"),
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -91,23 +92,24 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
           Semantics(
             header: true,
             child: Text(
-              'Weekly timetable',
+              context.tr("Weekly timetable"),
               style: theme.textTheme.headlineSmall,
             ),
           ),
           const SizedBox(height: 12),
           RepositoryStateView(
             state: ref.watch(timetableProvider(widget.week)),
-            loadingLabel: 'Loading timetable',
-            errorMessage:
-                'The timetable could not be loaded. Please try again.',
+            loadingLabel: context.tr("Loading timetable"),
+            errorMessage: context.tr(
+              "The timetable could not be loaded. Please try again.",
+            ),
             onRetry: _refresh,
             builder: (table) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _WeekControls(table: table, sample: sample),
                 if (!sample && table.conflicts.isEmpty)
-                  const Text('No schedule conflicts this week.')
+                  Text(context.tr("No schedule conflicts this week."))
                 else if (!sample)
                   Card(
                     color: theme.colorScheme.errorContainer,
@@ -120,8 +122,10 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                             header: true,
                             child: Text(
                               table.conflicts.length == 1
-                                  ? '1 schedule conflict'
-                                  : '${table.conflicts.length} schedule conflicts',
+                                  ? context.tr("1 schedule conflict")
+                                  : context.tr("{0} schedule conflicts", [
+                                      table.conflicts.length,
+                                    ]),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onErrorContainer,
                               ),
@@ -139,10 +143,14 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 if (table.isEmpty)
                   AppEmptyState(
                     icon: Icons.event_available_outlined,
-                    title: 'No classes this week',
+                    title: context.tr("No classes this week"),
                     message: sample
-                        ? 'Return to the sample week to see the example classes.'
-                        : 'Choose another week or add a weekly meeting in Courses.',
+                        ? context.tr(
+                            "Return to the sample week to see the example classes.",
+                          )
+                        : context.tr(
+                            "Choose another week or add a weekly meeting in Courses.",
+                          ),
                   )
                 else
                   for (final day in table.days)
@@ -167,7 +175,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         Semantics(
           header: true,
           child: Text(
-            '${meetingDays[day.date.weekday - 1]} · $date${today ? ' · Today' : ''}',
+            '${meetingDays[day.date.weekday - 1]} · $date${today ? context.tr(" · Today") : ''}',
             key: ValueKey('timetable-day-${TaskDeadline.dateKey(day.date)}'),
             style: theme.textTheme.titleMedium?.copyWith(
               color: today ? theme.colorScheme.primary : null,
@@ -176,7 +184,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         ),
         if (day.entries.isEmpty)
           Text(
-            'No classes',
+            context.tr("No classes"),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -229,13 +237,15 @@ class _WeekControls extends StatelessWidget {
               style: theme.textTheme.titleLarge,
             ),
           ),
-          Text('${sample ? 'Sample schedule · ' : ''}${table.timeZone}'),
+          Text(
+            '${sample ? context.tr("Sample schedule · ") : ''}${table.timeZone}',
+          ),
           Wrap(
             spacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               IconButton.filledTonal(
-                tooltip: 'Previous week',
+                tooltip: context.tr("Previous week"),
                 onPressed: previous == null
                     ? null
                     : () => context.go(timetableLocation(previous.start)),
@@ -243,17 +253,19 @@ class _WeekControls extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => context.go(timetableLocation()),
-                child: Text(sample ? 'Sample week' : 'This week'),
+                child: Text(
+                  sample ? context.tr("Sample week") : context.tr("This week"),
+                ),
               ),
               IconButton.filledTonal(
-                tooltip: 'Next week',
+                tooltip: context.tr("Next week"),
                 onPressed: next == null
                     ? null
                     : () => context.go(timetableLocation(next.start)),
                 icon: const Icon(Icons.chevron_right),
               ),
               IconButton(
-                tooltip: 'Go to date',
+                tooltip: context.tr("Go to date"),
                 icon: const Icon(Icons.calendar_today_outlined),
                 onPressed: () async {
                   final selected = await showDatePicker(
@@ -262,7 +274,7 @@ class _WeekControls extends StatelessWidget {
                     currentDate: table.today,
                     firstDate: DateTime(1),
                     lastDate: DateTime(9999, 12, 31),
-                    helpText: 'Choose a date in the week',
+                    helpText: context.tr("Choose a date in the week"),
                   );
                   if (selected != null && context.mounted) {
                     context.go(timetableLocation(selected));
@@ -290,7 +302,7 @@ class _ClassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final course = entry.course, meeting = entry.meeting;
-    final kind = meeting.meetingKind.label;
+    final kind = context.tr(meeting.meetingKind.label);
     final title = entry.occurrence.title;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -359,7 +371,10 @@ class _ClassCard extends StatelessWidget {
                         ),
                 ),
               ),
-              const Icon(Icons.chevron_right, semanticLabel: 'Open course'),
+              Icon(
+                Icons.chevron_right,
+                semanticLabel: context.tr("Open course"),
+              ),
             ],
           ),
         ),

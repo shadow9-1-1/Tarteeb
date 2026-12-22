@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+
 /// The same artwork as the installed launcher and native splash.
 class BrandMark extends StatelessWidget {
   const BrandMark({this.size = 72, super.key});
@@ -12,7 +14,7 @@ class BrandMark extends StatelessWidget {
       'assets/branding/launcher.png',
       width: size,
       height: size,
-      semanticLabel: 'Tarteeb',
+      semanticLabel: context.tr("Tarteeb"),
     ),
   );
 }

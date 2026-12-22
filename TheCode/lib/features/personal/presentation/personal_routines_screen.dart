@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -21,7 +22,7 @@ class RoutinesButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => context.go('/personal/routines'),
     icon: const Icon(Icons.format_list_numbered),
-    label: const Text('Routines'),
+    label: Text(context.tr("Routines")),
   );
 }
 
@@ -49,20 +50,30 @@ class RoutinePreview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Today’s routines',
+                context.tr("Today’s routines"),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
-                '${routines.length - remaining} of ${routines.length} ${routines.length == 1 ? 'routine' : 'routines'} complete',
+                context.tr("{0} of {1} {2} complete", [
+                  routines.length - remaining,
+                  routines.length,
+                  context.tr(routines.length == 1 ? 'routine' : 'routines'),
+                ]),
               ),
               if (next != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  '${next.type.label} · ${next.title}',
+                  '${context.tr(next.type.label)} · ${next.title}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 Text(
-                  'Next step · ${next.stepsOn(today).items.firstWhere((s) => !s.isCompleted).title}',
+                  context.tr("Next step · {0}", [
+                    next
+                        .stepsOn(today)
+                        .items
+                        .firstWhere((s) => !s.isCompleted)
+                        .title,
+                  ]),
                 ),
               ],
             ],
@@ -122,11 +133,12 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
     if (step == null) {
       final restart = await showAppConfirmationSheet(
         context: context,
-        title: 'Start again?',
-        message:
-            'Clear today’s checks for this routine and keep all its steps.',
-        confirmLabel: 'Start again',
-        cancelLabel: 'Cancel',
+        title: context.tr("Start again?"),
+        message: context.tr(
+          "Clear today’s checks for this routine and keep all its steps.",
+        ),
+        confirmLabel: context.tr("Start again"),
+        cancelLabel: context.tr("Cancel"),
       );
       if (!mounted ||
           !restart ||
@@ -152,7 +164,7 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
           _failed = routine.metadata.id;
           _message = repositoryWriteMessage(
             error,
-            'Could not update this routine. Try again.',
+            context.tr("Could not update this routine. Try again."),
           );
         });
       }
@@ -175,19 +187,22 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/personal'),
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Personal dashboard'),
+                label: Text(context.tr("Personal dashboard")),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  'Personal routines',
+                  context.tr("Personal routines"),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
               Text(
                 today == null
-                    ? 'Waiting for your profile time zone…'
-                    : 'Today · $today\nSteps reset each day. Your routines stay saved.',
+                    ? context.tr("Waiting for your profile time zone…")
+                    : context.tr(
+                        "Today · {0}\nSteps reset each day. Your routines stay saved.",
+                        [context.displayDate(today)],
+                      ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -197,12 +212,12 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
                   FilledButton.icon(
                     onPressed: enabled ? () => _edit() : null,
                     icon: const Icon(Icons.add),
-                    label: const Text('Add routine'),
+                    label: Text(context.tr("Add routine")),
                   ),
                   OutlinedButton.icon(
                     onPressed: _pending == null ? _refresh : null,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh routines'),
+                    label: Text(context.tr("Refresh routines")),
                   ),
                 ],
               ),
@@ -213,14 +228,18 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
         RepositoryStateView(
           sliver: true,
           state: state,
-          loadingLabel: 'Loading routines',
-          errorMessage: 'Routines could not be loaded. Please retry.',
-          retryLabel: 'Retry routines',
+          loadingLabel: context.tr("Loading routines"),
+          errorMessage: context.tr(
+            "Routines could not be loaded. Please retry.",
+          ),
+          retryLabel: context.tr("Retry routines"),
           onRetry: _refresh,
           builder: (routines) => routines.isEmpty
               ? sectionBox(
-                  const AppEmptyState(
-                    message: 'No routines yet. Add a routine to get started.',
+                  AppEmptyState(
+                    message: context.tr(
+                      "No routines yet. Add a routine to get started.",
+                    ),
                   ),
                 )
               : LazySectionRows(
@@ -254,7 +273,7 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    routine.type.label,
+                    context.tr(routine.type.label),
                     style: theme.textTheme.labelLarge,
                   ),
                 ),
@@ -272,7 +291,11 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                '${steps.completed} of ${steps.items.length} ${steps.items.length == 1 ? 'step' : 'steps'} complete',
+                context.tr("{0} of {1} {2} complete", [
+                  steps.completed,
+                  steps.items.length,
+                  context.tr(steps.items.length == 1 ? 'step' : 'steps'),
+                ]),
               ),
               for (final item in steps.items)
                 CheckboxListTile(
@@ -288,11 +311,14 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
                 ),
             ],
             if (_pending == id)
-              Semantics(liveRegion: true, child: const Text('Saving changes…')),
+              Semantics(
+                liveRegion: true,
+                child: Text(context.tr("Saving changes…")),
+              ),
             if (_failed == id)
               AppErrorBanner(
                 message: _message!,
-                actionLabel: 'Reload routines',
+                actionLabel: context.tr("Reload routines"),
                 onAction: _refresh,
               ),
             Wrap(
@@ -302,13 +328,13 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
                 OutlinedButton.icon(
                   onPressed: enabled ? () => _edit(routine) : null,
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit routine'),
+                  label: Text(context.tr("Edit routine")),
                 ),
                 if (steps != null && steps.completed > 0)
                   TextButton.icon(
                     onPressed: enabled ? () => _change(routine) : null,
                     icon: const Icon(Icons.restart_alt),
-                    label: const Text('Start again'),
+                    label: Text(context.tr("Start again")),
                   ),
               ],
             ),

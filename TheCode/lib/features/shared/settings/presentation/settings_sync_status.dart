@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../application/account_settings_view_model.dart';
 
@@ -12,20 +13,24 @@ class SettingsSyncStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = model.state;
     if (state.status == AccountSettingsStatus.refreshing) {
-      return const LinearProgressIndicator(
-        semanticsLabel: 'Checking for updated preferences',
+      return LinearProgressIndicator(
+        semanticsLabel: context.tr("Checking for updated preferences"),
       );
     }
     if (state.status == AccountSettingsStatus.refreshFailed) {
       return AppErrorBanner(
-        message: 'Using preferences saved on this device. Reconnect and retry to edit them or switch modes.',
-        actionLabel: 'Retry',
+        message: context.tr(
+          "Using preferences saved on this device. Reconnect and retry to edit them or switch modes.",
+        ),
+        actionLabel: context.tr("Retry"),
         onAction: model.restore,
       );
     }
     if (state.cacheWriteFailed) {
-      return const AppErrorBanner(
-        message: 'Your profile is up to date. This device could not save a copy for quick startup.',
+      return AppErrorBanner(
+        message: context.tr(
+          "Your profile is up to date. This device could not save a copy for quick startup.",
+        ),
       );
     }
     return const SizedBox.shrink();

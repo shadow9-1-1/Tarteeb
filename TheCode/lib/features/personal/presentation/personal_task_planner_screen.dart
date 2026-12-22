@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/calendar/domain/calendar.dart';
@@ -61,7 +62,9 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
         identical(repository, ref.read(taskRepositoryProvider)) &&
         saved == true) {
       setState(
-        () => _message = 'Plan saved. Tasks appear on their scheduled dates.',
+        () => _message = context.tr(
+          "Plan saved. Tasks appear on their scheduled dates.",
+        ),
       );
     }
   }
@@ -85,17 +88,19 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                   child: TextButton.icon(
                     onPressed: () => context.go('/personal'),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Personal dashboard'),
+                    label: Text(context.tr("Personal dashboard")),
                   ),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    'Personal planner',
+                    context.tr("Personal planner"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
-                const Text('Schedule a task or add a time block on its own.'),
+                Text(
+                  context.tr("Schedule a task or add a time block on its own."),
+                ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -103,15 +108,15 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                     OutlinedButton.icon(
                       onPressed: _refresh,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh planner'),
+                      label: Text(context.tr("Refresh planner")),
                     ),
                     TextButton(
                       onPressed: () => context.go('/personal/tasks/new'),
-                      child: const Text('Add task'),
+                      child: Text(context.tr("Add task")),
                     ),
                     TextButton(
                       onPressed: () => context.go('/personal/tasks'),
-                      child: const Text('All Personal tasks'),
+                      child: Text(context.tr("All Personal tasks")),
                     ),
                   ],
                 ),
@@ -119,10 +124,11 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                   Semantics(liveRegion: true, child: Text(_message!)),
                 RepositoryStateView(
                   state: ref.watch(personalPlanProvider),
-                  loadingLabel: 'Loading your plan',
-                  errorMessage:
-                      'Your plan could not be loaded. Please try again.',
-                  retryLabel: 'Retry planner',
+                  loadingLabel: context.tr("Loading your plan"),
+                  errorMessage: context.tr(
+                    "Your plan could not be loaded. Please try again.",
+                  ),
+                  retryLabel: context.tr("Retry planner"),
                   onRetry: _refresh,
                   builder: (plan) => _content(plan),
                 ),
@@ -140,7 +146,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Time zone: ${plan.timeZone}'),
+        Text(context.tr("Time zone: {0}", [plan.timeZone])),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -152,7 +158,11 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
             ),
             for (final view in [CalendarView.day, CalendarView.week])
               ChoiceChip(
-                label: Text(view == CalendarView.day ? 'Day' : 'Week'),
+                label: Text(
+                  view == CalendarView.day
+                      ? context.tr("Day")
+                      : context.tr("Week"),
+                ),
                 selected: selection.view == view,
                 onSelected: (_) => model.select(selection.date, view),
               ),
@@ -171,7 +181,9 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
           runSpacing: 8,
           children: [
             IconButton(
-              tooltip: 'Previous ${selection.view.name}',
+              tooltip: context.tr("Previous {0}", [
+                context.tr(selection.view.name),
+              ]),
               onPressed: selection.move(-1) == null
                   ? null
                   : () {
@@ -187,7 +199,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                 ),
                 selection.view,
               ),
-              child: const Text('Today'),
+              child: Text(context.tr("Today")),
             ),
             TextButton(
               onPressed: () async {
@@ -196,14 +208,16 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                   initialDate: selection.date,
                   firstDate: DateTime(1),
                   lastDate: DateTime(9999, 12, 31),
-                  helpText: 'Go to planner date',
+                  helpText: context.tr("Go to planner date"),
                 );
                 if (date != null && mounted) model.select(date, selection.view);
               },
-              child: const Text('Go to date'),
+              child: Text(context.tr("Go to date")),
             ),
             IconButton(
-              tooltip: 'Next ${selection.view.name}',
+              tooltip: context.tr("Next {0}", [
+                context.tr(selection.view.name),
+              ]),
               onPressed: selection.move(1) == null
                   ? null
                   : () {
@@ -214,7 +228,15 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
           ],
         ),
         Text(
-          '${plan.scheduledCount} scheduled tasks · ${plan.unplanned.length} unplanned tasks · ${plan.blockCount} time ${plan.blockCount == 1 ? 'block' : 'blocks'}',
+          context.tr(
+            "{0} scheduled tasks · {1} unplanned tasks · {2} time {3}",
+            [
+              plan.scheduledCount,
+              plan.unplanned.length,
+              plan.blockCount,
+              context.tr(plan.blockCount == 1 ? 'block' : 'blocks'),
+            ],
+          ),
         ),
         for (final day in plan.days) ...[
           const SizedBox(height: 20),
@@ -229,7 +251,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
             ),
           ),
           PersonalConflictPanel(conflicts: day.conflicts, zone: plan.timeZone),
-          if (day.entries.isEmpty) const Text('No tasks scheduled'),
+          if (day.entries.isEmpty) Text(context.tr("No tasks scheduled")),
           for (final entry in day.entries)
             switch (entry) {
               ScheduledTask(:final task) => _task(task, plan, day: day),
@@ -243,7 +265,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                         block.title,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const Text('Time block'),
+                      Text(context.tr("Time block")),
                       Text(
                         '${_at(entry.start, plan)} – ${_at(entry.end, plan)}',
                       ),
@@ -257,15 +279,17 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
         Semantics(
           header: true,
           child: Text(
-            'Unplanned tasks',
+            context.tr("Unplanned tasks"),
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
-        const Text(
-          'Open tasks without a time block. Choose Schedule to place one on any day.',
+        Text(
+          context.tr(
+            "Open tasks without a time block. Choose Schedule to place one on any day.",
+          ),
         ),
         if (plan.unplanned.isEmpty)
-          const Text('No unplanned tasks. Add a task to get started.'),
+          Text(context.tr("No unplanned tasks. Add a task to get started.")),
         for (final task in plan.unplanned) _task(task, plan),
       ],
     );
@@ -287,26 +311,38 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(task.title, style: Theme.of(context).textTheme.titleMedium),
-            Text(task.status.label),
+            Text(context.tr(task.status.label)),
             if (task.startsAt != null)
               Text('${_at(task.startsAt!, plan)} – ${_at(task.endsAt!, plan)}'),
             if (task.dueDate != null)
-              Text('Deadline: ${task.dueDate}')
+              Text(
+                context.tr("Deadline: {0}", [
+                  context.displayDate(task.dueDate),
+                ]),
+              )
             else if (task.dueAt != null)
-              Text('Deadline: ${_at(task.dueAt!, plan)}'),
+              Text(
+                context.tr("Deadline: {0}", [
+                  context.displayDate(_at(task.dueAt!, plan)),
+                ]),
+              ),
             if (task.checklist.items.isNotEmpty)
-              Text(task.checklist.progressLabel),
+              Text(context.feedback(task.checklist.progressLabel)),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 OutlinedButton(
                   onPressed: () => _arrange(task, plan),
-                  child: Text(day == null ? 'Schedule' : 'Reschedule'),
+                  child: Text(
+                    day == null
+                        ? context.tr("Schedule")
+                        : context.tr("Reschedule"),
+                  ),
                 ),
                 TextButton(
                   onPressed: () => context.go('/personal/tasks/${task.id}'),
-                  child: const Text('View task'),
+                  child: Text(context.tr("View task")),
                 ),
               ],
             ),

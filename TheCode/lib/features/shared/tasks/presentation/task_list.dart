@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/repository_state_view.dart';
@@ -26,12 +27,12 @@ class TaskList extends ConsumerWidget {
     return RepositoryStateView(
       state: tasks,
       sliver: true,
-      loadingLabel: 'Loading tasks',
-      errorMessage: 'Tasks could not be loaded. Please try again.',
+      loadingLabel: context.tr("Loading tasks"),
+      errorMessage: context.tr("Tasks could not be loaded. Please try again."),
       onRetry: () => ref.invalidate(tasksProvider(mode)),
       isEmpty: (items) => items.isEmpty,
-      empty: const AppEmptyState(
-        message: 'No tasks yet. Your plans will appear here.',
+      empty: AppEmptyState(
+        message: context.tr("No tasks yet. Your plans will appear here."),
       ),
       builder: (items) {
         return SliverPadding(
@@ -56,15 +57,27 @@ class TaskList extends ConsumerWidget {
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(items[index].status.label),
-                        Text('${items[index].priority.label} priority'),
-                        Text(taskDueLabel(items[index])),
+                        Text(context.tr(items[index].status.label)),
+                        Text(
+                          context.tr("{0} priority", [
+                            context.tr(items[index].priority.label),
+                          ]),
+                        ),
+                        Text(taskDueLabel(context, items[index])),
                         if (mode == TaskMode.personal &&
                             items[index].checklist.items.isNotEmpty)
-                          Text(items[index].checklist.progressLabel),
+                          Text(
+                            context.feedback(
+                              items[index].checklist.progressLabel,
+                            ),
+                          ),
                         if (items[index].isAssignment &&
                             items[index].checklist.items.isNotEmpty)
-                          Text(items[index].checklist.subtaskProgress),
+                          Text(
+                            context.feedback(
+                              items[index].checklist.subtaskProgress,
+                            ),
+                          ),
                         TaskOverdueIndicator(task: items[index]),
                       ],
                     ),

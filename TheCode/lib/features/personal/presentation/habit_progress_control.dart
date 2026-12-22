@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/widgets/repository_error.dart';
 import '../../shared/planning/domain/planning_document.dart';
@@ -32,7 +33,9 @@ class HabitProgressControl extends ConsumerWidget {
         allowDateSelection: allowDateSelection,
       );
     } catch (_) {
-      return const Text('Habit progress is unavailable. Refresh to try again.');
+      return Text(
+        context.tr("Habit progress is unavailable. Refresh to try again."),
+      );
     }
   }
 }
@@ -108,7 +111,7 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
       setState(() {
         _error = repositoryWriteMessage(
           error,
-          'Completion could not be saved. Please retry.',
+          context.tr("Completion could not be saved. Please retry."),
         );
         if (error is RepositoryFailure && error.writeMayHaveCommitted) {
           _uncertain = (date: date, completed: completed);
@@ -137,7 +140,7 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
         setState(
           () => _error = repositoryReadMessage(
             error,
-            'Could not check completion. Please retry.',
+            context.tr("Could not check completion. Please retry."),
           ),
         );
       }
@@ -149,7 +152,7 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(habitCompletionsProvider(widget.habit.metadata.id));
-    if (state.isLoading) return const Text('Loading habit progress…');
+    if (state.isLoading) return Text(context.tr("Loading habit progress…"));
     if (state.hasError) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,14 +160,14 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
           Text(
             repositoryReadMessage(
               state.error!,
-              'Habit progress could not be loaded.',
+              context.tr("Habit progress could not be loaded."),
             ),
           ),
           TextButton(
             onPressed: () => ref.invalidate(
               habitCompletionsProvider(widget.habit.metadata.id),
             ),
-            child: const Text('Retry habit progress'),
+            child: Text(context.tr("Retry habit progress")),
           ),
         ],
       );
@@ -180,7 +183,10 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
       children: [
         const SizedBox(height: 12),
         Text(
-          'Current streak: $streak ${streak == 1 ? 'scheduled day' : 'scheduled days'}',
+          context.tr("Current streak: {0} {1}", [
+            streak,
+            context.tr(streak == 1 ? 'scheduled day' : 'scheduled days'),
+          ]),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         if (widget.allowDateSelection) ...[
@@ -188,9 +194,11 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
             controller: _date,
             enabled: enabled,
             decoration: InputDecoration(
-              labelText: 'Completion date',
-              helperText: 'YYYY-MM-DD · ${widget.habit.timeZone}',
-              errorText: error,
+              labelText: context.tr("Completion date"),
+              helperText: context.tr("YYYY-MM-DD · {0}", [
+                widget.habit.timeZone,
+              ]),
+              errorText: context.validation(error),
             ),
             onChanged: (_) => setState(() {
               _followToday = false;
@@ -209,25 +217,25 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
                       );
                     })
                   : null,
-              child: const Text('Use today'),
+              child: Text(context.tr("Use today")),
             ),
           ),
         ] else if (error != null)
-          Text(error),
+          Text(context.feedback(error)),
         if (completed)
-          Text('Completed on $date')
+          Text(context.tr("Completed on {0}", [context.displayDate(date)]))
         else if (error == null)
-          Text('Not completed on $date'),
+          Text(context.tr("Not completed on {0}", [context.displayDate(date)])),
         if (_error != null)
           Text(
-            _error!,
+            context.feedback(_error!),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        if (_busy) const Text('Saving completion…'),
+        if (_busy) Text(context.tr("Saving completion…")),
         if (_uncertain != null)
           OutlinedButton(
             onPressed: _busy ? null : _checkSaved,
-            child: const Text('Check saved completion'),
+            child: Text(context.tr("Check saved completion")),
           ),
         if (_uncertain == null)
           FilledButton.tonal(
@@ -237,7 +245,11 @@ class _ProgressFormState extends ConsumerState<_ProgressForm> {
                     (completed || error == null)
                 ? () => _save(!completed)
                 : null,
-            child: Text(completed ? 'Undo completion' : 'Mark complete'),
+            child: Text(
+              completed
+                  ? context.tr("Undo completion")
+                  : context.tr("Mark complete"),
+            ),
           ),
       ],
     );

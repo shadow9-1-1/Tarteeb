@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/repository_failure.dart';
 import '../../../core/widgets/app_confirmation_sheet.dart';
 import '../../../core/widgets/app_error_banner.dart';
@@ -106,10 +107,10 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
     if (_dirty && _current) {
       final discard = await showAppConfirmationSheet(
         context: context,
-        title: 'Discard habit changes?',
-        message: 'Your draft will be discarded.',
-        confirmLabel: 'Discard changes',
-        cancelLabel: 'Keep editing',
+        title: context.tr("Discard habit changes?"),
+        message: context.tr("Your draft will be discarded."),
+        confirmLabel: context.tr("Discard changes"),
+        cancelLabel: context.tr("Keep editing"),
         destructive: true,
       );
       if (!discard || !mounted) return;
@@ -122,9 +123,11 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
     if (archive) {
       final confirmed = await showAppConfirmationSheet(
         context: context,
-        title: 'Archive habit?',
-        message: 'Hide this habit from future schedules and cancel its saved device reminders.',
-        confirmLabel: 'Archive habit',
+        title: context.tr("Archive habit?"),
+        message: context.tr(
+          "Hide this habit from future schedules and cancel its saved device reminders.",
+        ),
+        confirmLabel: context.tr("Archive habit"),
         destructive: true,
       );
       if (!confirmed || !mounted || !_current) return;
@@ -161,7 +164,7 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
         setState(() {
           _error = repositoryWriteMessage(
             error,
-            'Habit could not be saved. Please try again.',
+            context.tr("Habit could not be saved. Please try again."),
           );
           _uncertain =
               error is RepositoryFailure && error.writeMayHaveCommitted;
@@ -191,7 +194,9 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
         setState(() => _uncertain = false);
       } else {
         setState(
-          () => _error = 'This habit changed. Close this form, refresh Habits and edit the saved version.',
+          () => _error = context.tr(
+            "This habit changed. Close this form, refresh Habits and edit the saved version.",
+          ),
         );
       }
     } catch (error) {
@@ -199,7 +204,7 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
         setState(
           () => _error = repositoryReadMessage(
             error,
-            'Could not check the saved habit. Please retry.',
+            context.tr("Could not check the saved habit. Please retry."),
           ),
         );
       }
@@ -218,9 +223,11 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
     }
     if (!identical(current, _actions)) {
       return AlertDialog(
-        title: const Text('Your account changed'),
-        content: const Text('Close this form and reopen Habits.'),
-        actions: [TextButton(onPressed: _close, child: const Text('Close'))],
+        title: Text(context.tr("Your account changed")),
+        content: Text(context.tr("Close this form and reopen Habits.")),
+        actions: [
+          TextButton(onPressed: _close, child: Text(context.tr("Close"))),
+        ],
       );
     }
     final enabled = !_busy && !_uncertain;
@@ -238,7 +245,7 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
         enabled: enabled,
         maxLines: maxLines,
         decoration: InputDecoration(labelText: label),
-        validator: (_) => _errors[f],
+        validator: (_) => context.validation(_errors[f]),
         onChanged: (_) => setState(() {}),
       ),
     );
@@ -259,23 +266,30 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    widget.habit == null ? 'Create habit' : 'Edit habit',
+                    widget.habit == null
+                        ? context.tr("Create habit")
+                        : context.tr("Edit habit"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  input(HabitField.title, 'Habit title'),
+                  input(HabitField.title, context.tr("Habit title")),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _frequency,
                     isExpanded: true,
                     itemHeight: null,
-                    decoration: const InputDecoration(labelText: 'Frequency'),
+                    decoration: InputDecoration(
+                      labelText: context.tr("Frequency"),
+                    ),
                     items: [
                       for (final option in [
                         'Daily',
                         'Weekly',
                         'Selected weekdays',
                       ])
-                        DropdownMenuItem(value: option, child: Text(option)),
+                        DropdownMenuItem(
+                          value: option,
+                          child: Text(context.tr(option)),
+                        ),
                     ],
                     onChanged: enabled
                         ? (frequency) => setState(() {
@@ -300,10 +314,10 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                       children: [
                         Text(
                           _frequency == 'Daily'
-                              ? 'Every day · 7 days each week'
+                              ? context.tr("Every day · 7 days each week")
                               : _frequency == 'Weekly'
-                              ? 'Choose one weekday'
-                              : 'Select weekdays',
+                              ? context.tr("Choose one weekday")
+                              : context.tr("Select weekdays"),
                         ),
                         if (_frequency != 'Daily')
                           Wrap(
@@ -312,7 +326,9 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                             children: [
                               for (var day = 1; day <= 7; day++)
                                 FilterChip(
-                                  label: Text(weekdayLabels[day - 1]),
+                                  label: Text(
+                                    context.tr(weekdayLabels[day - 1]),
+                                  ),
                                   selected: _days.contains(day),
                                   onSelected: enabled
                                       ? (selected) => setState(() {
@@ -330,7 +346,7 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                           ),
                         if (_errors[HabitField.weekdays] != null)
                           Text(
-                            _errors[HabitField.weekdays]!,
+                            context.feedback(_errors[HabitField.weekdays]!),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                             ),
@@ -338,23 +354,31 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                       ],
                     ),
                   ),
-                  input(HabitField.startDate, 'Start date'),
-                  const Text(
-                    'YYYY-MM-DD. Past and future start dates are allowed.',
+                  input(HabitField.startDate, context.tr("Start date")),
+                  Text(
+                    context.tr(
+                      "YYYY-MM-DD. Past and future start dates are allowed.",
+                    ),
                   ),
-                  input(HabitField.reminder, 'Reminder time'),
-                  const Text(
-                    'Optional 24-hour HH:mm. Leave blank for no reminder time.',
+                  input(HabitField.reminder, context.tr("Reminder time")),
+                  Text(
+                    context.tr(
+                      "Optional 24-hour HH:mm. Leave blank for no reminder time.",
+                    ),
                   ),
-                  input(HabitField.timeZone, 'Time zone'),
-                  const Text(
-                    'Use an IANA zone, such as Africa/Cairo. The schedule follows this zone.',
+                  input(HabitField.timeZone, context.tr("Time zone")),
+                  Text(
+                    context.tr(
+                      "Use an IANA zone, such as Africa/Cairo. The schedule follows this zone.",
+                    ),
                   ),
-                  input(HabitField.notes, 'Notes', maxLines: 3),
+                  input(HabitField.notes, context.tr("Notes"), maxLines: 3),
                   if (preview != null) ...[
                     const SizedBox(height: 16),
                     Text(
-                      'Schedule preview · ${HabitSchedule.frequency(preview)}',
+                      context.tr("Schedule preview · {0}", [
+                        context.feedback(HabitSchedule.frequency(preview)),
+                      ]),
                     ),
                     Text(
                       HabitSchedule.next(
@@ -364,32 +388,37 @@ class _HabitEditorState extends ConsumerState<HabitEditorDialog> {
                     ),
                     Text(
                       preview.reminderMinute == null
-                          ? 'No reminder time'
-                          : 'Reminder time: ${HabitSchedule.time(preview.reminderMinute)} ${preview.timeZone}',
+                          ? context.tr("No reminder time")
+                          : context.tr("Reminder time: {0} {1}", [
+                              HabitSchedule.time(preview.reminderMinute),
+                              preview.timeZone,
+                            ]),
                     ),
                   ],
                   const SizedBox(height: 16),
                   if (_error != null) AppErrorBanner(message: _error!),
-                  if (_busy) const Text('Saving habit…'),
+                  if (_busy) Text(context.tr("Saving habit…")),
                   if (_uncertain)
                     OutlinedButton(
                       onPressed: _busy ? null : _checkSaved,
-                      child: const Text('Check saved habit'),
+                      child: Text(context.tr("Check saved habit")),
                     ),
                   FilledButton(
                     onPressed: enabled ? () => _save() : null,
                     child: Text(
-                      widget.habit == null ? 'Create habit' : 'Save habit',
+                      widget.habit == null
+                          ? context.tr("Create habit")
+                          : context.tr("Save habit"),
                     ),
                   ),
                   if (widget.habit != null)
                     TextButton(
                       onPressed: enabled ? () => _save(archive: true) : null,
-                      child: const Text('Archive habit'),
+                      child: Text(context.tr("Archive habit")),
                     ),
                   TextButton(
                     onPressed: _busy ? null : _cancel,
-                    child: const Text('Cancel'),
+                    child: Text(context.tr("Cancel")),
                   ),
                 ],
               ),

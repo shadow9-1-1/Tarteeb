@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/state/app_clock.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/lazy_sections.dart';
@@ -71,14 +72,22 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '${widget.mode == TaskMode.campus ? 'Campus' : 'Personal'} summary',
+                context.tr("{0} summary", [
+                  context.tr(
+                    widget.mode == TaskMode.campus ? 'Campus' : 'Personal',
+                  ),
+                ]),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
               Text(
                 widget.habitSection == null
-                    ? 'Completed tasks and recorded focus time for your selected dates.'
-                    : 'Review completed tasks, recorded focus time and habit performance.',
+                    ? context.tr(
+                        "Completed tasks and recorded focus time for your selected dates.",
+                      )
+                    : context.tr(
+                        "Review completed tasks, recorded focus time and habit performance.",
+                      ),
               ),
               const SizedBox(height: 16),
               SummaryRangeForm(
@@ -91,12 +100,12 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
                 children: [
                   TextButton(
                     onPressed: () => _apply(recent()),
-                    child: const Text('Last 7 days'),
+                    child: Text(context.tr("Last 7 days")),
                   ),
                   TextButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh summary'),
+                    label: Text(context.tr("Refresh summary")),
                   ),
                 ],
               ),
@@ -107,8 +116,10 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
           RepositoryStateView(
             sliver: true,
             state: ref.watch(summaryViewModelProvider((widget.mode, range))),
-            loadingLabel: 'Loading your summary',
-            errorMessage: 'Your summary could not be loaded. Please retry.',
+            loadingLabel: context.tr("Loading your summary"),
+            errorMessage: context.tr(
+              "Your summary could not be loaded. Please retry.",
+            ),
             onRetry: _refresh,
             builder: (summary) => _SummaryResults(
               summary: summary,
@@ -133,7 +144,11 @@ class _SummaryResults extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${summary.range.from} through ${summary.range.until} · ${summary.timeZone}',
+              context.tr("{0} through {1} · {2}", [
+                context.displayDate(summary.range.from),
+                context.displayDate(summary.range.until),
+                summary.timeZone,
+              ]),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -141,15 +156,15 @@ class _SummaryResults extends StatelessWidget {
               runSpacing: 12,
               children: [
                 SummaryMetric(
-                  label: 'Completed tasks',
+                  label: context.tr("Completed tasks"),
                   value: '${summary.completedTasks.length}',
                 ),
                 SummaryMetric(
-                  label: 'Recorded focus time',
-                  value: summary.focusTimeLabel,
+                  label: context.tr("Recorded focus time"),
+                  value: context.feedback(summary.focusTimeLabel),
                 ),
                 SummaryMetric(
-                  label: 'Recorded sessions',
+                  label: context.tr("Recorded sessions"),
                   value: '${summary.focusSessions.length}',
                 ),
               ],
@@ -157,20 +172,29 @@ class _SummaryResults extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               habitSection == null
-                  ? 'Dates include both endpoints. Tasks use their latest completion date. Focus sessions count on the date they ended, using recorded focus time rather than elapsed time.'
-                  : 'Both dates are included. Tasks count on completion. Repeating tasks count once per checked date. Focus time belongs to the day each session ended.',
+                  ? context.tr(
+                      "Dates include both endpoints. Tasks use their latest completion date. Focus sessions count on the date they ended, using recorded focus time rather than elapsed time.",
+                    )
+                  : context.tr(
+                      "Both dates are included. Tasks count on completion. Repeating tasks count once per checked date. Focus time belongs to the day each session ended.",
+                    ),
             ),
             if (summary.undatedCompletedTasks > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  '${summary.undatedCompletedTasks} completed tasks have no recorded completion date and are excluded from the date totals.',
+                  context.tr(
+                    "{0} completed tasks have no recorded completion date and are excluded from the date totals.",
+                    [summary.undatedCompletedTasks],
+                  ),
                 ),
               ),
             if (summary.isEmpty && habitSection == null)
-              const AppEmptyState(
-                title: 'No activity in this range',
-                message: 'Complete a task or save a focus session, or choose different dates.',
+              AppEmptyState(
+                title: context.tr("No activity in this range"),
+                message: context.tr(
+                  "Complete a task or save a focus session, or choose different dates.",
+                ),
               ),
           ],
         ),
@@ -181,7 +205,7 @@ class _SummaryResults extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 20),
             child: Text(
-              'Completed tasks in this range',
+              context.tr("Completed tasks in this range"),
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
@@ -195,8 +219,14 @@ class _SummaryResults extends StatelessWidget {
               title: Text(task.title),
               subtitle: Text(
                 task.repeat != null
-                    ? 'Completed occurrence · ${task.dueDate}'
-                    : 'Completed ${summary.localDate(task.completedAt!)}',
+                    ? context.tr("Completed occurrence · {0}", [
+                        context.displayDate(task.dueDate),
+                      ])
+                    : context.tr("Completed {0}", [
+                        context.displayDate(
+                          summary.localDate(task.completedAt!),
+                        ),
+                      ]),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () =>
@@ -210,7 +240,7 @@ class _SummaryResults extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 20),
             child: Text(
-              'Focus sessions in this range',
+              context.tr("Focus sessions in this range"),
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
@@ -222,9 +252,15 @@ class _SummaryResults extends StatelessWidget {
           return Card(
             child: ListTile(
               title: Text(
-                ProductivitySummary.formatDuration(session.durationSeconds),
+                context.feedback(
+                  ProductivitySummary.formatDuration(session.durationSeconds),
+                ),
               ),
-              subtitle: Text('Recorded ${summary.localDate(session.endedAt)}'),
+              subtitle: Text(
+                context.tr("Recorded {0}", [
+                  context.displayDate(summary.localDate(session.endedAt)),
+                ]),
+              ),
             ),
           );
         },

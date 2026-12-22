@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/repository_state_view.dart';
 import '../../tasks/domain/task_mode.dart';
@@ -65,13 +66,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                 child: TextButton.icon(
                   onPressed: () => context.go('/${widget.mode.name}'),
                   icon: const Icon(Icons.arrow_back),
-                  label: Text('${TaskNavigation.label(widget.mode)} dashboard'),
+                  label: Text(
+                    context.tr(
+                      '${TaskNavigation.label(widget.mode)} dashboard',
+                    ),
+                  ),
                 ),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  '${TaskNavigation.label(widget.mode)} calendar',
+                  context.tr("{0} calendar", [
+                    context.tr(TaskNavigation.label(widget.mode)),
+                  ]),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -80,15 +87,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                 child: OutlinedButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh calendar'),
+                  label: Text(context.tr("Refresh calendar")),
                 ),
               ),
               PublicHolidaysPanel(mode: widget.mode),
               RepositoryStateView(
                 state: ref.watch(calendarPageProvider(widget.mode)),
-                loadingLabel: 'Loading calendar',
-                errorMessage: 'Calendar could not be loaded. Please try again.',
-                retryLabel: 'Retry calendar',
+                loadingLabel: context.tr("Loading calendar"),
+                errorMessage: context.tr(
+                  "Calendar could not be loaded. Please try again.",
+                ),
+                retryLabel: context.tr("Retry calendar"),
                 onRetry: _refresh,
                 builder: (page) => _content(context, page),
               ),
@@ -104,7 +113,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Time zone: ${page.timeZone}'),
+        Text(context.tr("Time zone: {0}", [page.timeZone])),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -112,7 +121,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
           children: [
             OutlinedButton.icon(
               icon: const Icon(Icons.event_available_outlined),
-              label: const Text('Find free time'),
+              label: Text(context.tr("Find free time")),
               onPressed: () =>
                   showFreeIntervals(context, ref, page, widget.busyEntries),
             ),
@@ -121,9 +130,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             for (final view in CalendarView.values)
               ChoiceChip(
                 label: Text(switch (view) {
-                  CalendarView.day => 'Day',
-                  CalendarView.week => 'Week',
-                  CalendarView.month => 'Month',
+                  CalendarView.day => context.tr("Day"),
+                  CalendarView.week => context.tr("Week"),
+                  CalendarView.month => context.tr("Month"),
                 }),
                 selected: selection.view == view,
                 onSelected: (_) => model.select(selection.date, view),
@@ -144,7 +153,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
           runSpacing: 8,
           children: [
             IconButton(
-              tooltip: 'Previous ${selection.view.name}',
+              tooltip: context.tr("Previous {0}", [
+                context.tr(selection.view.name),
+              ]),
               onPressed: selection.move(-1) == null
                   ? null
                   : () => model.move(selection, -1),
@@ -152,7 +163,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             ),
             TextButton(
               onPressed: () => model.today(page.timeZone, selection.view),
-              child: const Text('Today'),
+              child: Text(context.tr("Today")),
             ),
             TextButton(
               onPressed: () async {
@@ -165,16 +176,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                   ),
                   firstDate: DateTime(1),
                   lastDate: DateTime(9999, 12, 31),
-                  helpText: 'Go to date',
+                  helpText: context.tr("Go to date"),
                 );
                 if (date != null && context.mounted) {
                   model.select(date, selection.view);
                 }
               },
-              child: const Text('Go to date'),
+              child: Text(context.tr("Go to date")),
             ),
             IconButton(
-              tooltip: 'Next ${selection.view.name}',
+              tooltip: context.tr("Next {0}", [
+                context.tr(selection.view.name),
+              ]),
               onPressed: selection.move(1) == null
                   ? null
                   : () => model.move(selection, 1),
@@ -184,9 +197,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
         ),
         if (widget.periodSummary case final summary?) summary(page),
         if (page.isEmpty)
-          const AppEmptyState(
-            title: 'No events in this period',
-            message: 'Tasks with dates, scheduled activities and calendar blocks will appear here.',
+          AppEmptyState(
+            title: context.tr("No events in this period"),
+            message: context.tr(
+              "Tasks with dates, scheduled activities and calendar blocks will appear here.",
+            ),
             icon: Icons.event_available_outlined,
           ),
         if (selection.view == CalendarView.month)

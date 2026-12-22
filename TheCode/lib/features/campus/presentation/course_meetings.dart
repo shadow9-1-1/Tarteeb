@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../domain/course_detail.dart';
 import '../domain/meeting_form.dart';
@@ -30,8 +31,10 @@ class CourseMeetings extends StatelessWidget {
       spacing: 8,
       children: [
         if (detail.meetings.isEmpty)
-          const Text(
-            'No weekly meetings yet. Add a lecture, lab or tutorial for this course.',
+          Text(
+            context.tr(
+              "No weekly meetings yet. Add a lecture, lab or tutorial for this course.",
+            ),
           ),
         for (final m in detail.meetings)
           Card(
@@ -43,7 +46,7 @@ class CourseMeetings extends StatelessWidget {
                 spacing: 4,
                 children: [
                   Text(
-                    '${meetingDays[m.weekday - 1]} · ${meetingTime(m.startMinute)}–${meetingTime(m.endMinute)}',
+                    '${context.tr(meetingDays[m.weekday - 1])} · ${meetingTime(m.startMinute)}–${meetingTime(m.endMinute)}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Text(
@@ -51,12 +54,16 @@ class CourseMeetings extends StatelessWidget {
                       if (m.title !=
                           '${detail.course.code} · ${m.meetingKind.label}')
                         m.title,
-                      m.meetingKind.label,
+                      context.tr(m.meetingKind.label),
                       if (m.room.isNotEmpty) m.room,
                     ].join(' · '),
                   ),
                   Text(
-                    '${m.validFrom} to ${m.validUntil} · ${m.timeZone}',
+                    context.tr("{0} to {1} · {2}", [
+                      context.displayDate(m.validFrom),
+                      context.displayDate(m.validUntil),
+                      m.timeZone,
+                    ]),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   Wrap(
@@ -65,12 +72,12 @@ class CourseMeetings extends StatelessWidget {
                       TextButton.icon(
                         onPressed: () => open(meeting: m),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Edit meeting'),
+                        label: Text(context.tr("Edit meeting")),
                       ),
                       TextButton.icon(
                         onPressed: () => open(meeting: m, archive: true),
                         icon: const Icon(Icons.archive_outlined),
-                        label: const Text('Archive meeting'),
+                        label: Text(context.tr("Archive meeting")),
                       ),
                     ],
                   ),
@@ -83,7 +90,7 @@ class CourseMeetings extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => open(),
             icon: const Icon(Icons.add),
-            label: const Text('Add meeting'),
+            label: Text(context.tr("Add meeting")),
           ),
         ),
       ],

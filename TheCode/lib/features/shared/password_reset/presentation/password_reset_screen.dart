@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -45,25 +46,29 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
     return PopScope(
       canPop: !state.busy,
       child: OnboardingFrame(
-        title: sent ? 'Check your email' : 'Reset your password',
+        title: sent
+            ? context.tr("Check your email")
+            : context.tr("Reset your password"),
         subtitle: sent
-            ? 'Follow the instructions to choose a new password.'
-            : 'Enter your email to request password reset instructions.',
+            ? context.tr("Follow the instructions to choose a new password.")
+            : context.tr(
+                "Enter your email to request password reset instructions.",
+              ),
         onBack: state.busy ? null : widget.onSignIn,
         children: [
           if (!available)
-            const Text('Password reset is unavailable in this preview.')
+            Text(context.tr("Password reset is unavailable in this preview."))
           else if (sent)
             Semantics(
               liveRegion: true,
-              child: const Text(passwordResetConfirmation),
+              child: Text(context.tr(passwordResetConfirmation)),
             )
           else ...[
             Form(
               key: _form,
               child: AutofillGroup(
                 child: AppTextField(
-                  label: 'Email',
+                  label: context.tr("Email"),
                   controller: _email,
                   validator: RegistrationValidation.email,
                   errorText: state.emailError,
@@ -88,23 +93,23 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
               label:
                   state.status == PasswordResetStatus.throttled ||
                       state.status == PasswordResetStatus.failure
-                  ? 'Try again'
-                  : 'Send reset email',
+                  ? context.tr("Try again")
+                  : context.tr("Send reset email"),
               isLoading: state.busy,
-              loadingLabel: 'Sending request',
+              loadingLabel: context.tr("Sending request"),
               onPressed: _submit,
             ),
           ],
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: 'Back to sign in',
+            label: context.tr("Back to sign in"),
             variant: sent ? AppButtonVariant.primary : AppButtonVariant.text,
             onPressed: state.busy ? null : widget.onSignIn,
           ),
           if (sent) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Use another email',
+              label: context.tr("Use another email"),
               variant: AppButtonVariant.text,
               onPressed: () {
                 _email.clear();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -58,13 +59,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     return PopScope(
       canPop: !state.busy,
       child: OnboardingFrame(
-        title: 'Your next chapter starts here',
-        subtitle: 'Create your private Tarteeb account.',
+        title: context.tr("Your next chapter starts here"),
+        subtitle: context.tr("Create your private Tarteeb account."),
         onBack: state.busy ? null : widget.onBack,
         children: [
           if (pending)
-            const Text(
-              'Your account is ready. Finish saving your private profile to continue.',
+            Text(
+              context.tr(
+                "Your account is ready. Finish saving your private profile to continue.",
+              ),
             )
           else
             Form(
@@ -75,7 +78,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 emailValidator: RegistrationValidation.email,
                 passwordValidator: RegistrationValidation.password,
                 newPassword: true,
-                passwordHelper: 'Use at least 6 characters.',
+                passwordHelper: context.tr("Use at least 6 characters."),
                 enabled: !state.busy,
                 onSubmit: _submit,
               ),
@@ -86,14 +89,16 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           ],
           const SizedBox(height: AppSpacing.lg),
           AppButton(
-            label: pending ? 'Retry setup' : 'Create account',
+            label: pending
+                ? context.tr("Retry setup")
+                : context.tr("Create account"),
             isLoading: state.busy,
-            loadingLabel: 'Creating your private account',
+            loadingLabel: context.tr("Creating your private account"),
             onPressed: _submit,
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: 'Already have an account? Sign in',
+            label: context.tr("Already have an account? Sign in"),
             variant: AppButtonVariant.text,
             onPressed: state.busy ? null : widget.onSignIn,
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../domain/calendar.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../reminders/domain/reminder.dart';
@@ -40,7 +41,7 @@ class CalendarAgenda extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        if (day.entries.isEmpty) const Text('No events'),
+        if (day.entries.isEmpty) Text(context.tr("No events")),
         for (final entry in day.entries)
           CalendarEntryCard(entry: entry, timeZone: timeZone, mode: mode),
       ],
@@ -75,7 +76,7 @@ class CalendarEntryCard extends StatelessWidget {
             Text(entry.title, style: Theme.of(context).textTheme.titleSmall),
             Text(
               entry.allDay
-                  ? 'All day · ${entry.detail}'
+                  ? context.tr("All day · {0}", [entry.detail])
                   : entry.until == null
                   ? time(entry.at!)
                   : '${time(entry.at!)} – ${time(entry.until!)}',
@@ -135,13 +136,13 @@ class CalendarMonthView extends StatelessWidget {
               TableRow(
                 children: [
                   for (final day in [
-                    'Mon',
-                    'Tue',
-                    'Wed',
-                    'Thu',
-                    'Fri',
-                    'Sat',
-                    'Sun',
+                    context.tr("Mon"),
+                    context.tr("Tue"),
+                    context.tr("Wed"),
+                    context.tr("Thu"),
+                    context.tr("Fri"),
+                    context.tr("Sat"),
+                    context.tr("Sun"),
                   ])
                     Padding(padding: const EdgeInsets.all(8), child: Text(day)),
                 ],
@@ -161,8 +162,14 @@ class CalendarMonthView extends StatelessWidget {
                                     onPressed: () => onDay(day.date),
                                     child: Text(
                                       '${day.date.day}',
-                                      semanticsLabel:
-                                          'Open ${MaterialLocalizations.of(context).formatFullDate(day.date)}, ${day.entries.length} events',
+                                      semanticsLabel: context.tr(
+                                        "Open {0}, {1} events",
+                                        [
+                                          MaterialLocalizations.of(context)
+                                              .formatFullDate(day.date),
+                                          day.entries.length,
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   for (final entry in day.entries)
@@ -178,7 +185,7 @@ class CalendarMonthView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Text('Event details'),
+          Text(context.tr("Event details")),
           CalendarAgenda(
             mode: page.mode,
             days: page.days.where((day) => day.entries.isNotEmpty).toList(),

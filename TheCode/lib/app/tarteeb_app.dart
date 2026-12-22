@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/l10n/app_strings.dart';
+import '../features/shared/settings/domain/language_repository.dart';
+import '../features/shared/settings/presentation/language_menu.dart';
 import '../core/diagnostics/runtime_error_boundary.dart';
 import '../features/onboarding/domain/default_mode_repository.dart';
 import '../features/onboarding/application/default_mode_view_model.dart';
@@ -107,6 +110,16 @@ class _TarteebAppState extends State<TarteebApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
+    supportedLocales: appLocales,
+    localizationsDelegates: appDelegates,
+    locale: switch (context
+        .dependOnInheritedWidgetOfExactType<LanguageScope>()
+        ?.state
+        .language) {
+      AppLanguage.ar => const Locale('ar'),
+      AppLanguage.en => const Locale('en'),
+      _ => null,
+    },
     builder: (context, child) => ListenableBuilder(
       listenable: _navigation,
       builder: (context, _) => ReminderLifecycle(
@@ -130,7 +143,7 @@ class _TarteebAppState extends State<TarteebApp> {
         ),
       ),
     ),
-    title: 'Tarteeb',
+    onGenerateTitle: (context) => context.tr('Tarteeb'),
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,

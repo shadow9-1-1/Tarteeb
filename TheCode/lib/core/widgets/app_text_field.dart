@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_tokens.dart';
 
 /// A Form-compatible input. [errorText] is a caller-owned server error and
@@ -65,6 +66,19 @@ class AppTextField extends StatelessWidget {
       Semantics(
         label: label,
         child: TextFormField(
+          textDirection:
+              keyboardType == TextInputType.emailAddress ||
+                  keyboardType == TextInputType.url ||
+                  keyboardType == TextInputType.number ||
+                  keyboardType == TextInputType.datetime ||
+                  autofillHints?.any(
+                        (hint) =>
+                            hint == AutofillHints.password ||
+                            hint == AutofillHints.newPassword,
+                      ) ==
+                      true
+              ? TextDirection.ltr
+              : null,
           controller: controller,
           initialValue: initialValue,
           validator: validator,
@@ -72,10 +86,10 @@ class AppTextField extends StatelessWidget {
           // A widget rather than a single-line error string preserves long messages.
           errorBuilder: (context, message) => Semantics(
             liveRegion: true,
-            label: '$label: $message',
+            label: '$label: ${context.feedback(message)}',
             excludeSemantics: true,
             child: Text(
-              message,
+              context.feedback(message),
               style: Theme.of(context).textTheme.bodySmall!
                   .copyWith(color: Theme.of(context).colorScheme.error),
             ),

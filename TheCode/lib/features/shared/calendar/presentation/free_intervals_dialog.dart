@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/state/app_clock.dart';
 import '../../../../core/widgets/repository_error.dart';
 import '../../planning/domain/planning_records.dart';
@@ -87,14 +88,16 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
-          title: const Text('No task fits this interval'),
-          content: const Text(
-            'Choose a longer future interval or add an open task. Tasks with separate linked blocks are excluded.',
+          title: Text(context.tr("No task fits this interval")),
+          content: Text(
+            context.tr(
+              "Choose a longer future interval or add an open task. Tasks with separate linked blocks are excluded.",
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: Text(context.tr("Close")),
             ),
           ],
         ),
@@ -112,8 +115,9 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
     if (mounted &&
         saved == true &&
         identical(widget.repository, ref.read(calendarRepositoryProvider))) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Task schedule saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr("Task schedule saved."))),
+      );
       Navigator.pop(context);
     }
   }
@@ -123,8 +127,10 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
     if (!identical(widget.repository, ref.watch(calendarRepositoryProvider))) {
       return AlertDialog(
         scrollable: true,
-        content: const Text(
-          'Your account changed. Reopen the calendar to check availability.',
+        content: Text(
+          context.tr(
+            "Your account changed. Reopen the calendar to check availability.",
+          ),
         ),
         actions: [_close()],
       );
@@ -166,17 +172,22 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
                   Expanded(
                     child: Text(
                       page.mode == TaskMode.personal
-                          ? 'Working hours'
-                          : 'Study hours',
+                          ? context.tr("Working hours")
+                          : context.tr("Study hours"),
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
                   _close(),
                 ],
               ),
-              Text('Time zone: ${page.timeZone}'),
+              Text(context.tr("Time zone: {0}", [page.timeZone])),
               const SizedBox(height: 16),
-              input('Date', _date, (s) => _date = s, hint: 'YYYY-MM-DD'),
+              input(
+                context.tr("Date"),
+                _date,
+                (s) => _date = s,
+                hint: 'YYYY-MM-DD',
+              ),
               const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -192,29 +203,39 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
                     children: [
                       SizedBox(
                         width: width,
-                        child: input('Start time', _from, (s) => _from = s),
+                        child: input(
+                          context.tr("Start time"),
+                          _from,
+                          (s) => _from = s,
+                        ),
                       ),
                       SizedBox(
                         width: width,
-                        child: input('End time', _until, (s) => _until = s),
+                        child: input(
+                          context.tr("End time"),
+                          _until,
+                          (s) => _until = s,
+                        ),
                       ),
                     ],
                   );
                 },
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Use 24-hour time. End at 24:00 to include the rest of the day.',
+              Text(
+                context.tr(
+                  "Use 24-hour time. End at 24:00 to include the rest of the day.",
+                ),
               ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: loading ? null : _search,
                 child: Text(
                   loading
-                      ? 'Checking calendar…'
+                      ? context.tr("Checking calendar…")
                       : records?.hasError == true
-                      ? 'Retry search'
-                      : 'Check availability',
+                      ? context.tr("Retry search")
+                      : context.tr("Check availability"),
                 ),
               ),
               const SizedBox(height: 12),
@@ -222,7 +243,7 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
                 liveRegion: true,
                 child: _error != null
                     ? Text(
-                        _error!,
+                        context.feedback(_error!),
                         style: TextStyle(color: theme.colorScheme.error),
                       )
                     : records == null
@@ -233,7 +254,9 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
                         error: (error, _) => Text(
                           repositoryReadMessage(
                             error,
-                            'Availability could not be checked. Please try again.',
+                            context.tr(
+                              "Availability could not be checked. Please try again.",
+                            ),
                           ),
                         ),
                         data: (snapshot) {
@@ -260,7 +283,7 @@ class _FreeIntervalsDialogState extends ConsumerState<_FreeIntervalsDialog> {
   }
 
   Widget _close() => IconButton(
-    tooltip: 'Close',
+    tooltip: context.tr("Close"),
     icon: const Icon(Icons.close),
     onPressed: () => Navigator.of(context).pop(),
   );
@@ -288,8 +311,10 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (intervals.isEmpty) {
-      return const Text(
-        'No free time in these hours. Try another date or a wider range.',
+      return Text(
+        context.tr(
+          "No free time in these hours. Try another date or a wider range.",
+        ),
       );
     }
     final theme = Theme.of(context);
@@ -297,7 +322,7 @@ class _Results extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Free intervals (${intervals.length})',
+          context.tr("Free intervals ({0})", [intervals.length]),
           style: theme.textTheme.titleMedium,
         ),
         for (final interval in intervals)
@@ -313,7 +338,7 @@ class _Results extends StatelessWidget {
                 ),
                 TextButton(
                   onPressed: () => preview(interval),
-                  child: const Text('Preview tasks'),
+                  child: Text(context.tr("Preview tasks")),
                 ),
               ],
             ),

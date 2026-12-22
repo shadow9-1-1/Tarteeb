@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -8,6 +9,7 @@ import '../application/account_settings_view_model.dart';
 import '../domain/app_settings.dart';
 import '../domain/profile_preferences.dart';
 import 'profile_name_field.dart';
+import 'language_menu.dart';
 import 'settings_sync_status.dart';
 
 class PreferencesScreen extends StatelessWidget {
@@ -111,18 +113,20 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
               context: context,
               builder: (context) => AlertDialog(
                 scrollable: true,
-                title: const Text('Discard unsaved changes?'),
-                content: const Text(
-                  'Your saved profile and preferences will stay as they were.',
+                title: Text(context.tr("Discard unsaved changes?")),
+                content: Text(
+                  context.tr(
+                    "Your saved profile and preferences will stay as they were.",
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Keep editing'),
+                    child: Text(context.tr("Keep editing")),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Discard changes'),
+                    child: Text(context.tr("Discard changes")),
                   ),
                 ],
               ),
@@ -173,15 +177,16 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Preferences'),
+          title: Text(context.tr("Preferences")),
           leading: IconButton(
-            tooltip: 'Back',
+            tooltip: context.tr("Back"),
             icon: const Icon(Icons.arrow_back),
             onPressed: state.saving ? null : _leave,
           ),
           actions: [
+            const LanguageMenu(),
             IconButton(
-              tooltip: 'Sign out',
+              tooltip: context.tr("Sign out"),
               icon: const Icon(Icons.logout),
               onPressed: widget.onSignOut,
             ),
@@ -196,8 +201,10 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Your preferences are saved to your private profile. This device keeps a copy for faster startup.',
+                  Text(
+                    context.tr(
+                      "Your preferences are saved to your private profile. This device keeps a copy for faster startup.",
+                    ),
                   ),
                   SettingsSyncStatus(model: widget.model),
                   const SizedBox(height: AppSpacing.md),
@@ -211,15 +218,15 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                     isExpanded: true,
                     itemHeight: null,
                     initialValue: _theme,
-                    decoration: const InputDecoration(labelText: 'Theme'),
+                    decoration: InputDecoration(labelText: context.tr("Theme")),
                     items: [
                       for (final theme in ThemePreference.values)
                         DropdownMenuItem(
                           value: theme,
                           child: Text(switch (theme) {
-                            ThemePreference.system => 'System',
-                            ThemePreference.light => 'Light',
-                            ThemePreference.dark => 'Dark',
+                            ThemePreference.system => context.tr("System"),
+                            ThemePreference.light => context.tr("Light"),
+                            ThemePreference.dark => context.tr("Dark"),
                           }),
                         ),
                     ],
@@ -229,19 +236,23 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppTextField(
-                    label: 'Time zone',
+                    label: context.tr("Time zone"),
                     controller: _zone,
                     enabled: !state.saving,
-                    helperText: 'IANA name, for example Africa/Cairo',
+                    helperText: context.tr(
+                      "IANA name, for example Africa/Cairo",
+                    ),
                     onChanged: (_) => _edit(() {}),
                     validator: (value) =>
                         ProfilePreferences.validTimeZone((value ?? '').trim())
                         ? null
-                        : 'Enter a valid IANA time zone.',
+                        : context.tr("Enter a valid IANA time zone."),
                   ),
                   PreferenceSwitch(
-                    label: 'Notifications',
-                    subtitle: 'Pause or resume this device’s saved reminders. Permission is requested when you save a reminder.',
+                    label: context.tr("Notifications"),
+                    subtitle: context.tr(
+                      "Pause or resume this device’s saved reminders. Permission is requested when you save a reminder.",
+                    ),
                     value: _notifications,
                     onChanged: state.saving
                         ? null
@@ -249,17 +260,17 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Focus preferences',
+                    context.tr("Focus preferences"),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   for (var i = 0; i < _numbers.length; i++) ...[
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
                       label: [
-                        'Session minutes',
-                        'Short break minutes',
-                        'Long break minutes',
-                        'Sessions before long break',
+                        context.tr("Session minutes"),
+                        context.tr("Short break minutes"),
+                        context.tr("Long break minutes"),
+                        context.tr("Sessions before long break"),
                       ][i],
                       controller: _numbers[i],
                       enabled: !state.saving,
@@ -270,26 +281,29 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                         final max = [180, 60, 60, 12][i];
                         return parsed != null && parsed >= 1 && parsed <= max
                             ? null
-                            : 'Enter a whole number from 1 to $max.';
+                            : context.tr(
+                                "Enter a whole number from 1 to {0}.",
+                                [max],
+                              );
                       },
                     ),
                   ],
                   PreferenceSwitch(
-                    label: 'Auto-start breaks',
+                    label: context.tr("Auto-start breaks"),
                     value: _breaks,
                     onChanged: state.saving
                         ? null
                         : (value) => _edit(() => _breaks = value),
                   ),
                   PreferenceSwitch(
-                    label: 'Auto-start sessions',
+                    label: context.tr("Auto-start sessions"),
                     value: _sessions,
                     onChanged: state.saving
                         ? null
                         : (value) => _edit(() => _sessions = value),
                   ),
                   PreferenceSwitch(
-                    label: 'Sound',
+                    label: context.tr("Sound"),
                     value: _sound,
                     onChanged: state.saving
                         ? null
@@ -300,12 +314,12 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
                   if (state.saved && _savedHere && !_edited)
                     Semantics(
                       liveRegion: true,
-                      child: const Text('Preferences saved.'),
+                      child: Text(context.tr("Preferences saved.")),
                     ),
                   const SizedBox(height: AppSpacing.md),
                   AppButton(
-                    label: 'Save preferences',
-                    loadingLabel: 'Saving preferences',
+                    label: context.tr("Save preferences"),
+                    loadingLabel: context.tr("Saving preferences"),
                     isLoading: state.saving,
                     onPressed: _save,
                   ),
@@ -360,7 +374,7 @@ class PreferencesRestoreScreen extends StatelessWidget {
       appBar: onBack == null
           ? null
           : AppBar(
-              title: const Text('Preferences'),
+              title: Text(context.tr("Preferences")),
               leading: BackButton(onPressed: onBack),
             ),
       body: SafeArea(
@@ -372,24 +386,24 @@ class PreferencesRestoreScreen extends StatelessWidget {
               children: [
                 if (model.state.fromCache) ...[
                   if (model.state.status == AccountSettingsStatus.refreshing)
-                    const Text('Checking for updated preferences'),
+                    Text(context.tr("Checking for updated preferences")),
                   SettingsSyncStatus(model: model),
                 ] else if (model.state.status == AccountSettingsStatus.failed)
                   AppErrorBanner(
                     message: model.state.message!,
-                    actionLabel: 'Retry',
+                    actionLabel: context.tr("Retry"),
                     onAction: model.restore,
                   )
                 else if (model.state.ready)
-                  const Text('Preferences restored.')
+                  Text(context.tr("Preferences restored."))
                 else ...[
                   const CircularProgressIndicator(),
                   const SizedBox(height: AppSpacing.md),
-                  const Text('Restoring your preferences'),
+                  Text(context.tr("Restoring your preferences")),
                 ],
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
-                  label: 'Sign out',
+                  label: context.tr("Sign out"),
                   variant: AppButtonVariant.text,
                   onPressed: onSignOut,
                 ),

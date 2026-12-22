@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../domain/course_metrics.dart';
 
 class CourseProgress extends StatelessWidget {
@@ -28,29 +29,45 @@ class CourseProgress extends StatelessWidget {
           children: [
             Semantics(
               header: true,
-              child: Text('Course progress', style: theme.textTheme.titleLarge),
+              child: Text(
+                context.tr("Course progress"),
+                style: theme.textTheme.titleLarge,
+              ),
             ),
             const SizedBox(height: 16),
-            Text('Study time', style: theme.textTheme.labelLarge),
+            Text(context.tr("Study time"), style: theme.textTheme.labelLarge),
             Text(
-              '${metrics.studyMinutes} min${seconds == 0 ? '' : ' $seconds sec'}',
+              context.tr("{0} min{1}", [
+                metrics.studyMinutes,
+                seconds == 0 ? '' : context.tr(' {0} sec', [seconds]),
+              ]),
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: theme.colorScheme.primary,
               ),
             ),
             Text(
               runs == 0
-                  ? 'No focus sessions recorded yet.'
-                  : '$runs saved focus ${runs == 1 ? 'session' : 'sessions'}',
+                  ? context.tr("No focus sessions recorded yet.")
+                  : context.tr("{0} saved focus {1}", [
+                      runs,
+                      context.tr(runs == 1 ? 'session' : 'sessions'),
+                    ]),
             ),
             const Divider(height: 32),
-            Text('Assignment completion', style: theme.textTheme.labelLarge),
+            Text(
+              context.tr("Assignment completion"),
+              style: theme.textTheme.labelLarge,
+            ),
             if (completion == null)
-              const Text('No assignments to measure yet.')
+              Text(context.tr("No assignments to measure yet."))
             else ...[
               const SizedBox(height: 6),
               Text(
-                '${metrics.completed} of ${metrics.total} completed · $percent',
+                context.tr("{0} of {1} completed · {2}", [
+                  metrics.completed,
+                  metrics.total,
+                  percent,
+                ]),
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 10),
@@ -58,13 +75,13 @@ class CourseProgress extends StatelessWidget {
                 value: completion,
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(4),
-                semanticsLabel: 'Assignment completion',
+                semanticsLabel: context.tr("Assignment completion"),
               ),
               const SizedBox(height: 6),
               Text(
                 metrics.remaining == 0
-                    ? 'All assignments complete'
-                    : '${metrics.remaining} remaining',
+                    ? context.tr("All assignments complete")
+                    : context.tr("{0} remaining", [metrics.remaining]),
               ),
             ],
           ],

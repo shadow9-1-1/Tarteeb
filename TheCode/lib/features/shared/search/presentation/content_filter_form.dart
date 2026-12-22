@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../../tasks/domain/task.dart';
 import '../../tasks/domain/task_mode.dart';
@@ -65,7 +66,7 @@ class _ContentFilterFormState extends State<ContentFilterForm> {
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
-        const DropdownMenuItem(value: null, child: Text('All')),
+        DropdownMenuItem(value: null, child: Text(context.tr("All"))),
         for (final option in options)
           DropdownMenuItem(value: option, child: Text(text(option))),
       ],
@@ -80,9 +81,9 @@ class _ContentFilterFormState extends State<ContentFilterForm> {
       TextField(
         controller: _text,
         maxLength: 200,
-        decoration: const InputDecoration(
-          labelText: 'Search content',
-          hintText: 'Title, notes, tags or course',
+        decoration: InputDecoration(
+          labelText: context.tr("Search content"),
+          hintText: context.tr("Title, notes, tags or course"),
           prefixIcon: Icon(Icons.search),
         ),
         textInputAction: TextInputAction.search,
@@ -94,29 +95,31 @@ class _ContentFilterFormState extends State<ContentFilterForm> {
         runSpacing: 12,
         children: [
           _select(
-            'Mode',
+            context.tr("Mode"),
             _mode,
             TaskMode.values,
-            (mode) => mode == TaskMode.campus ? 'Campus' : 'Personal',
+            (mode) => mode == TaskMode.campus
+                ? context.tr("Campus")
+                : context.tr("Personal"),
             (value) => setState(() => _mode = value),
           ),
           _select(
-            'Status',
+            context.tr("Status"),
             _status,
             TaskStatus.values,
-            (status) => status.label,
+            (status) => context.tr(status.label),
             (value) => setState(() => _status = value),
           ),
           _select(
-            'Priority',
+            context.tr("Priority"),
             _priority,
             TaskPriority.values,
-            (priority) => priority.label,
+            (priority) => context.tr(priority.label),
             (value) => setState(() => _priority = value),
           ),
           for (final (label, controller) in [
-            ('From date', _from),
-            ('Through date', _until),
+            (context.tr("From date"), _from),
+            (context.tr("Through date"), _until),
           ])
             SizedBox(
               width: 210,
@@ -133,12 +136,16 @@ class _ContentFilterFormState extends State<ContentFilterForm> {
         ],
       ),
       const SizedBox(height: 12),
-      const Text(
-        'Status and priority apply to tasks. Dates include deadlines and scheduled activity; undated content is excluded when a date is set.',
+      Text(
+        context.tr(
+          "Status and priority apply to tasks. Dates include deadlines and scheduled activity; undated content is excluded when a date is set.",
+        ),
       ),
       const SizedBox(height: 8),
-      const Text(
-        'Times use your profile time zone. Recurring meetings and habits use their schedule dates.',
+      Text(
+        context.tr(
+          "Times use your profile time zone. Recurring meetings and habits use their schedule dates.",
+        ),
       ),
       if (_error ?? widget.query.error case final error?) ...[
         const SizedBox(height: 8),
@@ -152,11 +159,11 @@ class _ContentFilterFormState extends State<ContentFilterForm> {
           FilledButton.icon(
             onPressed: _apply,
             icon: const Icon(Icons.search),
-            label: const Text('Apply filters'),
+            label: Text(context.tr("Apply filters")),
           ),
           TextButton(
             onPressed: widget.onClear,
-            child: const Text('Clear filters'),
+            child: Text(context.tr("Clear filters")),
           ),
         ],
       ),

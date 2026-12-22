@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/calendar/application/calendar_view_model.dart';
@@ -49,10 +50,12 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(persistentTasksEnabledProvider)) {
-      return const SliverToBoxAdapter(
+      return SliverToBoxAdapter(
         child: AppEmptyState(
-          title: 'Campus reminders need a signed-in workspace',
-          message: 'Sign in to manage reminders for your saved courses.',
+          title: context.tr("Campus reminders need a signed-in workspace"),
+          message: context.tr(
+            "Sign in to manage reminders for your saved courses.",
+          ),
         ),
       );
     }
@@ -69,61 +72,73 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
                 TextButton.icon(
                   onPressed: () => context.go('/campus'),
                   icon: const Icon(Icons.arrow_back),
-                  label: const Text('Campus dashboard'),
+                  label: Text(context.tr("Campus dashboard")),
                 ),
                 TextButton(
                   onPressed: () => context.go('/campus/assignments'),
-                  child: const Text('Assignments'),
+                  child: Text(context.tr("Assignments")),
                 ),
                 OutlinedButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh'),
+                  label: Text(context.tr("Refresh")),
                 ),
                 TextButton(
                   onPressed: () => context.go('/preferences'),
-                  child: const Text('Notification preferences'),
+                  child: Text(context.tr("Notification preferences")),
                 ),
               ],
             ),
             Semantics(
               header: true,
               child: Text(
-                'Campus reminders',
+                context.tr("Campus reminders"),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            const Text(
-              'Saved on this device. Enable Notifications in Preferences, then save a reminder.',
+            Text(
+              context.tr(
+                "Saved on this device. Enable Notifications in Preferences, then save a reminder.",
+              ),
             ),
             const SizedBox(height: 16),
             RepositoryStateView(
               state: ref.watch(campusRemindersProvider),
-              loadingLabel: 'Loading Campus reminders',
-              errorMessage:
-                  'Reminder sources could not be loaded. Please retry.',
+              loadingLabel: context.tr("Loading Campus reminders"),
+              errorMessage: context.tr(
+                "Reminder sources could not be loaded. Please retry.",
+              ),
               onRetry: _refresh,
               builder: (data) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Times shown in ${data.timeZone}.'),
+                  Text(context.tr("Times shown in {0}.", [data.timeZone])),
                   _section(
-                    'Assignment deadlines',
+                    context.tr("Assignment deadlines"),
                     data.assignments,
                     data,
-                    'No upcoming assignment deadlines for active courses.',
+                    context.tr(
+                      "No upcoming assignment deadlines for active courses.",
+                    ),
                   ),
                   _section(
-                    'Exams and course events',
+                    context.tr("Exams and course events"),
                     data.events,
                     data,
-                    'No upcoming course-linked exams or events.',
+                    context.tr("No upcoming course-linked exams or events."),
                   ),
                   const SizedBox(height: 16),
                   TextButton.icon(
                     icon: const Icon(Icons.date_range),
                     label: Text(
-                      'Class week: ${_date(data.week.start)} – ${_date(data.week.end.subtract(const Duration(days: 1)))}',
+                      context.tr("Class week: {0} – {1}", [
+                        context.displayDate(_date(data.week.start)),
+                        context.displayDate(
+                          _date(
+                            data.week.end.subtract(const Duration(days: 1)),
+                          ),
+                        ),
+                      ]),
                     ),
                     onPressed: () async {
                       final date = await showDatePicker(
@@ -139,14 +154,18 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
                       }
                     },
                   ),
-                  const Text(
-                    'Each class reminder applies to the selected occurrence only.',
+                  Text(
+                    context.tr(
+                      "Each class reminder applies to the selected occurrence only.",
+                    ),
                   ),
                   _section(
-                    'Classes',
+                    context.tr("Classes"),
                     data.classes,
                     data,
-                    'No upcoming classes in this week for active courses.',
+                    context.tr(
+                      "No upcoming classes in this week for active courses.",
+                    ),
                   ),
                 ],
               ),
@@ -188,7 +207,7 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
                 Text(item.courseLabel),
                 Text(
                   item.target.date != null
-                      ? 'Due ${item.target.date} · All day'
+                      ? context.tr("Due {0} · All day", [item.target.date])
                       : _time(item.target.at!, data.timeZone),
                 ),
                 ReminderControl(

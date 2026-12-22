@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/domain/field_validation.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/state/repository_async.dart';
@@ -124,17 +125,21 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
         // A timeout may follow a commit. Resolve this ID before any retry.
         final id = _submitted!.metadata.id;
         final saved = await _repository.fetch(id, _mode);
-        if (!_current()) return;
+        if (!mounted || !_current()) return;
         if (saved == null) {
           _uncertain = false;
-          _message = 'The $_name was not saved. You can try again.';
+          _message = context.tr("The {0} was not saved. You can try again.", [
+            context.tr(_name),
+          ]);
         } else if (mapEquals(saved.fields, _submitted!.fields)) {
           ref.invalidate(calendarEvents.item((_mode, id)));
           ref.invalidate(calendarEvents.list(_mode));
           ref.read(planningRevisionProvider(_mode).notifier).changed();
         } else {
-          _message =
-              'The $_name changed. Close this form and refresh the course.';
+          _message = context.tr(
+            "The {0} changed. Close this form and refresh the course.",
+            [context.tr(_name)],
+          );
         }
       } else {
         final metadata = _submitted?.metadata ?? _repository.newMetadata();
@@ -165,13 +170,15 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
                       c.title == widget.course.title,
                 ) ||
                 !event.startsAt.isAfter(ref.read(appClockProvider)())) {
-              _message = 'This slot is no longer available. Close the form and choose again.';
+              _message = context.tr(
+                "This slot is no longer available. Close the form and choose again.",
+              );
               return false;
             }
             return true;
           },
         );
-        if (!_current()) return;
+        if (!mounted || !_current()) return;
         if (!confirmed) {
           if (widget.suggestion != null) {
             ref.invalidate(timetableRecordsProvider);
@@ -180,25 +187,29 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
         }
         final mutation = calendarEvents.mutations(_mode);
         final result = await ref.read(mutation.notifier).create(_submitted!);
-        if (!_current()) return;
+        if (!mounted || !_current()) return;
         if (result == null) {
-          throw ref.read(mutation).error ?? StateError('Save unavailable');
+          throw ref.read(mutation).error ??
+              StateError(context.tr("Save unavailable"));
         }
       }
       if (mounted && _message == null) {
         Navigator.pop(context, widget.suggestion == null ? null : true);
       }
     } catch (error) {
+      if (!mounted) return;
       if (_uncertain) {
         _message = repositoryReadMessage(
           error,
-          'Could not check the $_name. Try again.',
+          context.tr("Could not check the {0}. Try again.", [
+            context.tr(_name),
+          ]),
         );
       } else {
         _uncertain = repositoryFailure(error).writeMayHaveCommitted;
         _message = repositoryWriteMessage(
           error,
-          'Could not save the $_name. Try again.',
+          context.tr("Could not save the {0}. Try again.", [context.tr(_name)]),
         );
       }
     } finally {
@@ -274,12 +285,14 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        errorText: _errors[field],
+        errorText: context.validation(_errors[field]),
         errorMaxLines: 8,
         suffixIcon: icon == null
             ? null
             : IconButton(
-                tooltip: 'Choose ${label.toLowerCase()}',
+                tooltip: context.tr("Choose {0}", [
+                  context.tr(label.toLowerCase()),
+                ]),
                 icon: Icon(icon),
                 onPressed: _enabled ? () => _pick(field) : null,
               ),
@@ -295,12 +308,12 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
         _repository.ownerId != course.metadata.ownerId ||
         course.archived) {
       return AlertDialog(
-        title: const Text('Course unavailable'),
-        content: const Text('Choose an active course in this account.'),
+        title: Text(context.tr("Course unavailable")),
+        content: Text(context.tr("Choose an active course in this account.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr("Close")),
           ),
         ],
       );
@@ -322,7 +335,9 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
                 Semantics(
                   header: true,
                   child: Text(
-                    widget.study ? 'Schedule study session' : 'Add exam',
+                    widget.study
+                        ? context.tr("Schedule study session")
+                        : context.tr("Add exam"),
                     style: theme.textTheme.headlineSmall,
                   ),
                 ),
@@ -338,33 +353,44 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
                 ),
                 _field(
                   CourseEventField.date,
-                  widget.study ? 'Study date' : 'Exam date',
+                  widget.study
+                      ? context.tr("Study date")
+                      : context.tr("Exam date"),
                   hint: 'YYYY-MM-DD',
                   icon: Icons.calendar_today_outlined,
                 ),
                 _field(
                   CourseEventField.time,
-                  'Start time',
+                  context.tr("Start time"),
                   hint: 'HH:mm',
                   icon: Icons.schedule,
                 ),
                 _field(
                   CourseEventField.duration,
-                  'Duration (minutes)',
+                  context.tr("Duration (minutes)"),
                   hint: widget.study ? '25' : '90',
                 ),
                 if (widget.study)
-                  const Text(
-                    'Choose 1–180 minutes. Open the focus timer from the saved session when you’re ready to start.',
+                  Text(
+                    context.tr(
+                      "Choose 1–180 minutes. Open the focus timer from the saved session when you’re ready to start.",
+                    ),
                   )
                 else
-                  _field(CourseEventField.location, 'Location', hint: 'Hall A'),
+                  _field(
+                    CourseEventField.location,
+                    context.tr("Location"),
+                    hint: context.tr("Hall A"),
+                  ),
                 if (widget.suggestion != null)
                   if (_draft.preview case final span?)
                     Semantics(
                       liveRegion: true,
                       child: Text(
-                        'Add one study session\n${scheduleSpan(span.start, span.end, widget.zone)}\nExisting events stay in place.',
+                        context.tr(
+                          "Add one study session\n{0}\nExisting events stay in place.",
+                          [scheduleSpan(span.start, span.end, widget.zone)],
+                        ),
                         style: theme.textTheme.titleSmall,
                       ),
                     ),
@@ -377,16 +403,16 @@ class _CourseEventDialogState extends ConsumerState<CourseEventDialog> {
                   children: [
                     TextButton(
                       onPressed: _busy ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel'),
+                      child: Text(context.tr("Cancel")),
                     ),
                     FilledButton(
                       onPressed: _busy ? null : _submit,
                       child: Text(
                         _busy
-                            ? 'Please wait…'
+                            ? context.tr("Please wait…")
                             : _uncertain
-                            ? 'Check saved $_name'
-                            : 'Save $_name',
+                            ? context.tr("Check saved {0}", [context.tr(_name)])
+                            : context.tr("Save {0}", [context.tr(_name)]),
                       ),
                     ),
                   ],

@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_strings.dart';
 import '../application/habit_completion_providers.dart';
 import 'habit_progress_control.dart';
 import 'personal_goals_screen.dart';
@@ -72,7 +73,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 24),
-            _heading(context, 'Your personal day'),
+            _heading(context, context.tr("Your personal day")),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -81,27 +82,27 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                 FilledButton.icon(
                   onPressed: () => context.go('/personal/tasks'),
                   icon: const Icon(Icons.checklist),
-                  label: const Text('Personal tasks'),
+                  label: Text(context.tr("Personal tasks")),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/tasks/new'),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add task'),
+                  label: Text(context.tr("Add task")),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/planner'),
                   icon: const Icon(Icons.view_week_outlined),
-                  label: const Text('Open planner'),
+                  label: Text(context.tr("Open planner")),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/focus'),
                   icon: const Icon(Icons.timer_outlined),
-                  label: const Text('Focus on a task'),
+                  label: Text(context.tr("Focus on a task")),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/habits'),
                   icon: const Icon(Icons.repeat),
-                  label: const Text('Habits'),
+                  label: Text(context.tr("Habits")),
                 ),
                 const GoalsButton(),
                 const ProjectsButton(),
@@ -110,16 +111,16 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                 OutlinedButton.icon(
                   onPressed: () => context.go('/personal/calendar'),
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: const Text('Calendar'),
+                  label: Text(context.tr("Calendar")),
                 ),
                 OutlinedButton(
                   onPressed: () => context.go('/personal/upcoming'),
-                  child: const Text('Upcoming activity'),
+                  child: Text(context.tr("Upcoming activity")),
                 ),
                 OutlinedButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh'),
+                  label: Text(context.tr("Refresh")),
                 ),
               ],
             ),
@@ -136,9 +137,11 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
       RepositoryStateView(
         sliver: true,
         state: ref.watch(personalDayProvider),
-        loadingLabel: 'Loading your personal day',
-        errorMessage: 'Your personal day could not be loaded. Please retry.',
-        retryLabel: 'Retry',
+        loadingLabel: context.tr("Loading your personal day"),
+        errorMessage: context.tr(
+          "Your personal day could not be loaded. Please retry.",
+        ),
+        retryLabel: context.tr("Retry"),
         onRetry: _refresh,
         builder: (day) => _content(context, day),
       ),
@@ -155,7 +158,9 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (dashboardUsedCache(ref, TaskMode.personal))
-                const Text('Saved dashboard · Refresh for latest changes.'),
+                Text(
+                  context.tr("Saved dashboard · Refresh for latest changes."),
+                ),
               Text('${day.date} · ${summary.timeZone}'),
               PersonalConflictPanel(
                 conflicts: day.conflicts,
@@ -174,12 +179,18 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                     runSpacing: 12,
                     children: [
                       for (final count in <(String, int)>[
-                        ('Open tasks', summary.openTasks),
-                        ('Completed tasks', summary.completedTasks),
-                        ('Due today', summary.dueToday),
-                        ('Overdue tasks', summary.overdueTasks),
-                        ('Habits scheduled today', day.habits.length),
-                        ('Focus minutes today', summary.focusMinutes),
+                        (context.tr("Open tasks"), summary.openTasks),
+                        (context.tr("Completed tasks"), summary.completedTasks),
+                        (context.tr("Due today"), summary.dueToday),
+                        (context.tr("Overdue tasks"), summary.overdueTasks),
+                        (
+                          context.tr("Habits scheduled today"),
+                          day.habits.length,
+                        ),
+                        (
+                          context.tr("Focus minutes today"),
+                          summary.focusMinutes,
+                        ),
                       ])
                         SizedBox(
                           width:
@@ -195,13 +206,18 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                 },
               ),
               const SizedBox(height: 24),
-              _heading(context, 'Today’s tasks'),
+              _heading(context, context.tr("Today’s tasks")),
               Text(
-                '${day.completedToday} of ${day.tasks.length} today’s tasks completed',
+                context.tr("{0} of {1} today’s tasks completed", [
+                  day.completedToday,
+                  day.tasks.length,
+                ]),
               ),
               if (day.tasks.isEmpty)
-                const AppEmptyState(
-                  message: 'No tasks due or scheduled today. Add a task or open Personal tasks.',
+                AppEmptyState(
+                  message: context.tr(
+                    "No tasks due or scheduled today. Add a task or open Personal tasks.",
+                  ),
                 ),
             ],
           ),
@@ -216,7 +232,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 24),
-                _heading(context, 'Earlier overdue tasks'),
+                _heading(context, context.tr("Earlier overdue tasks")),
               ],
             ),
           ),
@@ -231,9 +247,9 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              _heading(context, 'Today’s events'),
+              _heading(context, context.tr("Today’s events")),
               if (day.events.isEmpty)
-                const AppEmptyState(message: 'No personal events today.'),
+                AppEmptyState(message: context.tr("No personal events today.")),
             ],
           ),
         ),
@@ -256,10 +272,10 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                     ),
                     Text(
                       !event.endsAt.isAfter(summary.now)
-                          ? 'Ended'
+                          ? context.tr("Ended")
                           : !event.startsAt.isAfter(summary.now)
-                          ? 'Ongoing'
-                          : 'Upcoming',
+                          ? context.tr("Ongoing")
+                          : context.tr("Upcoming"),
                     ),
                     if (event.notes.isNotEmpty) Text(event.notes),
                     if (event.sourceType == CalendarSource.task)
@@ -270,7 +286,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                             event.sourceId!,
                           ),
                         ),
-                        child: const Text('Open linked task'),
+                        child: Text(context.tr("Open linked task")),
                       ),
                   ],
                 ),
@@ -283,11 +299,13 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              _heading(context, 'Today’s habit actions'),
-              const Text('Scheduled actions follow each habit’s time zone.'),
+              _heading(context, context.tr("Today’s habit actions")),
+              Text(
+                context.tr("Scheduled actions follow each habit’s time zone."),
+              ),
               if (day.habits.isEmpty)
-                const AppEmptyState(
-                  message: 'No habit actions scheduled today.',
+                AppEmptyState(
+                  message: context.tr("No habit actions scheduled today."),
                 ),
             ],
           ),
@@ -309,10 +327,14 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                     Text('${action.date} · ${action.habit.timeZone}'),
                     Text(
                       action.reminderAt != null
-                          ? 'Reminder ${_time(action.reminderAt!)}'
+                          ? context.tr("Reminder {0}", [
+                              _time(action.reminderAt!),
+                            ])
                           : action.habit.reminderMinute == null
-                          ? 'Any time today · No reminder'
-                          : 'Any time today · Reminder skipped for daylight saving',
+                          ? context.tr("Any time today · No reminder")
+                          : context.tr(
+                              "Any time today · Reminder skipped for daylight saving",
+                            ),
                     ),
                     if (action.habit.notes.isNotEmpty) Text(action.habit.notes),
                     HabitProgressControl(
@@ -347,19 +369,38 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(task.title, style: Theme.of(context).textTheme.titleMedium),
-              Text('${task.status.label}${late ? ' · Overdue' : ''}'),
-              if (task.dueDate != null) Text('Due ${task.dueDate}'),
+              Text(
+                '${task.status.label}${late ? context.tr(" · Overdue") : ''}',
+              ),
+              if (task.dueDate != null)
+                Text(
+                  context.tr("Due {0}", [context.displayDate(task.dueDate)]),
+                ),
               if (task.repeat case final rule?)
-                Text('Repeats ${rule.frequency.label.toLowerCase()}'),
+                Text(
+                  context.tr("Repeats {0}", [
+                    context.tr(rule.frequency.label.toLowerCase()),
+                  ]),
+                ),
               if (task.dueAt != null)
-                Text('Due ${_instant(task.dueAt!, day.summary.timeZone)}'),
+                Text(
+                  context.tr("Due {0}", [
+                    context.displayDate(
+                      _instant(task.dueAt!, day.summary.timeZone),
+                    ),
+                  ]),
+                ),
               if (task.startsAt != null)
                 Text(
-                  'Scheduled ${_instant(task.startsAt!, day.summary.timeZone)}',
+                  context.tr("Scheduled {0}", [
+                    context.displayDate(
+                      _instant(task.startsAt!, day.summary.timeZone),
+                    ),
+                  ]),
                 ),
-              const Text('Open task'),
+              Text(context.tr("Open task")),
               if (task.checklist.items.isNotEmpty)
-                Text(task.checklist.progressLabel),
+                Text(context.feedback(task.checklist.progressLabel)),
             ],
           ),
         ),

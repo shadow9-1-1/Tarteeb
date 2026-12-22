@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../domain/profile_preferences.dart';
 
@@ -16,10 +17,10 @@ class ProfileNameField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   @override
   Widget build(BuildContext context) => AppTextField(
-    label: 'Display name',
+    label: context.tr("Display name"),
     controller: controller,
     enabled: enabled,
-    helperText: 'Your profile name, up to 80 characters.',
+    helperText: context.tr("Your profile name, up to 80 characters."),
     textInputAction: TextInputAction.next,
     onChanged: onChanged,
     validator: ProfilePreferences.displayNameError,

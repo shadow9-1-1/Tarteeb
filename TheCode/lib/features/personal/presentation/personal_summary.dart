@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/lazy_sections.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/repository_state_view.dart';
@@ -40,7 +41,7 @@ class PersonalSummaryPreview extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Last 7 days',
+                      context.tr("Last 7 days"),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -51,8 +52,8 @@ class PersonalSummaryPreview extends ConsumerWidget {
               if (summary == null)
                 Text(
                   report.isLoading
-                      ? 'Loading summary…'
-                      : 'Open Personal summary',
+                      ? context.tr("Loading summary…")
+                      : context.tr("Open Personal summary"),
                 )
               else ...[
                 Wrap(
@@ -61,25 +62,35 @@ class PersonalSummaryPreview extends ConsumerWidget {
                   children: [
                     _value(
                       context,
-                      'Tasks completed',
+                      context.tr("Tasks completed"),
                       '${summary.completedTasks.length}',
                     ),
-                    _value(context, 'Focus time', summary.focusTimeLabel),
                     _value(
                       context,
-                      'Habit check-ins',
+                      context.tr("Focus time"),
+                      summary.focusTimeLabel,
+                    ),
+                    _value(
+                      context,
+                      context.tr("Habit check-ins"),
                       performance == null
                           ? habits!.hasError
-                                ? 'Unavailable'
-                                : 'Loading…'
+                                ? context.tr("Unavailable")
+                                : context.tr("Loading…")
                           : performance.scheduled == 0
-                          ? 'None scheduled'
-                          : '${performance.completed} of ${performance.scheduled}',
+                          ? context.tr("None scheduled")
+                          : context.tr("{0} of {1}", [
+                              performance.completed,
+                              performance.scheduled,
+                            ]),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text('View summary', style: theme.textTheme.labelLarge),
+                Text(
+                  context.tr("View summary"),
+                  style: theme.textTheme.labelLarge,
+                ),
               ],
             ],
           ),
@@ -109,7 +120,7 @@ class HabitPerformanceSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(top: 20, bottom: 8),
           child: Text(
-            'Habit performance',
+            context.tr("Habit performance"),
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
@@ -117,9 +128,9 @@ class HabitPerformanceSection extends ConsumerWidget {
       RepositoryStateView(
         state: ref.watch(habitPerformanceProvider(summary)),
         sliver: true,
-        loadingLabel: 'Loading habit history',
-        errorMessage: 'Habit performance could not be loaded.',
-        retryLabel: 'Retry habit history',
+        loadingLabel: context.tr("Loading habit history"),
+        errorMessage: context.tr("Habit performance could not be loaded."),
+        retryLabel: context.tr("Retry habit history"),
         onRetry: () => refreshHabitPerformance(ref),
         builder: (result) => _results(context, result),
       ),
@@ -133,18 +144,22 @@ class HabitPerformanceSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (summary.isEmpty)
-              const AppEmptyState(
-                title: 'No activity in this range',
-                message: 'Choose different dates or record a task, focus session or habit check-in.',
+              AppEmptyState(
+                title: context.tr("No activity in this range"),
+                message: context.tr(
+                  "Choose different dates or record a task, focus session or habit check-in.",
+                ),
               ),
             Text(
               summary.habits.isEmpty
-                  ? 'No active habits yet.'
-                  : 'No habit days scheduled in this range through today.',
+                  ? context.tr("No active habits yet.")
+                  : context.tr(
+                      "No habit days scheduled in this range through today.",
+                    ),
             ),
             TextButton(
               onPressed: () => context.push('/personal/habits'),
-              child: const Text('Manage habits'),
+              child: Text(context.tr("Manage habits")),
             ),
           ],
         ),
@@ -161,7 +176,9 @@ class HabitPerformanceSection extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '${result.percent}% of scheduled habit days complete',
+                    context.tr("{0}% of scheduled habit days complete", [
+                      result.percent,
+                    ]),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -169,10 +186,17 @@ class HabitPerformanceSection extends ConsumerWidget {
                     value: result.completed / result.scheduled,
                   ),
                   const SizedBox(height: 8),
-                  Text('${result.completed} of ${result.scheduled} check-ins'),
+                  Text(
+                    context.tr("{0} of {1} check-ins", [
+                      result.completed,
+                      result.scheduled,
+                    ]),
+                  ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Each active habit uses its current schedule and local dates through today.',
+                  Text(
+                    context.tr(
+                      "Each active habit uses its current schedule and local dates through today.",
+                    ),
                   ),
                 ],
               ),
@@ -194,7 +218,11 @@ class HabitPerformanceSection extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
-                      '${row.completed} of ${row.scheduled} days · ${(100 * row.fraction).round()}%',
+                      context.tr("{0} of {1} days · {2}%", [
+                        row.completed,
+                        row.scheduled,
+                        (100 * row.fraction).round(),
+                      ]),
                     ),
                     Text(
                       row.habit.timeZone,

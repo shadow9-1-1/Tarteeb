@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_error_banner.dart';
 import '../application/reminder_controller.dart';
 import '../domain/reminder.dart';
@@ -43,17 +44,23 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
     }
     final busy = _saving || state.busy;
     final status = switch (state.delivery[widget.source.key]) {
-      ReminderDelivery.scheduled => 'Scheduled on this device',
-      ReminderDelivery.denied => 'Permission denied. Your task or event is still saved. Enable notifications in device settings, then retry.',
-      ReminderDelivery.disabled =>
-        'Paused. Enable Notifications in Preferences to schedule.',
-      ReminderDelivery.expired =>
-        'Reminder time has passed. Edit or remove this reminder.',
-      ReminderDelivery.unsupported =>
-        'Local reminders are available on Android and iOS.',
-      ReminderDelivery.failed =>
-        'Reminder needs attention. Retry or remove it.',
-      null => 'No reminder scheduled',
+      ReminderDelivery.scheduled => context.tr("Scheduled on this device"),
+      ReminderDelivery.denied => context.tr(
+        "Permission denied. Your task or event is still saved. Enable notifications in device settings, then retry.",
+      ),
+      ReminderDelivery.disabled => context.tr(
+        "Paused. Enable Notifications in Preferences to schedule.",
+      ),
+      ReminderDelivery.expired => context.tr(
+        "Reminder time has passed. Edit or remove this reminder.",
+      ),
+      ReminderDelivery.unsupported => context.tr(
+        "Local reminders are available on Android and iOS.",
+      ),
+      ReminderDelivery.failed => context.tr(
+        "Reminder needs attention. Retry or remove it.",
+      ),
+      null => context.tr("No reminder scheduled"),
     };
     Future<void> action(Future<bool> Function() run) async {
       if (busy) return;
@@ -76,28 +83,30 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
           Semantics(
             header: true,
             child: Text(
-              'Reminder',
+              context.tr("Reminder"),
               style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
           Semantics(liveRegion: true, child: Text(status)),
           if (!controller.device.supported)
-            const Text(
-              'Use the Android or iOS app to schedule device reminders.',
+            Text(
+              context.tr(
+                "Use the Android or iOS app to schedule device reminders.",
+              ),
             )
           else ...[
             DropdownButtonFormField<int>(
               initialValue: _lead,
               isExpanded: true,
               itemHeight: null,
-              decoration: const InputDecoration(labelText: 'Remind me'),
+              decoration: InputDecoration(labelText: context.tr("Remind me")),
               items: [
                 for (final (value, label) in [
-                  (0, 'At the event time'),
-                  (5, '5 minutes before'),
-                  (15, '15 minutes before'),
-                  (60, '1 hour before'),
-                  (1440, '1 day before'),
+                  (0, context.tr("At the event time")),
+                  (5, context.tr("5 minutes before")),
+                  (15, context.tr("15 minutes before")),
+                  (60, context.tr("1 hour before")),
+                  (1440, context.tr("1 day before")),
                 ])
                   DropdownMenuItem(value: value, child: Text(label)),
               ],
@@ -119,7 +128,7 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
                             hour: _minute ~/ 60,
                             minute: _minute % 60,
                           ),
-                          helpText: 'Time on the due date',
+                          helpText: context.tr("Time on the due date"),
                         );
                         if (time != null && mounted) {
                           setState(() {
@@ -129,7 +138,12 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
                         }
                       },
                 child: Text(
-                  'Due-date time: ${TimeOfDay(hour: _minute ~/ 60, minute: _minute % 60).format(context)} (account time zone)',
+                  context.tr("Due-date time: {0} (account time zone)", [
+                    TimeOfDay(
+                      hour: _minute ~/ 60,
+                      minute: _minute % 60,
+                    ).format(context),
+                  ]),
                 ),
               ),
             Wrap(
@@ -148,10 +162,10 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
                         ),
                   child: Text(
                     _saving
-                        ? 'Updating reminder'
+                        ? context.tr("Updating reminder")
                         : saved == null
-                        ? 'Save reminder'
-                        : 'Update reminder',
+                        ? context.tr("Save reminder")
+                        : context.tr("Update reminder"),
                   ),
                 ),
                 if (saved != null)
@@ -161,7 +175,7 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
                         : () => action(
                             () => controller.remove(widget.source.key),
                           ),
-                    child: const Text('Remove reminder'),
+                    child: Text(context.tr("Remove reminder")),
                   ),
               ],
             ),
@@ -169,7 +183,9 @@ class _ReminderControlState extends ConsumerState<ReminderControl> {
           if (_error != null && _error == state.message)
             AppErrorBanner(
               message: _error!,
-              actionLabel: state.inputError ? null : 'Retry reminders',
+              actionLabel: state.inputError
+                  ? null
+                  : context.tr("Retry reminders"),
               onAction: busy || state.inputError ? null : controller.refresh,
             ),
         ],

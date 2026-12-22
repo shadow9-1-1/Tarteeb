@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../shared/calendar/application/calendar_view_model.dart';
 import '../../shared/calendar/domain/calendar.dart';
 import '../../shared/calendar/domain/schedule_conflict.dart';
@@ -61,8 +62,10 @@ class PersonalConflictPanel extends StatelessWidget {
                     liveRegion: true,
                     child: Text(
                       conflicts.length == 1
-                          ? '1 schedule conflict'
-                          : '${conflicts.length} schedule conflicts',
+                          ? context.tr("1 schedule conflict")
+                          : context.tr("{0} schedule conflicts", [
+                              conflicts.length,
+                            ]),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: colors.onErrorContainer,
                       ),

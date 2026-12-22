@@ -56,6 +56,10 @@ import '../features/personal/domain/personal_data.dart';
 import '../features/shared/tasks/application/task_providers.dart';
 import '../features/shared/tasks/data/in_memory_task_repository.dart';
 import '../features/shared/settings/application/settings_providers.dart';
+import '../features/shared/settings/application/language_view_model.dart';
+import '../features/shared/settings/data/preferences_language_repository.dart';
+import '../features/shared/settings/presentation/language_menu.dart';
+import '../core/l10n/app_strings.dart';
 import '../features/shared/account_deletion/application/account_deletion_view_model.dart';
 import '../features/shared/account_deletion/data/firebase_account_deletion_repository.dart';
 import '../features/shared/data_export/application/data_export_view_model.dart';
@@ -152,6 +156,11 @@ Widget createApp(
           PreferencesSettingsRepository(namespace: config.environment.name),
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
+    languageRepositoryProvider.overrideWith(
+      (ref) => PreferencesLanguageRepository(
+        firebase?.app.name ?? config.environment.name,
+      ),
+    ),
     if (firebase != null)
       dataExportRepositoryProvider.overrideWith(composeDataExportRepository),
     if (firebase != null) saveExportProvider.overrideWithValue(saveExport),
@@ -287,7 +296,8 @@ class _ConfiguredApp extends ConsumerWidget {
     final theme = preferences == null
         ? ref.watch(themePreferenceProvider).asData?.value
         : preferences.state.settings.theme;
-    return TarteebApp(
+    final language = ref.watch(languageViewModelProvider);
+    final app = TarteebApp(
       workspaceLabel: ref.watch(registrationRepositoryProvider) != null
           ? 'Your private workspace'
           : config.workspaceLabel,
@@ -306,6 +316,11 @@ class _ConfiguredApp extends ConsumerWidget {
         _ => ThemeMode.system,
       },
     );
+    return StreamBuilder<LanguageState>(
+      stream: language.changes,
+      builder: (context, _) =>
+          LanguageScope(model: language, state: language.state, child: app),
+    );
   }
 }
 
@@ -315,6 +330,8 @@ class ConfigurationErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    supportedLocales: appLocales,
+    localizationsDelegates: appDelegates,
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
@@ -324,10 +341,14 @@ class ConfigurationErrorApp extends StatelessWidget {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.page),
-            child: Text(
-              configurationFailure
-                  ? 'This build is not configured correctly. Please contact the app team.'
-                  : 'The app could not start. Check your connection and restart the app. If the problem continues, contact support.',
+            child: Builder(
+              builder: (context) => Text(
+                context.tr(
+                  configurationFailure
+                      ? 'This build is not configured correctly. Please contact the app team.'
+                      : 'The app could not start. Check your connection and restart the app. If the problem continues, contact support.',
+                ),
+              ),
             ),
           ),
         ),

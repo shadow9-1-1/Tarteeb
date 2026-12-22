@@ -1,3 +1,4 @@
+import '../../core/l10n/app_strings.dart';
 import '../../features/personal/presentation/personal_focus_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -669,9 +670,9 @@ GoRouter createAppRouter({
       child: Center(
         child: SingleChildScrollView(
           child: AppEmptyState(
-            title: 'Page not found',
-            message: 'This link is not available.',
-            actionLabel: 'Go to home',
+            title: context.tr("Page not found"),
+            message: context.tr("This link is not available."),
+            actionLabel: context.tr("Go to home"),
             onAction: () => context.go('/'),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/repository_state_view.dart';
 
 import '../../shared/focus/application/focus_timer_view_model.dart';
@@ -79,19 +80,25 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Personal task focus'),
-                    const Text(
-                      'Choose an open task, then start focus when you are ready. Paused time and breaks do not count toward task focus.',
+                    Text(context.tr("Personal task focus")),
+                    Text(
+                      context.tr(
+                        "Choose an open task, then start focus when you are ready. Paused time and breaks do not count toward task focus.",
+                      ),
                     ),
                     TextButton(
                       onPressed: _refresh,
-                      child: const Text('Refresh focus tasks and history'),
+                      child: Text(
+                        context.tr("Refresh focus tasks and history"),
+                      ),
                     ),
                     RepositoryStateView(
                       state: tasks,
-                      loadingLabel: 'Loading Personal tasks',
-                      errorMessage: 'Personal tasks could not be loaded.',
-                      retryLabel: 'Retry focus tasks',
+                      loadingLabel: context.tr("Loading Personal tasks"),
+                      errorMessage: context.tr(
+                        "Personal tasks could not be loaded.",
+                      ),
+                      retryLabel: context.tr("Retry focus tasks"),
                       onRetry: () => ref.invalidate(personalFocusTasksProvider),
                       builder: (_) => Column(
                         children: [
@@ -104,13 +111,13 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                             initialValue: valid ? _selected : '',
                             isExpanded: true,
                             itemHeight: null,
-                            decoration: const InputDecoration(
-                              labelText: 'Personal task',
+                            decoration: InputDecoration(
+                              labelText: context.tr("Personal task"),
                             ),
                             items: [
-                              const DropdownMenuItem(
+                              DropdownMenuItem(
                                 value: '',
-                                child: Text('No linked task'),
+                                child: Text(context.tr("No linked task")),
                               ),
                               for (final task in candidates)
                                 DropdownMenuItem(
@@ -123,12 +130,16 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                                 : (id) => setState(() => _selected = id!),
                           ),
                           if (!valid)
-                            const Text(
-                              'This task is no longer available for a new session. Refresh or choose another task.',
+                            Text(
+                              context.tr(
+                                "This task is no longer available for a new session. Refresh or choose another task.",
+                              ),
                             ),
                           if (candidates.isEmpty)
-                            const Text(
-                              'No open Personal tasks. Create or reopen a task to link a focus session.',
+                            Text(
+                              context.tr(
+                                "No open Personal tasks. Create or reopen a task to link a focus session.",
+                              ),
                             ),
                         ],
                       ),

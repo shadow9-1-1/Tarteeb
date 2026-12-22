@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_text_field.dart';
 
@@ -37,7 +38,7 @@ class _CredentialFieldsState extends State<CredentialFields> {
     child: Column(
       children: [
         AppTextField(
-          label: 'Email',
+          label: context.tr("Email"),
           controller: widget.email,
           validator: widget.emailValidator,
           keyboardType: TextInputType.emailAddress,
@@ -49,7 +50,7 @@ class _CredentialFieldsState extends State<CredentialFields> {
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
-          label: 'Password',
+          label: context.tr("Password"),
           controller: widget.password,
           validator: widget.passwordValidator,
           helperText: widget.passwordHelper,
@@ -66,13 +67,17 @@ class _CredentialFieldsState extends State<CredentialFields> {
           onFieldSubmitted: (_) => widget.onSubmit(),
         ),
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: TextButton.icon(
             onPressed: widget.enabled
                 ? () => setState(() => _showPassword = !_showPassword)
                 : null,
             icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
-            label: Text(_showPassword ? 'Hide password' : 'Show password'),
+            label: Text(
+              _showPassword
+                  ? context.tr("Hide password")
+                  : context.tr("Show password"),
+            ),
           ),
         ),
       ],

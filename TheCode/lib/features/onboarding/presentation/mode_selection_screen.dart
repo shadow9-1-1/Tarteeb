@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import 'onboarding_frame.dart';
@@ -17,8 +18,10 @@ class ModeSelectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OnboardingFrame(
-    title: 'Choose your starting space',
-    subtitle: 'Two sides of your life. One place to bring them together.',
+    title: context.tr("Choose your starting space"),
+    subtitle: context.tr(
+      "Two sides of your life. One place to bring them together.",
+    ),
     step: 2,
     onBack: onBack,
     children: [
@@ -31,7 +34,9 @@ class ModeSelectionScreen extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
       ],
       Text(
-        'This is just your starting point. You can switch between Campus and Personal later.',
+        context.tr(
+          "This is just your starting point. You can switch between Campus and Personal later.",
+        ),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium,
       ),
@@ -53,7 +58,7 @@ class _ModeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final campus = mode == TaskMode.campus;
-    final label = campus ? 'Campus' : 'Personal';
+    final label = campus ? context.tr("Campus") : context.tr("Personal");
     final background = campus
         ? theme.colorScheme.secondaryContainer
         : theme.colorScheme.tertiaryContainer;
@@ -62,11 +67,11 @@ class _ModeCard extends StatelessWidget {
         : theme.colorScheme.onTertiaryContainer;
     return Semantics(
       button: true,
-      label: 'Preview $label',
+      label: context.tr("Preview {0}", [context.tr(label)]),
       onTap: onTap,
       hint: campus
-          ? 'For classes, study sessions and deadlines'
-          : 'For routines, goals and everyday plans',
+          ? context.tr("For classes, study sessions and deadlines")
+          : context.tr("For routines, goals and everyday plans"),
       excludeSemantics: true,
       child: Material(
         color: background,
@@ -93,8 +98,8 @@ class _ModeCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   campus
-                      ? 'Make space for learning.'
-                      : 'Make time for yourself.',
+                      ? context.tr("Make space for learning.")
+                      : context.tr("Make time for yourself."),
                   style: theme.textTheme.titleMedium!.copyWith(
                     color: foreground,
                   ),
@@ -102,14 +107,18 @@ class _ModeCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   campus
-                      ? 'Bring study sessions, coursework and campus priorities into focus.'
-                      : 'Give your routines, personal goals and everyday plans a little more structure.',
+                      ? context.tr(
+                          "Bring study sessions, coursework and campus priorities into focus.",
+                        )
+                      : context.tr(
+                          "Give your routines, personal goals and everyday plans a little more structure.",
+                        ),
                   style: theme.textTheme.bodyLarge!.copyWith(color: foreground),
                 ),
                 if (suggested) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Your linked space',
+                    context.tr("Your linked space"),
                     style: theme.textTheme.labelLarge!.copyWith(
                       color: foreground,
                     ),
@@ -121,7 +130,7 @@ class _ModeCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Preview $label',
+                      context.tr("Preview {0}", [context.tr(label)]),
                       style: theme.textTheme.labelLarge!.copyWith(
                         color: foreground,
                       ),

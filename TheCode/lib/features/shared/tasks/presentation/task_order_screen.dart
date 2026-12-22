@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/lazy_sections.dart';
 import '../../../../core/widgets/repository_state_view.dart';
@@ -13,25 +14,37 @@ import '../domain/task_mode.dart';
 import '../domain/task_order.dart';
 import 'task_navigation.dart';
 
-String _title(TaskMode mode) =>
-    mode == TaskMode.personal ? 'Suggested order' : 'Task order';
+String _title(BuildContext context, TaskMode mode) => mode == TaskMode.personal
+    ? context.tr("Suggested order")
+    : context.tr("Task order");
 
-String _deadline(RankedTask row) {
+String _deadline(BuildContext context, RankedTask row) {
   final deadline = row.localDeadline;
   final time = deadline == null
       ? ''
-      : ' at ${deadline.toIso8601String().substring(11, 16)}';
+      : context.tr(" at {0}", [deadline.toIso8601String().substring(11, 16)]);
   return switch (row.urgency) {
-    TaskUrgency.overdue => 'Overdue · ${row.day}$time',
-    TaskUrgency.today => 'Due today$time',
-    TaskUrgency.later => 'Due ${row.day}$time',
-    TaskUrgency.undated => 'No due date',
+    TaskUrgency.overdue => context.tr("Overdue · {0}{1}", [
+      context.displayDate(row.day),
+      time,
+    ]),
+    TaskUrgency.today => context.tr("Due today{0}", [time]),
+    TaskUrgency.later => context.tr("Due {0}{1}", [
+      context.displayDate(row.day),
+      time,
+    ]),
+    TaskUrgency.undated => context.tr("No due date"),
   };
 }
 
-String _factors(RankedTask row) {
+String _factors(BuildContext context, RankedTask row) {
   final minutes = row.task.estimatedMinutes;
-  return '${row.task.priority.label} priority · ${minutes == null ? 'No estimate' : '$minutes min'}';
+  return context.tr("{0} priority · {1}", [
+    context.tr(row.task.priority.label),
+    minutes == null
+        ? context.tr('No estimate')
+        : context.tr('{0} min', [minutes]),
+  ]);
 }
 
 class TaskOrderButton extends StatelessWidget {
@@ -41,7 +54,7 @@ class TaskOrderButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => context.push(TaskNavigation.order(mode)),
     icon: const Icon(Icons.format_list_numbered),
-    label: Text(_title(mode)),
+    label: Text(_title(context, mode)),
   );
 }
 
@@ -72,7 +85,7 @@ class SuggestedOrderPreview extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      _title(mode),
+                      _title(context, mode),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -82,18 +95,20 @@ class SuggestedOrderPreview extends ConsumerWidget {
               const SizedBox(height: 8),
               if (first != null) ...[
                 Text(
-                  'First up · ${first.task.title}',
+                  context.tr("First up · {0}", [first.task.title]),
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
-                Text('${_deadline(first)} · ${_factors(first)}'),
+                Text(
+                  '${_deadline(context, first)} · ${_factors(context, first)}',
+                ),
               ] else
                 Text(
                   state.isLoading
-                      ? 'Checking open tasks…'
+                      ? context.tr("Checking open tasks…")
                       : state.hasError
-                      ? 'Open suggestions to retry.'
-                      : 'No open tasks to rank.',
+                      ? context.tr("Open suggestions to retry.")
+                      : context.tr("No open tasks to rank."),
                 ),
             ],
           ),
@@ -150,13 +165,20 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
             children: [
               Semantics(
                 header: true,
-                child: Text(_title(mode), style: theme.textTheme.headlineSmall),
+                child: Text(
+                  _title(context, mode),
+                  style: theme.textTheme.headlineSmall,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 mode == TaskMode.campus
-                    ? 'Review open Campus tasks and assignments. Open a task to edit its deadline, priority or estimated effort.'
-                    : 'Open a task to review it or edit its priority, due date and effort. Your schedule stays unchanged.',
+                    ? context.tr(
+                        "Review open Campus tasks and assignments. Open a task to edit its deadline, priority or estimated effort.",
+                      )
+                    : context.tr(
+                        "Open a task to review it or edit its priority, due date and effort. Your schedule stays unchanged.",
+                      ),
               ),
               Wrap(
                 spacing: 12,
@@ -164,22 +186,24 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
                   TextButton.icon(
                     onPressed: order.isLoading ? null : _refresh,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh order'),
+                    label: Text(context.tr("Refresh order")),
                   ),
                   TextButton.icon(
                     onPressed: () => context.go(TaskNavigation.list(mode)),
                     icon: const Icon(Icons.checklist),
-                    label: const Text('All tasks'),
+                    label: Text(context.tr("All tasks")),
                   ),
                 ],
               ),
               ExpansionTile(
-                title: const Text('How tasks are ranked'),
+                title: Text(context.tr("How tasks are ranked")),
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 12),
-                children: const [
+                children: [
                   Text(
-                    'Overdue tasks come first, then tasks due today, later and those without a deadline. Within each group, higher priority wins, then earlier deadlines, then shorter estimates. Untimed deadlines come after timed ones on the same date. Missing estimates come last in a tie. Task ID breaks any remaining ties.',
+                    context.tr(
+                      "Overdue tasks come first, then tasks due today, later and those without a deadline. Within each group, higher priority wins, then earlier deadlines, then shorter estimates. Untimed deadlines come after timed ones on the same date. Missing estimates come last in a tie. Task ID breaks any remaining ties.",
+                    ),
                   ),
                 ],
               ),
@@ -190,15 +214,17 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
         RepositoryStateView(
           sliver: true,
           state: order,
-          loadingLabel: 'Ordering your tasks',
-          errorMessage: 'Could not load suggestions.',
+          loadingLabel: context.tr("Ordering your tasks"),
+          errorMessage: context.tr("Could not load suggestions."),
           onRetry: _refresh,
           isEmpty: (value) => value.rows.isEmpty,
           empty: AppEmptyState(
-            title: 'No open tasks',
-            message:
-                'Create a ${TaskNavigation.label(mode)} task or reopen a completed one to see suggestions.',
-            actionLabel: 'New task',
+            title: context.tr("No open tasks"),
+            message: context.tr(
+              "Create a {0} task or reopen a completed one to see suggestions.",
+              [context.tr(TaskNavigation.label(mode))],
+            ),
+            actionLabel: context.tr("New task"),
             onAction: () => context.go(TaskNavigation.create(mode)),
           ),
           builder: (value) => SliverMainAxisGroup(
@@ -207,7 +233,12 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    '${value.rows.length} open ${value.rows.length == 1 ? 'task' : 'tasks'} · ${value.today} · ${value.timeZone}',
+                    context.tr("{0} open {1} · {2} · {3}", [
+                      value.rows.length,
+                      context.tr(value.rows.length == 1 ? 'task' : 'tasks'),
+                      context.displayDate(value.today),
+                      value.timeZone,
+                    ]),
                     style: theme.textTheme.labelLarge,
                   ),
                 ),
@@ -258,7 +289,7 @@ class _SuggestionCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                _deadline(row),
+                _deadline(context, row),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: row.urgency == TaskUrgency.overdue
                       ? colors.error
@@ -266,7 +297,7 @@ class _SuggestionCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(_factors(row)),
+              Text(_factors(context, row)),
             ],
           ),
         ),

@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_strings.dart';
 import '../../shared/dashboard/application/dashboard_view_model.dart';
 import '../../shared/dashboard/presentation/mode_dashboard_screen.dart';
 import '../../shared/tasks/domain/task_mode.dart';
@@ -50,24 +51,27 @@ class CampusScreen extends ConsumerWidget {
                         child: TextButton.icon(
                           onPressed: () => context.go('/campus'),
                           icon: const Icon(Icons.arrow_back),
-                          label: const Text('Campus dashboard'),
+                          label: Text(context.tr("Campus dashboard")),
                         ),
                       ),
                     ref
                         .watch(campusDataProvider)
                         .when(
                           skipLoadingOnRefresh: false,
-                          loading: () => const Column(
+                          loading: () => Column(
                             children: [
                               CampusIllustration(icon: Icons.school_outlined),
-                              AppLoader(label: 'Loading your campus day'),
+                              AppLoader(
+                                label: context.tr("Loading your campus day"),
+                              ),
                             ],
                           ),
                           error: (error, _) => RepositoryError(
                             error: error,
-                            fallback:
-                                'Campus could not be loaded. Please try again.',
-                            retryLabel: 'Retry',
+                            fallback: context.tr(
+                              "Campus could not be loaded. Please try again.",
+                            ),
+                            retryLabel: context.tr("Retry"),
                             onRetry: () => ref.invalidate(campusDataProvider),
                           ),
                           data: (data) => _content(context, data),
@@ -83,9 +87,11 @@ class CampusScreen extends ConsumerWidget {
     if (section == 'course') {
       final matches = data.courses.where((course) => course.id == courseId);
       if (matches.isEmpty) {
-        return const AppEmptyState(
-          title: 'Course not found',
-          message: 'Return to the dashboard to choose a sample course.',
+        return AppEmptyState(
+          title: context.tr("Course not found"),
+          message: context.tr(
+            "Return to the dashboard to choose a sample course.",
+          ),
         );
       }
       final course = matches.first;
@@ -97,32 +103,32 @@ class CampusScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           _events(
             context,
-            'Classes',
+            context.tr("Classes"),
             data.classes.where((e) => e.courseId == course.id).toList(),
           ),
           _events(
             context,
-            'Deadlines',
+            context.tr("Deadlines"),
             data.deadlines.where((e) => e.courseId == course.id).toList(),
           ),
-          const AppEmptyState(
+          AppEmptyState(
             icon: Icons.folder_open_outlined,
-            title: 'Course materials',
-            message: 'Sign in to add course links and notes.',
+            title: context.tr("Course materials"),
+            message: context.tr("Sign in to add course links and notes."),
           ),
         ],
       );
     }
     if (section == 'deadlines') {
-      return _events(context, 'Upcoming deadlines', data.deadlines);
+      return _events(context, context.tr("Upcoming deadlines"), data.deadlines);
     }
     if (section == 'courses') return _courses(context, data.courses);
     final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, 'Your campus day'),
-        const Text('Wednesday, 11 November · Sample week'),
+        _heading(context, context.tr("Your campus day")),
+        Text(context.tr("Wednesday, 11 November · Sample week")),
         const SizedBox(height: AppSpacing.lg),
         Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -134,13 +140,20 @@ class CampusScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Make room for a focused day.',
+                context.tr("Make room for a focused day."),
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(color: colors.onPrimaryContainer),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '${data.classes.length} classes · ${data.deadlines.length} upcoming deadlines · ${data.courses.length} courses',
+                context.tr(
+                  "{0} classes · {1} upcoming deadlines · {2} courses",
+                  [
+                    data.classes.length,
+                    data.deadlines.length,
+                    data.courses.length,
+                  ],
+                ),
                 style: TextStyle(color: colors.onPrimaryContainer),
               ),
             ],
@@ -152,11 +165,23 @@ class CampusScreen extends ConsumerWidget {
           runSpacing: AppSpacing.sm,
           children: [
             for (final action in [
-              ('Class schedule', 'classes', Icons.calendar_today_outlined),
-              ('Upcoming exams', 'exams', Icons.event_note_outlined),
-              ('Deadlines', 'deadlines', Icons.flag_outlined),
-              ('Campus tasks', 'tasks', Icons.checklist),
-              ('Resources', 'resources', Icons.folder_open_outlined),
+              (
+                context.tr("Class schedule"),
+                'classes',
+                Icons.calendar_today_outlined,
+              ),
+              (
+                context.tr("Upcoming exams"),
+                'exams',
+                Icons.event_note_outlined,
+              ),
+              (context.tr("Deadlines"), 'deadlines', Icons.flag_outlined),
+              (context.tr("Campus tasks"), 'tasks', Icons.checklist),
+              (
+                context.tr("Resources"),
+                'resources',
+                Icons.folder_open_outlined,
+              ),
             ])
               OutlinedButton.icon(
                 onPressed: () => context.go('/campus/${action.$2}'),
@@ -173,13 +198,13 @@ class CampusScreen extends ConsumerWidget {
                 MediaQuery.textScalerOf(context).scale(16) <= 24;
             final classes = _events(
               context,
-              'Upcoming classes',
+              context.tr("Upcoming classes"),
               data.classes.take(2).toList(),
               link: 'classes',
             );
             final deadlines = _events(
               context,
-              'Due next',
+              context.tr("Due next"),
               data.deadlines.take(2).toList(),
               link: 'deadlines',
             );
@@ -197,8 +222,10 @@ class CampusScreen extends ConsumerWidget {
         ),
         _courses(context, data.courses),
         const SizedBox(height: AppSpacing.md),
-        const Text(
-          'Sample data only. No calendar is connected and no reminders are scheduled.',
+        Text(
+          context.tr(
+            "Sample data only. No calendar is connected and no reminders are scheduled.",
+          ),
         ),
       ],
     );
@@ -222,10 +249,10 @@ class CampusScreen extends ConsumerWidget {
     children: [
       _heading(context, title),
       if (events.isEmpty)
-        const AppEmptyState(
+        AppEmptyState(
           icon: Icons.event_available_outlined,
-          title: 'A little breathing room',
-          message: 'Nothing is scheduled here yet.',
+          title: context.tr("A little breathing room"),
+          message: context.tr("Nothing is scheduled here yet."),
         ),
       for (final event in events)
         CampusTile(
@@ -242,7 +269,7 @@ class CampusScreen extends ConsumerWidget {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             onPressed: () => context.go('/campus/$link'),
-            child: Text('View all $link'),
+            child: Text(context.tr("View all {0}", [link])),
           ),
         ),
       const SizedBox(height: AppSpacing.lg),
@@ -252,12 +279,14 @@ class CampusScreen extends ConsumerWidget {
   Widget _courses(BuildContext context, List<CampusCourse> courses) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _heading(context, 'Your courses'),
+      _heading(context, context.tr("Your courses")),
       if (courses.isEmpty)
-        const AppEmptyState(
+        AppEmptyState(
           icon: Icons.school_outlined,
-          title: 'A fresh semester',
-          message: 'Your courses will appear here when they are available.',
+          title: context.tr("A fresh semester"),
+          message: context.tr(
+            "Your courses will appear here when they are available.",
+          ),
         ),
       LayoutBuilder(
         builder: (context, constraints) => Wrap(
@@ -321,7 +350,10 @@ class CampusTile extends StatelessWidget {
               Text(detail),
               if (onTap != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                const Icon(Icons.arrow_forward, semanticLabel: 'Open course'),
+                Icon(
+                  Icons.arrow_forward,
+                  semanticLabel: context.tr("Open course"),
+                ),
               ],
             ],
           ),

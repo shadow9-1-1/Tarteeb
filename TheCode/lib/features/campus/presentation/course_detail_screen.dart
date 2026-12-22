@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/dashboard/domain/dashboard.dart';
@@ -66,15 +67,15 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   TextButton.icon(
                     onPressed: () => context.go('/campus/courses'),
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Courses'),
+                    label: Text(context.tr("Courses")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus'),
-                    child: const Text('Campus dashboard'),
+                    child: Text(context.tr("Campus dashboard")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/tasks'),
-                    child: const Text('Campus tasks'),
+                    child: Text(context.tr("Campus tasks")),
                   ),
                   TextButton(
                     onPressed: () {
@@ -85,7 +86,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                         context.go('/campus/classes');
                       }
                     },
-                    child: const Text('Weekly timetable'),
+                    child: Text(context.tr("Weekly timetable")),
                   ),
                   TextButton(
                     onPressed: () {
@@ -96,35 +97,37 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                         context.go('/campus/exams');
                       }
                     },
-                    child: const Text('Upcoming exams'),
+                    child: Text(context.tr("Upcoming exams")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/assignments'),
-                    child: const Text('View assignments'),
+                    child: Text(context.tr("View assignments")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/reminders'),
-                    child: const Text('Campus reminders'),
+                    child: Text(context.tr("Campus reminders")),
                   ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
+                    label: Text(context.tr("Refresh")),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
               RepositoryStateView(
                 state: ref.watch(courseDetailProvider(widget.courseId)),
-                loadingLabel: 'Loading course details',
-                errorMessage:
-                    'Course details could not be loaded. Please retry.',
+                loadingLabel: context.tr("Loading course details"),
+                errorMessage: context.tr(
+                  "Course details could not be loaded. Please retry.",
+                ),
                 onRetry: _refresh,
                 builder: (detail) => detail == null
-                    ? const AppEmptyState(
-                        title: 'Course not found',
-                        message:
-                            'Choose a course from your Campus course list.',
+                    ? AppEmptyState(
+                        title: context.tr("Course not found"),
+                        message: context.tr(
+                          "Choose a course from your Campus course list.",
+                        ),
                       )
                     : _content(context, detail),
               ),
@@ -170,7 +173,8 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
             course.term,
             course.instructor,
             course.room,
-            if (course.credits != null) '${course.credits} credits',
+            if (course.credits != null)
+              context.tr("{0} credits", [course.credits]),
           ].where((s) => s.isNotEmpty).join(' · '),
         ),
         Align(
@@ -191,17 +195,17 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
               onPressed: () =>
                   context.go('/campus/resources/${course.metadata.id}'),
               icon: const Icon(Icons.folder_open_outlined),
-              label: const Text('Links and notes'),
+              label: Text(context.tr("Links and notes")),
             ),
           ),
         const SizedBox(height: 16),
         CourseProgress(metrics: detail.metrics),
         if (!course.archived) ...[
-          _heading(context, 'Weekly meetings'),
+          _heading(context, context.tr("Weekly meetings")),
           CourseMeetings(detail: detail),
-          _heading(context, 'Study sessions'),
+          _heading(context, context.tr("Study sessions")),
           if (detail.studySessions.isEmpty)
-            const Text('No study sessions scheduled yet.'),
+            Text(context.tr("No study sessions scheduled yet.")),
           for (final session in detail.studySessions)
             Card(
               key: ValueKey('study-plan-${session.plan.metadata.id}'),
@@ -216,11 +220,15 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
-                      '${session.plan.durationMinutes} min planned · ${session.actualMinutes} min ${session.focusedSeconds % 60} sec focused',
+                      context.tr("{0} min planned · {1} min {2} sec focused", [
+                        session.plan.durationMinutes,
+                        session.actualMinutes,
+                        session.focusedSeconds % 60,
+                      ]),
                     ),
                     TextButton.icon(
                       icon: const Icon(Icons.timer_outlined),
-                      label: const Text('Open focus timer'),
+                      label: Text(context.tr("Open focus timer")),
                       onPressed: () => context.push(
                         Uri(
                           path: '/campus/focus',
@@ -247,7 +255,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Schedule study session'),
+              label: Text(context.tr("Schedule study session")),
             ),
           ),
           Align(
@@ -257,11 +265,12 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                 '/campus/study-slots?course=${course.metadata.id}',
               ),
               icon: const Icon(Icons.event_available_outlined),
-              label: const Text('Find study time'),
+              label: Text(context.tr("Find study time")),
             ),
           ),
-          _heading(context, 'Exams'),
-          if (detail.exams.isEmpty) const Text('No exams for this course yet.'),
+          _heading(context, context.tr("Exams")),
+          if (detail.exams.isEmpty)
+            Text(context.tr("No exams for this course yet.")),
           for (final exam in detail.exams)
             Card(
               key: ValueKey('course-exam-${exam.metadata.id}'),
@@ -275,7 +284,12 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                       '${_instant(exam.startsAt, detail.timeZone)} · ${detail.timeZone}',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Text('${exam.durationMinutes} min · ${exam.location}'),
+                    Text(
+                      context.tr("{0} min · {1}", [
+                        exam.durationMinutes,
+                        exam.location,
+                      ]),
+                    ),
                   ],
                 ),
               ),
@@ -293,11 +307,11 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Add exam'),
+              label: Text(context.tr("Add exam")),
             ),
           ),
         ],
-        _heading(context, 'Assignments'),
+        _heading(context, context.tr("Assignments")),
         if (!course.archived)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -306,19 +320,26 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                 '/campus/courses/${Uri.encodeComponent(course.metadata.id)}/assignments/new',
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Add assignment'),
+              label: Text(context.tr("Add assignment")),
             ),
           ),
         Text(
-          '${detail.assignments.length} assignments · All statuses · Due date order',
+          context.tr("{0} assignments · All statuses · Due date order", [
+            detail.assignments.length,
+          ]),
         ),
         Text(
-          'Times shown in ${detail.timeZone}. Date-only deadlines keep their calendar date.',
+          context.tr(
+            "Times shown in {0}. Date-only deadlines keep their calendar date.",
+            [detail.timeZone],
+          ),
         ),
         if (detail.assignments.isEmpty)
-          const AppEmptyState(
-            title: 'No linked assignments',
-            message: 'Assignments linked to this course will appear here.',
+          AppEmptyState(
+            title: context.tr("No linked assignments"),
+            message: context.tr(
+              "Assignments linked to this course will appear here.",
+            ),
           ),
         for (final task in detail.assignments)
           Card(
@@ -335,18 +356,28 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
-                      '${task.status.label} · ${task.priority.label} priority${detail.isOverdue(task) ? ' · Overdue' : ''}',
+                      context.tr("{0} · {1} priority{2}", [
+                        context.tr(task.status.label),
+                        context.tr(task.priority.label),
+                        context.tr(detail.isOverdue(task) ? ' · Overdue' : ''),
+                      ]),
                     ),
                     if (task.checklist.items.isNotEmpty)
-                      Text(task.checklist.subtaskProgress),
+                      Text(context.feedback(task.checklist.subtaskProgress)),
                     Text(
                       task.dueAt != null
-                          ? 'Due ${_instant(task.dueAt!, detail.timeZone)}'
+                          ? context.tr("Due {0}", [
+                              context.displayDate(
+                                _instant(task.dueAt!, detail.timeZone),
+                              ),
+                            ])
                           : task.dueDate != null
-                          ? 'Due ${task.dueDate} · All day'
-                          : 'No due date',
+                          ? context.tr("Due {0} · All day", [
+                              context.displayDate(task.dueDate),
+                            ])
+                          : context.tr("No due date"),
                     ),
-                    const Text('Open assignment'),
+                    Text(context.tr("Open assignment")),
                     if (!course.archived)
                       if (ReminderTargets.task(task.toDomain())
                           case final target?)
@@ -362,16 +393,23 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
               ),
             ),
           ),
-        _heading(context, 'Upcoming events'),
+        _heading(context, context.tr("Upcoming events")),
         Text(
           course.archived
-              ? 'This course is archived. Upcoming events are hidden; linked assignments are retained.'
-              : 'Next 7 calendar days, including ongoing events · ${detail.timeZone}',
+              ? context.tr(
+                  "This course is archived. Upcoming events are hidden; linked assignments are retained.",
+                )
+              : context.tr(
+                  "Next 7 calendar days, including ongoing events · {0}",
+                  [detail.timeZone],
+                ),
         ),
         if (!course.archived && detail.events.isEmpty)
-          const AppEmptyState(
-            title: 'No upcoming events',
-            message: 'No linked classes, deadlines or calendar events in the next 7 days.',
+          AppEmptyState(
+            title: context.tr("No upcoming events"),
+            message: context.tr(
+              "No linked classes, deadlines or calendar events in the next 7 days.",
+            ),
           ),
         for (final event in detail.events)
           Card(
@@ -387,13 +425,22 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   ),
                   Text(
                     event.allDay
-                        ? '${DashboardCalculator.dateKey(DashboardCalculator.local(event.at, detail.timeZone))} · All day'
+                        ? context.tr("{0} · All day", [
+                            context.displayDate(
+                              DashboardCalculator.dateKey(
+                                DashboardCalculator.local(
+                                  event.at,
+                                  detail.timeZone,
+                                ),
+                              ),
+                            ),
+                          ])
                         : '${_instant(event.at, detail.timeZone)}${event.until == null ? '' : ' – ${_instant(event.until!, detail.timeZone)}'}',
                   ),
                   if (!event.allDay &&
                       event.at.isBefore(detail.now) &&
                       (event.until?.isAfter(detail.now) ?? false))
-                    const Text('Ongoing'),
+                    Text(context.tr("Ongoing")),
                   if (event.detail.isNotEmpty) Text(event.detail),
                   if (detail.eventReminders[event.identity] case final target?)
                     ReminderControl(
@@ -406,7 +453,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   if ((event.sourceKind ?? event.kind) == ActivityKind.task)
                     TextButton(
                       onPressed: () => _openTask(event.sourceId ?? event.id),
-                      child: const Text('Open assignment'),
+                      child: Text(context.tr("Open assignment")),
                     ),
                 ],
               ),
