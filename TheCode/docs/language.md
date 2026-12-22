@@ -37,6 +37,13 @@ Flutter's localization delegates supply text direction, date pickers,
 calendar labels and system control translations. Editable dates retain their
 input format. The operating system controls its own permission and file dialogs.
 
+Use `context.displayTime` after resolving an instant to the intended zone.
+Calendar, activity, exam and task-order times use the locale and Android's
+24-hour preference. Date-only labels keep their calendar day. The English
+detail views retain ISO dates and Arabic uses Material short dates. Elapsed
+countdowns keep minutes and seconds in that order in both directions, with
+a localized spoken label. See [accessibility checks](accessibility.md).
+
 ## Manual verification
 
 1. Start a fresh development installation with an Arabic device locale.

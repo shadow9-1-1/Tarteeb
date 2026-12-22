@@ -9,7 +9,6 @@ import '../../../core/widgets/repository_state_view.dart';
 import '../../shared/dashboard/application/dashboard_view_model.dart';
 import '../application/campus_providers.dart';
 import '../application/upcoming_exam_providers.dart';
-import '../domain/meeting_form.dart';
 import '../domain/upcoming_exams.dart';
 
 class UpcomingExamsScreen extends ConsumerStatefulWidget {
@@ -156,7 +155,11 @@ class _ExamCard extends StatelessWidget {
     final course = entry.course, exam = entry.exam;
     final start = entry.localStart;
     final date = MaterialLocalizations.of(context).formatFullDate(start);
-    final time = meetingTime(start.hour * 60 + start.minute);
+    final time = context.displayTime(start);
+    final countdown = [
+      for (final (count, unit) in entry.countdownParts)
+        context.tr('{0} $unit', [count]),
+    ].join(' ');
     final accent = entry.inProgress ? colors.tertiary : colors.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -182,16 +185,7 @@ class _ExamCard extends StatelessWidget {
                           entry.inProgress
                               ? 'In progress · {0} left'
                               : 'Starts in {0}',
-                          [
-                            context.arabic
-                                ? entry.countdown
-                                      .replaceAll('days', 'أيام')
-                                      .replaceAll('day', 'يوم')
-                                      .replaceAll('hr', 'س')
-                                      .replaceAll('min', 'د')
-                                      .replaceAll('sec', 'ث')
-                                : entry.countdown,
-                          ],
+                          [countdown],
                         ),
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: accent,
@@ -216,7 +210,10 @@ class _ExamCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('$date · $time', style: theme.textTheme.titleSmall),
+                Text(
+                  context.tr('{0} · {1}', [date, time]),
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   context.tr("{0} min · {1}", [

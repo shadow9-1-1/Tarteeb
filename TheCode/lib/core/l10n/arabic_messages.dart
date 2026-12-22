@@ -1,3 +1,7 @@
+// Keep each language name in its own script regardless of the current locale.
+const englishLanguageName = 'English';
+const arabicLanguageName = 'العربية';
+
 /// English source messages and their Arabic equivalents. Numbered slots are
 /// substituted once, so entered content is never treated as a message key.
 const arabicMessages = <String, String>{
@@ -114,6 +118,14 @@ const arabicMessages = <String, String>{
       'إعدادات هذا الإصدار غير صحيحة. تواصل مع فريق التطبيق.',
   'The app could not start. Check your connection and restart the app. If the problem continues, contact support.': 'تعذّر تشغيل التطبيق. تحقّق من الاتصال وأعد التشغيل. إذا استمرت المشكلة فتواصل مع الدعم.',
   'Tarteeb': 'ترتيب',
+  '{0}, {1}': '{0}، {1}',
+  '{0} · {1}': '{0} · {1}',
+  '{0}: {1}': '{0}: {1}',
+  '{0}': '{0}',
+  '{0} day': '{0} يوم',
+  '{0} days': '{0} أيام',
+  'Created {0} · {1}': 'تاريخ الإنشاء {0} · {1}',
+  'Updated {0} · {1}': 'تاريخ التحديث {0} · {1}',
   'Summary': 'الملخص',
   'Preferences': 'التفضيلات',
   'Sign out': 'تسجيل الخروج',
@@ -1199,6 +1211,10 @@ const arabicMessages = <String, String>{
   'Retry timer': 'إعادة محاولة تشغيل المؤقت',
   'Reset saved timer': 'إعادة ضبط المؤقت المحفوظ',
   'Linked task: {0}': 'المهمة المرتبطة {0}',
+  '{0} ready': 'المؤقت جاهز · {0}',
+  '{0} running': 'المؤقت يعمل · {0}',
+  '{0} paused': 'المؤقت متوقف مؤقتًا · {0}',
+  '{0} finished': 'انتهى المؤقت · {0}',
   '{0} time remaining: {1} minutes {2} seconds':
       'الوقت المتبقي لـ{0} هو {1} د و{2} ث',
   'Retry saving session': 'إعادة حفظ الجلسة',
@@ -1804,8 +1820,8 @@ const arabicMessages = <String, String>{
   'lab': 'معمل',
   'tutorial': 'حصة تطبيقية',
   'Language': 'اللغة',
-  'English': 'English',
-  'Arabic': 'العربية',
+  'English': englishLanguageName,
+  'Arabic': arabicLanguageName,
   'System language': 'لغة الجهاز',
   'Saving language': 'جارٍ حفظ اللغة',
   'Could not save the language. Please try again.':

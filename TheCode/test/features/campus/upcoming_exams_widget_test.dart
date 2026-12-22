@@ -36,6 +36,7 @@ void main() {
     String path = '/campus/exams',
     bool pending = false,
     bool live = true,
+    bool use24h = false,
   }) async {
     final repositories = firestorePlanningRepositories(store);
     await tester.pumpWidget(
@@ -49,9 +50,13 @@ void main() {
           taskRepositoryProvider.overrideWithValue(InMemoryTaskRepository([])),
           appClockProvider.overrideWithValue(() => now),
         ],
-        child: TarteebApp(
-          navigation: await readyNavigation(),
-          initialLocation: path,
+        child: MediaQuery(
+          data: MediaQueryData.fromView(tester.view)
+              .copyWith(alwaysUse24HourFormat: use24h),
+          child: TarteebApp(
+            navigation: await readyNavigation(),
+            initialLocation: path,
+          ),
         ),
       ),
     );
@@ -64,9 +69,30 @@ void main() {
   }
 
   testWidgets(
+    'Arabic exam times follow the locale and translate countdown units',
+    (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await mount(tester);
+      final context = tester.element(find.byType(UpcomingExamsScreen));
+      final material = MaterialLocalizations.of(context);
+      final time = material.formatTimeOfDay(
+        const TimeOfDay(hour: 13, minute: 15),
+      );
+      expect(find.textContaining(' · $time'), findsWidgets);
+      expect(
+        find.text(
+          'يبدأ خلال ${material.formatDecimal(1)} س ${material.formatDecimal(15)} د',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
     'opens from Campus, keeps the correct same-code course, survives switching modes',
     (tester) async {
-      final router = await mount(tester, path: '/campus');
+      final router = await mount(tester, path: '/campus', use24h: true);
       await tapVisible(tester, find.text('Upcoming exams'));
       expect(router.routeInformationProvider.value.uri.path, '/campus/exams');
       expect(find.text('Times shown in Africa/Cairo'), findsOneWidget);

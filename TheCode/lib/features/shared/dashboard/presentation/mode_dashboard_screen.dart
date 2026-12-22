@@ -361,7 +361,7 @@ class DashboardCountCard extends StatelessWidget {
   final int count;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$label: $count',
+    label: context.tr('{0}: {1}', [label, count]),
     excludeSemantics: true,
     child: Card(
       child: Padding(
@@ -369,7 +369,10 @@ class DashboardCountCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$count', style: Theme.of(context).textTheme.headlineMedium),
+            Text(
+              context.tr('{0}', [count]),
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
             Text(label),
           ],
         ),
@@ -395,7 +398,7 @@ class DashboardActivityCard extends StatelessWidget {
         (activity.until?.isAfter(dashboard.now) ?? false);
     final time = activity.allDay
         ? context.tr("All day")
-        : '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+        : context.displayTime(local);
     final isTask = (activity.sourceKind ?? activity.kind) == ActivityKind.task;
     final destination = isTask
         ? TaskNavigation.detail(

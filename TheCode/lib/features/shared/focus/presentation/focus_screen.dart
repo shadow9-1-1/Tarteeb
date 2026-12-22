@@ -110,7 +110,12 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             final phase = study == null ? _phase : FocusPhase.focus;
             final label = context.tr(timer?.phase.label ?? phase.label);
             final linked = timer?.studyLink ?? (timer == null ? study : null);
-            final status = timer?.status.name ?? 'ready';
+            final status = switch (timer?.status) {
+              null => context.tr('{0} ready', [label]),
+              TimerStatus.running => context.tr('{0} running', [label]),
+              TimerStatus.paused => context.tr('{0} paused', [label]),
+              TimerStatus.finished => context.tr('{0} finished', [label]),
+            };
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -164,23 +169,33 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 ],
                 if (timer != null)
                   Text(
-                    '${timer.mode == TaskMode.campus ? context.tr("Campus") : context.tr("Personal")} · $label',
+                    context.tr('{0} · {1}', [
+                      timer.mode == TaskMode.campus
+                          ? context.tr("Campus")
+                          : context.tr("Personal"),
+                      label,
+                    ]),
                   ),
                 if (timer?.taskLink != null)
                   Text(
                     context.tr("Linked task: {0}", [timer!.taskLink!.title]),
                   ),
-                Semantics(liveRegion: true, child: Text('$label $status')),
+                Semantics(liveRegion: true, child: Text(status)),
                 Semantics(
                   label: context.tr(
                     "{0} time remaining: {1} minutes {2} seconds",
-                    [context.tr(label), seconds ~/ 60, seconds % 60],
+                    [label, seconds ~/ 60, seconds % 60],
                   ),
                   excludeSemantics: true,
-                  child: Text(
-                    '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
-                    key: const ValueKey('timer-remaining'),
-                    style: Theme.of(context).textTheme.displaySmall,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+                      key: const ValueKey('timer-remaining'),
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),

@@ -280,4 +280,33 @@ void main() {
     expect(find.text('Enter your password.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Arabic sign-in actions and spoken errors at 2x in dark mode', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(app(navigation()));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('إظهار كلمة المرور'));
+    expect(find.text('إخفاء كلمة المرور'), findsOneWidget);
+    await tapVisible(tester, find.text('تسجيل الدخول'));
+    await tester.ensureVisible(find.text('أدخل كلمة المرور.'));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp('كلمة المرور: أدخل كلمة المرور')),
+      findsOneWidget,
+    );
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    expect(backend.signIns, 0);
+    expect(tester.takeException(), isNull);
+  });
 }

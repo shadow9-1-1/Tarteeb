@@ -22,7 +22,7 @@ String rankedTaskDeadline(BuildContext context, RankedTask row) {
   final deadline = row.localDeadline;
   final time = deadline == null
       ? ''
-      : context.tr(" at {0}", [deadline.toIso8601String().substring(11, 16)]);
+      : context.tr(" at {0}", [context.displayTime(deadline)]);
   return switch (row.urgency) {
     TaskUrgency.overdue => context.tr("Overdue · {0}{1}", [
       context.displayDate(row.day),

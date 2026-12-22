@@ -27,16 +27,19 @@ class ExamCountdown {
   Duration get nextChange =>
       Duration(microseconds: remaining.inMicroseconds - (_ticks - 1) * _unit);
 
-  String get countdown {
+  List<(int, String)> get countdownParts {
     final ticks = _ticks;
-    if (_lastMinute) return ticks == 60 ? '1 min' : '$ticks sec';
+    if (_lastMinute) return [ticks == 60 ? (1, 'min') : (ticks, 'sec')];
     final days = ticks ~/ 1440, hours = ticks ~/ 60 % 24, minutes = ticks % 60;
     return [
-      if (days > 0) '$days ${days == 1 ? 'day' : 'days'}',
-      if (hours > 0) '$hours hr',
-      if (minutes > 0) '$minutes min',
-    ].join(' ');
+      if (days > 0) (days, days == 1 ? 'day' : 'days'),
+      if (hours > 0) (hours, 'hr'),
+      if (minutes > 0) (minutes, 'min'),
+    ];
   }
+
+  String get countdown =>
+      countdownParts.map((part) => '${part.$1} ${part.$2}').join(' ');
 
   String get label =>
       inProgress ? 'In progress · $countdown left' : 'Starts in $countdown';

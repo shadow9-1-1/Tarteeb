@@ -290,9 +290,15 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
   String _stamp(QuickNoteDocument note, String zone) {
     final instant = note.metadata.updatedAt!;
     final local = CalendarCalculator.local(instant, zone);
-    final label = instant == note.metadata.createdAt
-        ? context.tr("Created")
-        : context.tr("Updated");
-    return '$label ${local.toIso8601String().substring(0, 16).replaceFirst('T', ' ')} · $zone';
+    final stamp = local
+        .toIso8601String()
+        .substring(0, 16)
+        .replaceFirst('T', ' ');
+    return context.tr(
+      instant == note.metadata.createdAt
+          ? 'Created {0} · {1}'
+          : 'Updated {0} · {1}',
+      [context.displayDate(stamp), zone],
+    );
   }
 }

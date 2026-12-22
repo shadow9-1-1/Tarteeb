@@ -106,7 +106,7 @@ class _TaskAttributeFieldsState extends State<TaskAttributeFields> {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  field.errorText!,
+                  context.feedback(field.errorText!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),

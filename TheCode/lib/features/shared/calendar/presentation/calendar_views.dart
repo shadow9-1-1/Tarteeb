@@ -64,7 +64,10 @@ class CalendarEntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = MaterialLocalizations.of(context);
     String time(DateTime local) {
-      return '${l.formatMediumDate(local)}, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
+      return context.tr('{0}, {1}', [
+        l.formatMediumDate(local),
+        context.displayTime(local),
+      ]);
     }
 
     String when() {
@@ -164,7 +167,8 @@ class CalendarMonthView extends StatelessWidget {
                                   TextButton(
                                     onPressed: () => onDay(day.date),
                                     child: Text(
-                                      '${day.date.day}',
+                                      MaterialLocalizations.of(context)
+                                          .formatDecimal(day.date.day),
                                       semanticsLabel: context.tr(
                                         "Open {0}, {1} events",
                                         [

@@ -73,8 +73,8 @@ class LanguageMenu extends StatelessWidget {
             value: language,
             child: Text(switch (language) {
               AppLanguage.system => context.tr('System language'),
-              AppLanguage.en => 'English',
-              AppLanguage.ar => 'العربية',
+              AppLanguage.en => englishLanguageName,
+              AppLanguage.ar => arabicLanguageName,
             }),
           ),
       ],

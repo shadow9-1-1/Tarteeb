@@ -274,7 +274,7 @@ class SummaryMetric extends StatelessWidget {
   final String label, value;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$label: $value',
+    label: context.tr('{0}: {1}', [label, value]),
     excludeSemantics: true,
     child: Card(
       child: Padding(

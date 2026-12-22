@@ -63,7 +63,7 @@ class TaskCompletionControl extends ConsumerWidget {
     if (compact) {
       return Checkbox(
         value: task.isCompleted,
-        semanticLabel: '$label: ${task.title}',
+        semanticLabel: context.tr('{0}: {1}', [label, task.title]),
         onChanged: !enabled || pending ? null : (_) => change(),
       );
     }

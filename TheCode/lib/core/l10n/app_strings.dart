@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'arabic_messages.dart';
+export 'arabic_messages.dart' show englishLanguageName, arabicLanguageName;
 
 const appLocales = [Locale('en'), Locale('ar')];
 const appDelegates = GlobalMaterialLocalizations.delegates;
@@ -47,21 +48,37 @@ extension AppStrings on BuildContext {
     return int.tryParse(value) ?? tr(value);
   }
 
+  /// The caller resolves the time zone. Only the wall-clock components are
+  /// formatted here, respecting both the locale and the device's 24-hour setting.
+  String displayTime(DateTime local) =>
+      MaterialLocalizations.of(this).formatTimeOfDay(
+        TimeOfDay.fromDateTime(local),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(this),
+      );
+
   /// Format a display value after the feature has resolved its time zone.
   /// Keep the original wire format for editing, search and persistence.
   String displayDate(String? input) {
     final value = input ?? '';
     if (!arabic) return value;
-    final date = DateTime.tryParse(value);
+    // Preserve calendar fields even when the device zone skips that local time.
+    final date = DateTime.tryParse(
+      _isoDay.hasMatch(value)
+          ? '${value}T00:00:00Z'
+          : _wallDate.hasMatch(value)
+          ? '${value}Z'
+          : value,
+    );
     if (date == null) return value;
     final local = MaterialLocalizations.of(this);
     final day = local.formatShortDate(date);
     if (value.length == 10) return day;
-    return '$day، ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(this))}';
+    return tr('{0}, {1}', [day, displayTime(date)]);
   }
 }
 
 final _isoDay = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+final _wallDate = RegExp(r'^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$');
 final _feedbackPatterns = {
   RegExp(r'^Task marked (to do|in progress|completed)\.$'): 'Task marked {0}.',
   RegExp(r'^Completed · Target (.+)$'): 'Completed · Target {0}',

@@ -193,7 +193,7 @@ class _PublicHolidaysPanelState extends ConsumerState<PublicHolidaysPanel> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              '${holiday.date} — ${holiday.name}\n'
+              '${context.displayDate(holiday.date)} — ${holiday.name}\n'
               '${holiday.national ? context.tr("Nationwide") : context.tr("Regional: {0}", [holiday.subdivisions.join(', ')])}',
             ),
           ),
