@@ -32,6 +32,7 @@ abstract class ReadOnlyTaskRepository implements TaskRepository {
 
   @override
   Future<Task> setChecklistItem({
+    TaskMode mode = TaskMode.personal,
     required String id,
     required String itemId,
     required bool completed,

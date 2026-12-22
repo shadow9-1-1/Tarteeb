@@ -157,6 +157,8 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                         ),
                         Text(entry.courseLabel),
                         Text(due),
+                        if (task.checklist.items.isNotEmpty)
+                          Text(task.checklist.subtaskProgress),
                         Text(
                           '${task.status.label} · ${task.priority.label} priority',
                         ),

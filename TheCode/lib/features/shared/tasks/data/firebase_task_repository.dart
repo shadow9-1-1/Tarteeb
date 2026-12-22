@@ -112,11 +112,11 @@ class FirebaseTaskRepository implements TaskRepository {
 
   @override
   Future<Task> setChecklistItem({
+    TaskMode mode = TaskMode.personal,
     required String id,
     required String itemId,
     required bool completed,
-  }) =>
-      _mutate(id, TaskMode.personal, itemId: itemId, itemCompleted: completed);
+  }) => _mutate(id, mode, itemId: itemId, itemCompleted: completed);
 
   @override
   Future<Task> setPersonalSchedule({
@@ -200,7 +200,7 @@ class FirebaseTaskRepository implements TaskRepository {
             );
             if (!current.checklist.sameItems(checklist.items)) {
               transaction.update(reference, {
-                'checklist': checklist.toFields(),
+                current.stepField: checklist.toFields(),
                 'updatedAt': FieldValue.serverTimestamp(),
               });
             }
@@ -231,7 +231,9 @@ class FirebaseTaskRepository implements TaskRepository {
               !current.checklist.sameItems(task.checklist.items)) {
             return const RepositoryFailure(FailureKind.conflict);
           }
-          if (mode != TaskMode.personal && task.checklist.items.isNotEmpty) {
+          if (mode == TaskMode.campus &&
+              (expectedChecklist != null || task.checklist.items.isNotEmpty) &&
+              (current.courseId == null || current.courseId != task.courseId)) {
             return const RepositoryFailure(FailureKind.invalidData);
           }
           updated = PlanningDocument.fromFields(
@@ -255,8 +257,8 @@ class FirebaseTaskRepository implements TaskRepository {
               'dueAt': task.dueAt,
               'startsAt': task.startsAt,
               'endsAt': task.endsAt,
-              if (mode == TaskMode.personal && expectedChecklist != null)
-                'checklist': task.checklist.toFields(),
+              if (expectedChecklist != null)
+                current.stepField: task.checklist.toFields(),
             },
           ) as TaskDocument;
         } on FormatException {
@@ -285,8 +287,8 @@ class FirebaseTaskRepository implements TaskRepository {
           'endsAt': updated.endsAt == null
               ? null
               : Timestamp.fromDate(updated.endsAt!),
-          if (mode == TaskMode.personal && expectedChecklist != null)
-            'checklist': updated.checklist.toFields(),
+          if (expectedChecklist != null)
+            updated.stepField: updated.checklist.toFields(),
         });
         return updated.toDomain();
       },

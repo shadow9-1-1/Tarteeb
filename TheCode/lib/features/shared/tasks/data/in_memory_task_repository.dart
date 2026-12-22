@@ -87,7 +87,10 @@ class InMemoryTaskRepository implements TaskRepository {
     );
     if (index < 0) throw StateError('Task not found in this mode.');
     final current = _tasks[index];
-    if (task.mode != TaskMode.personal && task.checklist.items.isNotEmpty) {
+    if (task.courseId != current.courseId ||
+        (task.mode != TaskMode.personal &&
+            !current.isAssignment &&
+            task.checklist.items.isNotEmpty)) {
       throw const RepositoryFailure(FailureKind.invalidData);
     }
     if (expectedChecklist != null &&
@@ -116,12 +119,16 @@ class InMemoryTaskRepository implements TaskRepository {
 
   @override
   Future<Task> setChecklistItem({
+    TaskMode mode = TaskMode.personal,
     required String id,
     required String itemId,
     required bool completed,
   }) async {
     final index = _tasks.indexWhere(
-      (task) => task.id == id && task.mode == TaskMode.personal,
+      (task) =>
+          task.id == id &&
+          task.mode == mode &&
+          (mode == TaskMode.personal || task.isAssignment),
     );
     if (index < 0 ||
         !_tasks[index].checklist.items.any((item) => item.id == itemId)) {

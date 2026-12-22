@@ -10,12 +10,14 @@ class AssignmentDraft {
     required this.title,
     required this.dueDate,
     this.notes = '',
+    this.subtasks = const TaskChecklist.empty(),
     this.status = TaskStatus.toDo,
     this.priority = TaskPriority.normal,
   });
   final String title, dueDate, notes;
   final TaskStatus status;
   final TaskPriority priority;
+  final TaskChecklist subtasks;
 
   TaskDocument document(DocumentMetadata metadata, CourseDocument course) {
     if (metadata.ownerId != course.metadata.ownerId) {
@@ -36,6 +38,7 @@ class AssignmentDraft {
       status: status,
       priority: priority,
       courseId: course.metadata.id,
+      checklist: subtasks,
     );
   }
 }
@@ -47,6 +50,7 @@ bool sameAssignment(TaskDocument saved, TaskDocument submitted) =>
     saved.mode == TaskMode.campus &&
     !saved.archived &&
     saved.courseId == submitted.courseId &&
+    saved.checklist.sameItems(submitted.checklist.items) &&
     saved.title == submitted.title &&
     saved.notes == submitted.notes &&
     saved.dueDate == submitted.dueDate &&

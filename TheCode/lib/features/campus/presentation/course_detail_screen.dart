@@ -327,6 +327,8 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                     Text(
                       '${task.status.label} · ${task.priority.label} priority${detail.isOverdue(task) ? ' · Overdue' : ''}',
                     ),
+                    if (task.checklist.items.isNotEmpty)
+                      Text(task.checklist.subtaskProgress),
                     Text(
                       task.dueAt != null
                           ? 'Due ${_instant(task.dueAt!, detail.timeZone)}'

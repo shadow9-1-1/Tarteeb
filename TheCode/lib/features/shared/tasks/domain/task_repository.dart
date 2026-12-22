@@ -30,8 +30,9 @@ abstract interface class TaskRepository {
   /// Reject missing tasks and IDs belonging to another mode.
   Future<Task> updateTask(Task task, {TaskChecklist? expectedChecklist});
 
-  /// Personal-only, idempotent item update against the latest saved checklist.
+  /// Idempotent update of one step against the latest saved parent.
   Future<Task> setChecklistItem({
+    TaskMode mode = TaskMode.personal,
     required String id,
     required String itemId,
     required bool completed,

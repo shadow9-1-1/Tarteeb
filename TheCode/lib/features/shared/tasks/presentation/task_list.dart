@@ -62,6 +62,9 @@ class TaskList extends ConsumerWidget {
                         if (mode == TaskMode.personal &&
                             items[index].checklist.items.isNotEmpty)
                           Text(items[index].checklist.progressLabel),
+                        if (items[index].isAssignment &&
+                            items[index].checklist.items.isNotEmpty)
+                          Text(items[index].checklist.subtaskProgress),
                         TaskOverdueIndicator(task: items[index]),
                       ],
                     ),

@@ -40,15 +40,11 @@ service cloud.firestore {
         && d.schemaVersion == resource.data.schemaVersion;
     }
     function localDate(v) {
-      return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && dateParts(v);
-    }
-    function dateParts(v) {
-      let y = int(v[0:4]);
-      let m = int(v[5:7]);
-      let d = int(v[8:10]);
-      let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
-      let days = m == 2 ? (leap ? 29 : 28) : (m in [4, 6, 9, 11] ? 30 : 31);
-      return y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= days;
+      // Validate calendar dates without exhausting the expression budget on a
+      // fully populated assignment. Leap centuries must be divisible by 400.
+      return !v.matches('0000-.*') && (
+        v.matches('[0-9]{4}-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)')
+        || v.matches('([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29'));
     }
     function zone(v) {
       // BEGIN GENERATED TIME ZONES (tool/sync_firestore_timezones.dart)
@@ -699,20 +695,20 @@ service cloud.firestore {
       return targetId == null || linked(uid, collection, targetId, targetMode);
     }
     function tags(v) {
-      // Inline the tag checks to reserve evaluation budget for checklists.
-      // String methods fail closed for other types; trim preserves existing rules.
-      let n = v.size();
-      return v is list && n <= 10 && v.toSet().size() == n
-        && (n <= 0 || (v[0].size() <= 32 && v[0].trim() != ''))
-        && (n <= 1 || (v[1].size() <= 32 && v[1].trim() != ''))
-        && (n <= 2 || (v[2].size() <= 32 && v[2].trim() != ''))
-        && (n <= 3 || (v[3].size() <= 32 && v[3].trim() != ''))
-        && (n <= 4 || (v[4].size() <= 32 && v[4].trim() != ''))
-        && (n <= 5 || (v[5].size() <= 32 && v[5].trim() != ''))
-        && (n <= 6 || (v[6].size() <= 32 && v[6].trim() != ''))
-        && (n <= 7 || (v[7].size() <= 32 && v[7].trim() != ''))
-        && (n <= 8 || (v[8].size() <= 32 && v[8].trim() != ''))
-        && (n <= 9 || (v[9].size() <= 32 && v[9].trim() != ''));
+      // Pad short lists with a known valid string so every index is safe.
+      // This leaves enough rule evaluations for a full assignment and course link.
+      let values = v.concat(['x','x','x','x','x','x','x','x','x','x']);
+      return v is list && v.size() <= 10 && v.toSet().size() == v.size()
+        && values[0].size() <= 32 && values[0].trim() != ''
+        && values[1].size() <= 32 && values[1].trim() != ''
+        && values[2].size() <= 32 && values[2].trim() != ''
+        && values[3].size() <= 32 && values[3].trim() != ''
+        && values[4].size() <= 32 && values[4].trim() != ''
+        && values[5].size() <= 32 && values[5].trim() != ''
+        && values[6].size() <= 32 && values[6].trim() != ''
+        && values[7].size() <= 32 && values[7].trim() != ''
+        && values[8].size() <= 32 && values[8].trim() != ''
+        && values[9].size() <= 32 && values[9].trim() != '';
     }
     function weekdayAt(v, i) { return v.size() <= i || integer(v[i], 1, 7); }
     function weekdays(v) {
@@ -802,8 +798,9 @@ service cloud.firestore {
       // a missing required field fails closed. Legacy completion dates may be absent.
       return d.keys().hasOnly(['schemaVersion', 'ownerId', 'createdAt', 'updatedAt',
           'mode', 'archived', 'title', 'notes', 'status', 'priority', 'dueAt', 'dueDate',
-          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist', 'completedAt'])
+          'startsAt', 'endsAt', 'estimatedMinutes', 'category', 'tags', 'courseId', 'checklist', 'subtasks', 'completedAt'])
         && (!('checklist' in d) || (d.mode == 'personal' && checklist(d.checklist)))
+        && (!('subtasks' in d) || (d.courseId != null && checklist(d.subtasks)))
         && text(d.title, 160) && notes(d.notes, 10000)
         && d.status in ['toDo', 'inProgress', 'completed'] && d.priority in ['low', 'normal', 'high']
         && optionalInstant(d.dueAt) && (d.dueDate == null || localDate(d.dueDate))

@@ -71,7 +71,9 @@ final class TaskDocument extends PlanningDocument {
          'category': category,
          'tags': tags,
          'courseId': courseId,
-         if (checklist.items.isNotEmpty) 'checklist': checklist.toFields(),
+         if (checklist.items.isNotEmpty)
+           (mode == TaskMode.campus ? 'subtasks' : 'checklist'): checklist
+               .toFields(),
        });
   TaskDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
     : super(metadata, DocumentKind.task, fields);
@@ -91,12 +93,14 @@ final class TaskDocument extends PlanningDocument {
   String? get category => _fields['category'] as String?;
   List<String> get tags => _fields['tags'] as List<String>;
   String? get courseId => _fields['courseId'] as String?;
-  TaskChecklist get checklist => _fields.containsKey('checklist')
-      ? TaskChecklist.fromFields(_fields['checklist'])
+  String get stepField => mode == TaskMode.campus ? 'subtasks' : 'checklist';
+  TaskChecklist get checklist => _fields.containsKey(stepField)
+      ? TaskChecklist.fromFields(_fields[stepField])
       : const TaskChecklist.empty();
 
   Task toDomain() => Task(
     id: metadata.id,
+    courseId: courseId,
     title: title,
     mode: mode!,
     notes: notes,

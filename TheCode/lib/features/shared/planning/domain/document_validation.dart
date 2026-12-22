@@ -244,6 +244,8 @@ Map<String, Object?> _validateFields(
       'completedAt': (v) => _optional(v, (v) => _instant(v, 'completedAt')),
     if (kind == DocumentKind.task && fields.containsKey('checklist'))
       'checklist': (v) => TaskChecklist.fromFields(v).toFields(),
+    if (kind == DocumentKind.task && fields.containsKey('subtasks'))
+      'subtasks': (v) => TaskChecklist.fromFields(v).toFields(),
     // Additive v1 field: legacy profiles must explicitly choose on next login.
     if (kind == DocumentKind.user && fields.containsKey('defaultModeSelected'))
       'defaultModeSelected': _boolean,
@@ -285,6 +287,10 @@ Map<String, Object?> _validateFields(
       }
       if (values.containsKey('checklist') && mode != 'personal') {
         _invalid('Personal checklist mode');
+      }
+      if (values.containsKey('subtasks') &&
+          (mode != 'campus' || values['courseId'] == null)) {
+        _invalid('assignment subtasks');
       }
       interval('startsAt', 'endsAt', optional: true);
       if (values['dueAt'] != null && values['dueDate'] != null) {

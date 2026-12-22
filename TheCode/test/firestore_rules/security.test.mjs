@@ -141,6 +141,59 @@ test('FR-C13 GPA scale and grades are owner-scoped and bounded', async () => {
 
 function checklistFor(items, order = Object.keys(items)) { return { items, order }; }
 
+test('dated assignments validate month lengths and leap centuries', async () => {
+  const task = doc(db('alice'), pathFor('tasks', 'alice'));
+  const date = dueDate => updateDoc(task, {dueDate, dueAt: null, updatedAt: serverTimestamp()});
+  for (const valid of ['0001-01-01', '0400-02-29', '2000-02-29', '2024-02-29', '2026-04-30', '9999-12-31']) {
+    await assertSucceeds(date(valid));
+  }
+  for (const invalid of ['0000-01-01', '1900-02-29', '2100-02-29', '2026-02-29', '2024-02-30',
+      '2026-04-31', '2026-09-31', '2026-01-00', '2026-13-01', '2026-1-1', 20260101]) {
+    await assertFails(date(invalid));
+  }
+});
+
+test('FR-C16 only course-linked Campus assignments accept independent subtasks', async () => {
+  const client = db('alice');
+  const target = doc(client, 'users/alice/tasks/assignment');
+  const steps = { outline: { title: 'Outline', completed: true }, review: { title: 'Review', completed: false } };
+  const draft = { ...dataFor('tasks', 'alice', { create: true }), subtasks: checklistFor(steps) };
+  for (const invalid of [
+    { courseId: null }, { courseId: 'bob-only' }, { mode: 'personal', courseId: null },
+    { checklist: draft.subtasks }, { subtasks: null },
+    { subtasks: checklistFor(steps, ['review', 'review']) },
+    { subtasks: checklistFor({ a: { title: ' ', completed: false } }) },
+    { subtasks: checklistFor({ a: { title: 'X', completed: 1 } }) },
+    { subtasks: checklistFor(Object.fromEntries(Array.from({length: 9}, (_, i) => ['id' + i, steps.review]))) },
+  ]) {
+    await assertFails(setDoc(target, { ...draft, ...invalid }));
+  }
+  await assertSucceeds(setDoc(target, draft));
+  const patch = { 'subtasks.items.review.completed': true, updatedAt: serverTimestamp() };
+  await assertFails(updateDoc(doc(db('bob'), target.path), patch));
+  await assertFails(updateDoc(doc(db(null), target.path), patch));
+  await assertSucceeds(updateDoc(target, patch));
+  const saved = (await getDoc(target)).data();
+  assert.equal(saved.status, draft.status);
+  assert.equal(saved.subtasks.items.outline.completed, true);
+  assert.equal(saved.subtasks.items.review.completed, true);
+  await assertSucceeds(updateDoc(target, { subtasks: checklistFor({}), updatedAt: serverTimestamp() }));
+});
+
+test('FR-C16 full assignment supports eight subtasks, ten tags and parent status changes', async () => {
+  const target = doc(db('alice'), 'users/alice/tasks/full-assignment');
+  const items = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['step-' + i, { title: 'x'.repeat(160), completed: false }]));
+  await assertSucceeds(setDoc(target, {
+    ...dataFor('tasks', 'alice', { create: true }), tags: Array.from({ length: 10 }, (_, i) => 'tag-' + i),
+    subtasks: checklistFor(items), dueAt: null, dueDate: '2000-02-29', category: 'x'.repeat(80),
+    startsAt: Timestamp.fromDate(new Date('2026-12-04T08:00:00Z')),
+    endsAt: Timestamp.fromDate(new Date('2026-12-04T09:00:00Z')),
+  }));
+  await assertSucceeds(updateDoc(target, { status: 'completed', completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { 'subtasks.items.step-7.completed': true, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(target, { status: 'inProgress', completedAt: null, updatedAt: serverTimestamp() }));
+});
+
 function deletionClient(uid, age = 0, provider = 'password') {
   return environment.authenticatedContext(uid, {
     auth_time: Math.floor(Date.now() / 1000) - age,

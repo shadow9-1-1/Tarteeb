@@ -32,6 +32,7 @@ class TaskContentSearchRepository implements ContentSearchRepository {
           tags: task.tags,
           estimatedMinutes: task.estimatedMinutes,
           checklist: task.checklist,
+          courseId: task.courseId,
         ),
     ],
   );

@@ -330,7 +330,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 : widget.original?.attributes,
             priority: _priority,
             status: _status,
-            checklist: widget.mode == TaskMode.personal
+            checklist:
+                widget.mode == TaskMode.personal ||
+                    widget.original?.isAssignment == true
                 ? TaskChecklist(_checklist)
                 : null,
             startsAt: validation.interval.start,
@@ -462,8 +464,10 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               onChanged: (_) => _changed(),
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (widget.mode == TaskMode.personal) ...[
+            if (widget.mode == TaskMode.personal ||
+                widget.original?.isAssignment == true) ...[
               TaskChecklistEditor(
+                assignment: widget.original?.isAssignment == true,
                 key: _checklistKey,
                 items: _checklist,
                 enabled: !_saving,

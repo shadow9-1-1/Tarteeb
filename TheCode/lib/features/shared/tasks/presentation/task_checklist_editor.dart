@@ -4,25 +4,32 @@ import 'package:flutter/material.dart';
 
 import '../domain/task.dart';
 
-/// Embedded only in the Personal task form. Drafts remain local until Save.
+/// Assignment subtasks and Personal checklist drafts remain local until Save.
 class TaskChecklistEditor extends StatelessWidget {
   const TaskChecklistEditor({
     required this.items,
     required this.onChanged,
     required this.enabled,
+    this.assignment = false,
     super.key,
   });
   final List<ChecklistItem> items;
   final ValueChanged<List<ChecklistItem>> onChanged;
   final bool enabled;
+  final bool assignment;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Checklist', style: Theme.of(context).textTheme.titleMedium),
-      const Text(
-        'Add up to 8 steps. Checking steps does not change the task status.',
+      Text(
+        assignment ? 'Subtasks' : 'Checklist',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      Text(
+        assignment
+            ? 'Add up to ${TaskChecklist.maxItems} subtasks. Check them off separately after saving.'
+            : 'Add up to 8 steps. Checking steps does not change the task status.',
       ),
       for (var index = 0; index < items.length; index++)
         Padding(
@@ -37,9 +44,13 @@ class TaskChecklistEditor extends StatelessWidget {
                 enabled: enabled,
                 maxLines: null,
                 decoration: InputDecoration(
-                  labelText: 'Checklist item ${index + 1}',
+                  labelText: assignment
+                      ? 'Subtask ${index + 1}'
+                      : 'Checklist item ${index + 1}',
                 ),
-                validator: validateChecklistTitle,
+                validator: (value) => assignment && (value ?? '').trim().isEmpty
+                    ? 'Enter a subtask title.'
+                    : validateChecklistTitle(value),
                 onChanged: (title) => onChanged([
                   for (var i = 0; i < items.length; i++)
                     i == index ? items[i].copyWith(title: title) : items[i],
@@ -52,13 +63,17 @@ class TaskChecklistEditor extends StatelessWidget {
                       ? () => onChanged([...items]..removeAt(index))
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
-                  label: Text('Remove item ${index + 1}'),
+                  label: Text(
+                    assignment
+                        ? 'Remove subtask ${index + 1}'
+                        : 'Remove item ${index + 1}',
+                  ),
                 ),
               ),
             ],
           ),
         ),
-      if (items.isEmpty) const Text('No checklist items yet.'),
+      if (items.isEmpty && !assignment) const Text('No checklist items yet.'),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
@@ -74,7 +89,7 @@ class TaskChecklistEditor extends StatelessWidget {
                 }
               : null,
           icon: const Icon(Icons.add),
-          label: const Text('Add checklist item'),
+          label: Text(assignment ? 'Add subtask' : 'Add checklist item'),
         ),
       ),
     ],

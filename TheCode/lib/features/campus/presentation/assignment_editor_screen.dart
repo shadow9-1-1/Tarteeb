@@ -16,6 +16,7 @@ import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../../shared/tasks/presentation/task_due_date_field.dart';
+import '../../shared/tasks/presentation/task_checklist_editor.dart';
 import '../../shared/tasks/presentation/task_page.dart';
 import '../domain/assignment_draft.dart';
 
@@ -73,6 +74,7 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
   late String? _courseId = widget.initialCourseId;
   TaskStatus _status = TaskStatus.toDo;
   TaskPriority _priority = TaskPriority.normal;
+  List<ChecklistItem> _subtasks = [];
   DocumentMetadata? _metadata;
   TaskDocument? _submitted;
   Object? _error;
@@ -83,6 +85,7 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
   bool get _dirty =>
       _title.text.isNotEmpty ||
       _notes.text.isNotEmpty ||
+      _subtasks.isNotEmpty ||
       _due.text.isNotEmpty ||
       _courseId != widget.initialCourseId ||
       _status != TaskStatus.toDo ||
@@ -151,6 +154,7 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
       }
       _metadata ??= repository.newMetadata();
       _submitted = AssignmentDraft(
+        subtasks: TaskChecklist(_subtasks),
         title: _title.text,
         notes: _notes.text,
         dueDate: _due.text,
@@ -348,6 +352,13 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
               validator: validateTaskNotes,
               onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            TaskChecklistEditor(
+              assignment: true,
+              items: _subtasks,
+              enabled: enabled,
+              onChanged: (items) => setState(() => _subtasks = items),
             ),
             const SizedBox(height: 16),
             if (_error != null) ...[

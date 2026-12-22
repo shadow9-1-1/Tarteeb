@@ -1,5 +1,5 @@
-/// Checklist data is carried by shared task storage, but is valid only for
-/// Personal tasks. Item identity survives edits, reordering and completion.
+/// Shared step format for Personal checklists and Campus assignment subtasks.
+/// Item identity survives edits, reordering and completion.
 class ChecklistItem {
   const ChecklistItem({
     required this.id,
@@ -39,6 +39,8 @@ class TaskChecklist {
   int get completed => items.where((item) => item.isCompleted).length;
   String get progressLabel =>
       '$completed of ${items.length} checklist items complete';
+  String get subtaskProgress =>
+      '$completed of ${items.length} ${items.length == 1 ? 'subtask' : 'subtasks'} complete';
 
   static String? validateItems(Iterable<ChecklistItem> items) {
     if (items.length > maxItems) return 'Use no more than 8 checklist items.';

@@ -45,6 +45,7 @@ class Task {
     required this.id,
     required this.title,
     required this.mode,
+    this.courseId,
     this.notes = '',
     this.priority = TaskPriority.normal,
     this.dueDate,
@@ -60,6 +61,8 @@ class Task {
 
   final String id, title, notes;
   final TaskMode mode;
+  final String? courseId;
+  bool get isAssignment => mode == TaskMode.campus && courseId != null;
   final TaskPriority priority;
   final TaskStatus status;
   final String? dueDate;
@@ -98,6 +101,7 @@ class Task {
     TaskAttributes? attributes,
   }) => Task(
     id: id,
+    courseId: courseId,
     title: title ?? this.title,
     mode: mode,
     notes: notes ?? this.notes,

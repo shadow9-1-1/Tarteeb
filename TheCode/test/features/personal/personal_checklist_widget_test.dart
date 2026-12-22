@@ -27,6 +27,7 @@ class ControlledChecklistTasks extends InMemoryTaskRepository {
   int writes = 0;
   @override
   Future<Task> setChecklistItem({
+    TaskMode mode = TaskMode.personal,
     required String id,
     required String itemId,
     required bool completed,
@@ -34,7 +35,12 @@ class ControlledChecklistTasks extends InMemoryTaskRepository {
     writes++;
     await gate?.future;
     if (error != null) throw error!;
-    return super.setChecklistItem(id: id, itemId: itemId, completed: completed);
+    return super.setChecklistItem(
+      mode: mode,
+      id: id,
+      itemId: itemId,
+      completed: completed,
+    );
   }
 }
 

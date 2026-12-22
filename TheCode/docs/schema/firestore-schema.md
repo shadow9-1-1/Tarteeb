@@ -71,6 +71,16 @@ Absent fields decode as an empty checklist, so existing documents need no rewrit
 See [Personal tasks and checklists](../personal-tasks-checklists.md) for concurrency,
 form behavior, limits and verification.
 
+[FR-C16](../assignment-subtasks.md) uses the same validated step structure
+in a separate optional `subtasks` field on Campus tasks with a non-null
+`courseId`. The assignment document ID and subtask ID together identify a
+step. Missing `subtasks` means no steps. Personal tasks reject this field,
+and Campus tasks reject `checklist`. Each step has an independent completion
+flag. A toggle updates the latest saved step map and `updatedAt` in a
+transaction. The assignment's `status` and `completedAt` stay unchanged.
+Deploy compatible readers and rules before writing the new field. No index
+change or migration of existing tasks is required.
+
 | Field | Firestore type | Convention |
 | --- | --- | --- |
 | `schemaVersion` | integer | Exactly `1`; unknown versions fail closed |

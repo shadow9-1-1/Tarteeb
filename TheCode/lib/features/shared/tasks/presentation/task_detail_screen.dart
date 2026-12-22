@@ -55,7 +55,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       setState(() => _retryChecklist = null);
       ref
           .read(taskFeedbackProvider(task.mode).notifier)
-          .show('Checklist updated.');
+          .show(task.isAssignment ? 'Subtask updated.' : 'Checklist updated.');
     } catch (error) {
       if (!mounted || !identical(actions, ref.read(taskActionsProvider))) {
         return;
@@ -63,7 +63,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       setState(
         () => _error = repositoryWriteMessage(
           error,
-          'Checklist could not be saved. Please try again.',
+          task.isAssignment
+              ? 'Subtask could not be saved. Please try again.'
+              : 'Checklist could not be saved. Please try again.',
         ),
       );
     } finally {
@@ -217,14 +219,30 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       Text('Description', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: AppSpacing.sm),
       Text(task.description.isEmpty ? 'No description yet.' : task.description),
-      if (task.mode == TaskMode.personal) ...[
+      if (task.mode == TaskMode.personal || task.isAssignment) ...[
         const SizedBox(height: AppSpacing.lg),
-        Text('Checklist', style: Theme.of(context).textTheme.titleMedium),
         Text(
-          task.checklist.items.isEmpty
-              ? 'No checklist items. Use Edit task to add steps.'
-              : task.checklist.progressLabel,
+          task.isAssignment ? 'Subtasks' : 'Checklist',
+          style: Theme.of(context).textTheme.titleMedium,
         ),
+        if (task.isAssignment) ...[
+          if (task.checklist.items.isEmpty)
+            const Text('Use Edit task to add subtasks.')
+          else ...[
+            Text(task.checklist.subtaskProgress),
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(
+              value: task.checklist.completed / task.checklist.items.length,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text('Assignment status is set separately.'),
+          ],
+        ] else
+          Text(
+            task.checklist.items.isEmpty
+                ? 'No checklist items. Use Edit task to add steps.'
+                : task.checklist.progressLabel,
+          ),
         for (final item in task.checklist.items)
           CheckboxListTile(
             key: ValueKey('checklist-${item.id}'),
@@ -236,7 +254,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 ? null
                 : (completed) => _setChecklist(task, item.id, completed!),
           ),
-        if (_saving && !_deleting) const AppLoader(label: 'Saving checklist'),
+        if (_saving && !_deleting)
+          AppLoader(
+            label: task.isAssignment ? 'Saving subtask' : 'Saving checklist',
+          ),
         if (_error != null && _retryChecklist != null)
           TextButton(
             onPressed: _busy
@@ -246,7 +267,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     _retryChecklist!.$1,
                     _retryChecklist!.$2,
                   ),
-            child: const Text('Retry checklist'),
+            child: Text(
+              task.isAssignment ? 'Retry subtask' : 'Retry checklist',
+            ),
           ),
       ],
       const SizedBox(height: AppSpacing.lg),

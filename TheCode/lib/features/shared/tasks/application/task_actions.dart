@@ -64,8 +64,10 @@ class TaskActions {
     if (original != null && original.mode != mode) {
       throw ArgumentError('A task cannot move between modes.');
     }
-    if (mode != TaskMode.personal && (checklist?.items.isNotEmpty ?? false)) {
-      throw ArgumentError('Checklists belong to Personal tasks.');
+    if (mode != TaskMode.personal &&
+        original?.isAssignment != true &&
+        (checklist?.items.isNotEmpty ?? false)) {
+      throw ArgumentError('Campus subtasks need an assignment.');
     }
     final start = original != null && !intervalChanged
         ? original.startsAt
@@ -132,15 +134,16 @@ class TaskActions {
     String itemId,
     bool completed,
   ) async {
-    if (task.mode != TaskMode.personal) {
-      throw ArgumentError('Personal tasks only.');
+    if (task.mode != TaskMode.personal && !task.isAssignment) {
+      throw ArgumentError('Campus subtasks need an assignment.');
     }
     final updated = await _repository.setChecklistItem(
       id: task.id,
+      mode: task.mode,
       itemId: itemId,
       completed: completed,
     );
-    _onChanged(TaskMode.personal);
+    _onChanged(task.mode);
     return updated;
   }
 

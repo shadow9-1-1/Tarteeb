@@ -144,6 +144,36 @@ void main() {
   }
 
   testWidgets(
+    'assignment subtasks validate before creating and survive a failed save',
+    (tester) async {
+      final store = AssignmentStore();
+      await mount(tester, store);
+      await fill(tester);
+      await tap(tester, find.text('Add subtask'));
+      await tap(tester, save());
+      expect(find.text('Enter a subtask title.'), findsOneWidget);
+      expect(store.writes, 0);
+      await tester.enterText(find.byType(TextFormField).last, ' Outline ');
+      await tap(tester, find.text('Add subtask'));
+      await tester.enterText(find.byType(TextFormField).last, 'Review');
+      store.writeError = const RepositoryFailure(FailureKind.network);
+      await tap(tester, save());
+      expect(find.text('Review'), findsOneWidget);
+      store.writeError = null;
+      await tap(tester, save());
+      final first = store.attempts.first;
+      final saved = store.attempts.last;
+      expect(first.metadata.id, saved.metadata.id);
+      expect(saved.checklist.sameItems(first.checklist.items), isTrue);
+      expect(saved.checklist.items.map((item) => item.title), [
+        'Outline',
+        'Review',
+      ]);
+      expect(find.text('0 of 2 subtasks complete'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'required fields prevent writes and chosen values appear in course and task list',
     (tester) async {
       final store = AssignmentStore();
@@ -278,10 +308,18 @@ void main() {
       final alice = AssignmentStore()..writeGate = Completer<void>();
       final container = await mount(tester, alice);
       await fill(tester);
+      await tap(tester, find.text('Add subtask'));
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'Private outline',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tester.ensureVisible(save());
       await tester.pumpAndSettle();
       await tester.tap(save());
       await tester.pump();
+      expect(alice.writes, 1);
       final bob = AssignmentStore('bob');
       container.updateOverrides([
         appNowProvider.overrideWith(
@@ -295,6 +333,7 @@ void main() {
       ]);
       await tester.pumpAndSettle();
       expect(find.text('Assignment report'), findsNothing);
+      expect(find.text('Private outline'), findsNothing);
       alice.writeGate!.complete();
       await tester.pumpAndSettle();
       expect(find.byType(AssignmentEditorScreen), findsOneWidget);
