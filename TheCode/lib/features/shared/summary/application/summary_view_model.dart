@@ -10,6 +10,7 @@ import '../domain/productivity_summary.dart';
 final productivitySummaryRepositoryProvider =
     Provider<ProductivitySummaryRepository>(
       (ref) => throw const RepositoryFailure(FailureKind.unauthenticated),
+      retry: manualRepositoryRetry,
     );
 final summaryRecordsProvider = FutureProvider.autoDispose
     .family<SummaryRecords, TaskMode>((ref, mode) {

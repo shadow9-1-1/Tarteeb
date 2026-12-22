@@ -21,6 +21,7 @@ import 'personal_day_screen.dart';
 import 'personal_goals_screen.dart';
 import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
+import 'personal_summary.dart';
 import 'personal_widgets.dart';
 
 class PersonalScreen extends ConsumerWidget {
@@ -81,6 +82,7 @@ class PersonalScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const _TodayBlocks(),
+                const PersonalSummaryPreview(),
                 const GoalPreview(),
                 const ProjectPreview(),
                 const RoutinePreview(),

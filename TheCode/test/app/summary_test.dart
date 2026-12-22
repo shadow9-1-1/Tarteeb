@@ -172,7 +172,11 @@ void main() {
       await tapVisible(tester, find.text('Retry'));
       expect(metric(tester, 'Completed tasks'), '0');
       expect(metric(tester, 'Recorded focus time'), '0h 0m 0s');
-      await tester.ensureVisible(find.text('No activity in this range'));
+      await tester.scrollUntilVisible(
+        find.text('No activity in this range'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Finished report'), findsNothing);
       expect(tester.takeException(), isNull);

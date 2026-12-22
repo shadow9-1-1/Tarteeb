@@ -1,5 +1,9 @@
 # FR-S20 — Completed tasks and recorded focus time
 
+[FR-P14](personal-summary.md) extends Personal reports with habit performance
+and individual checked dates for recurring tasks. The completion timestamp
+rules below apply to one-time tasks.
+
 The Summary action in the app bar is available in both Campus and Personal workspaces. Select an inclusive
 From/Through date range and choose Show summary. The view displays completed task
 count, exact recorded focus time (hours/minutes/seconds), session count, and the

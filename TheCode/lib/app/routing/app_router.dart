@@ -27,6 +27,8 @@ import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
 import '../../features/personal/presentation/personal_projects_screen.dart';
 import '../../features/personal/presentation/personal_routines_screen.dart';
+import '../../features/personal/presentation/personal_summary.dart';
+import '../../features/personal/application/personal_summary_providers.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -656,6 +658,10 @@ GoRoute _summaryRoute(String workspaceLabel, TaskMode mode) => GoRoute(
     mode: '${mode.name}-summary',
     child: SummaryScreen(
       mode: mode,
+      habitSection: mode == TaskMode.personal
+          ? HabitPerformanceSection.new
+          : null,
+      refreshHabits: mode == TaskMode.personal ? refreshHabitPerformance : null,
       range: SummaryRange.parse(state.uri.queryParameters),
     ),
   ),

@@ -14,16 +14,23 @@ import '../domain/productivity_summary.dart';
 import 'summary_range_form.dart';
 
 class SummaryScreen extends ConsumerStatefulWidget {
-  const SummaryScreen({required this.mode, this.range, super.key});
+  const SummaryScreen({
+    required this.mode,
+    this.range,
+    this.habitSection,
+    this.refreshHabits,
+    super.key,
+  });
   final TaskMode mode;
   final SummaryRange? range;
+  final Widget Function(ProductivitySummary)? habitSection;
+  final void Function(WidgetRef)? refreshHabits;
   @override
   ConsumerState<SummaryScreen> createState() => _SummaryScreenState();
 }
 
 class _SummaryScreenState extends ConsumerState<SummaryScreen>
     with WidgetsBindingObserver {
-  SummaryRange? _initialRange;
   @override
   void initState() {
     super.initState();
@@ -41,7 +48,11 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
-  void _refresh() => ref.invalidate(summaryRecordsProvider(widget.mode));
+  void _refresh() {
+    ref.invalidate(summaryRecordsProvider(widget.mode));
+    widget.refreshHabits?.call(ref);
+  }
+
   void _apply(SummaryRange range) => context.go(range.location(widget.mode));
   @override
   Widget build(BuildContext context) {
@@ -51,7 +62,8 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
         'UTC';
     SummaryRange recent() =>
         SummaryRange.lastSevenDays(ref.read(appClockProvider)(), zone);
-    final range = widget.range ?? (_initialRange ??= recent());
+    if (widget.range == null) ref.watch(appNowProvider);
+    final range = widget.range ?? recent();
     return SliverMainAxisGroup(
       slivers: [
         sectionBox(
@@ -63,8 +75,10 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Completed tasks and recorded focus time for your selected dates.',
+              Text(
+                widget.habitSection == null
+                    ? 'Completed tasks and recorded focus time for your selected dates.'
+                    : 'Review completed tasks, recorded focus time and habit performance.',
               ),
               const SizedBox(height: 16),
               SummaryRangeForm(
@@ -96,7 +110,10 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
             loadingLabel: 'Loading your summary',
             errorMessage: 'Your summary could not be loaded. Please retry.',
             onRetry: _refresh,
-            builder: (summary) => _SummaryResults(summary: summary),
+            builder: (summary) => _SummaryResults(
+              summary: summary,
+              habitSection: widget.habitSection?.call(summary),
+            ),
           ),
         sectionBox(const SizedBox(height: 24)),
       ],
@@ -105,8 +122,9 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
 }
 
 class _SummaryResults extends StatelessWidget {
-  const _SummaryResults({required this.summary});
+  const _SummaryResults({required this.summary, this.habitSection});
   final ProductivitySummary summary;
+  final Widget? habitSection;
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
     slivers: [
@@ -137,8 +155,10 @@ class _SummaryResults extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Dates include both endpoints. Tasks use their latest completion date. Focus sessions count on the date they ended, using recorded focus time rather than elapsed time.',
+            Text(
+              habitSection == null
+                  ? 'Dates include both endpoints. Tasks use their latest completion date. Focus sessions count on the date they ended, using recorded focus time rather than elapsed time.'
+                  : 'Both dates are included. Tasks count on completion. Repeating tasks count once per checked date. Focus time belongs to the day each session ended.',
             ),
             if (summary.undatedCompletedTasks > 0)
               Padding(
@@ -147,22 +167,25 @@ class _SummaryResults extends StatelessWidget {
                   '${summary.undatedCompletedTasks} completed tasks have no recorded completion date and are excluded from the date totals.',
                 ),
               ),
-            if (summary.isEmpty)
+            if (summary.isEmpty && habitSection == null)
               const AppEmptyState(
                 title: 'No activity in this range',
                 message: 'Complete a task or save a focus session, or choose different dates.',
               ),
-            if (summary.completedTasks.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Text(
-                  'Completed tasks in this range',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
           ],
         ),
       ),
+      ?habitSection,
+      if (summary.completedTasks.isNotEmpty)
+        sectionBox(
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Text(
+              'Completed tasks in this range',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+        ),
       LazySectionRows(
         count: summary.completedTasks.length,
         builder: (context, index) {
@@ -171,7 +194,9 @@ class _SummaryResults extends StatelessWidget {
             child: ListTile(
               title: Text(task.title),
               subtitle: Text(
-                'Completed ${summary.localDate(task.completedAt!)}',
+                task.repeat != null
+                    ? 'Completed occurrence · ${task.dueDate}'
+                    : 'Completed ${summary.localDate(task.completedAt!)}',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () =>

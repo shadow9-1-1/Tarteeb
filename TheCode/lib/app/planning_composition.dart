@@ -38,6 +38,7 @@ ProductivitySummaryRepository composeSummaryRepository(Ref ref) =>
     : PreviewSummaryRepository(
         ref.watch(taskRepositoryProvider),
         ref.watch(focusSessionRepositoryProvider),
+        habits: ref.watch(personalHabitRepositoryProvider),
       );
 
 ContentSearchRepository composeContentSearchRepository(Ref ref) =>

@@ -3,6 +3,7 @@ import 'habit_progress_control.dart';
 import 'personal_goals_screen.dart';
 import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
+import 'personal_summary.dart';
 import '../application/routine_providers.dart';
 import '../application/project_providers.dart';
 import '../application/goal_providers.dart';
@@ -121,6 +122,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
           ],
         ),
       ),
+      sectionBox(const PersonalSummaryPreview()),
       sectionBox(const GoalPreview()),
       sectionBox(const ProjectPreview()),
       sectionBox(const RoutinePreview()),

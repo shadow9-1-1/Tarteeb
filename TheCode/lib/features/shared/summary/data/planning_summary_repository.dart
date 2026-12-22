@@ -12,13 +12,16 @@ class PlanningSummaryRepository implements ProductivitySummaryRepository {
   @override
   Future<SummaryRecords> read(TaskMode mode) async {
     final r = repositories;
-    if (r.tasks.ownerId != ownerId || r.focus.ownerId != ownerId) {
+    if (r.tasks.ownerId != ownerId ||
+        r.focus.ownerId != ownerId ||
+        mode == TaskMode.personal && r.habits.ownerId != ownerId) {
       throw const RepositoryFailure(FailureKind.forbidden);
     }
     final values = await Future.wait<Object?>([
       r.profile.fetch(),
       r.tasks.list(mode),
       r.focus.list(mode),
+      if (mode == TaskMode.personal) r.habits.list(mode),
     ]);
     final profile = values[0] as UserDocument?;
     if (profile == null) throw const RepositoryFailure(FailureKind.notFound);
@@ -39,6 +42,9 @@ class PlanningSummaryRepository implements ProductivitySummaryRepository {
           .map((task) => task.toDomain())
           .toList(),
       sessions: sessions,
+      habits: mode == TaskMode.personal
+          ? values[3] as List<HabitDocument>
+          : const [],
     );
   }
 }

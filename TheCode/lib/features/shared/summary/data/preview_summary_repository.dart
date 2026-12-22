@@ -6,7 +6,8 @@ import '../../tasks/domain/task_repository.dart';
 import '../domain/productivity_summary.dart';
 
 class PreviewSummaryRepository implements ProductivitySummaryRepository {
-  PreviewSummaryRepository(this.tasks, this.sessions);
+  PreviewSummaryRepository(this.tasks, this.sessions, {this.habits});
+  final ModeRepository<HabitDocument>? habits;
   final TaskRepository tasks;
   final ModeRepository<FocusDocument> sessions;
   @override
@@ -16,6 +17,7 @@ class PreviewSummaryRepository implements ProductivitySummaryRepository {
     final values = await Future.wait<Object>([
       tasks.fetchTasks(mode),
       sessions.list(mode),
+      if (mode == TaskMode.personal && habits != null) habits!.list(mode),
     ]);
     return SummaryRecords(
       ownerId: ownerId,
@@ -23,6 +25,7 @@ class PreviewSummaryRepository implements ProductivitySummaryRepository {
       timeZone: 'UTC',
       tasks: values[0] as List<Task>,
       sessions: values[1] as List<FocusDocument>,
+      habits: values.length > 2 ? values[2] as List<HabitDocument> : const [],
     );
   }
 }
