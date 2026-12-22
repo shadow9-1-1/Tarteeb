@@ -16,7 +16,7 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-P04 standalone block survives reload and stays private to Personal',
+    'FR-P04/FR-P05 Personal blocks and confirmed conflicts survive reload',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -85,7 +85,18 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      // Firestore transactions can outlast a frame with no scheduled animation.
+      Future<void> waitFor(Finder finder) async {
+        final limit = DateTime.now().add(const Duration(seconds: 30));
+        while (finder.evaluate().isEmpty && DateTime.now().isBefore(limit)) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        expect(finder, findsOneWidget);
+      }
+
       Future<void> tap(Finder finder) async {
+        await waitFor(finder);
         await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
         await tester.pumpAndSettle();
         await tester.ensureVisible(finder);
@@ -121,7 +132,7 @@ void main() {
       );
       await enter('End time', '15:00');
       await tap(find.text('Save time block'));
-      expect(find.text(title), findsOneWidget);
+      await waitFor(find.text(title));
       final saved =
           (await events.where('mode', isEqualTo: 'personal').get(server))
               .docs
@@ -142,7 +153,7 @@ void main() {
 
       await mount();
       await go('/personal/planner');
-      expect(find.text(title), findsOneWidget);
+      await waitFor(find.text(title));
       expect(find.text('2026-12-04 13:00 – 2026-12-04 15:00'), findsOneWidget);
       await go('/personal');
       await tester.scrollUntilVisible(
@@ -151,7 +162,61 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Ongoing'), findsOneWidget);
+
+      // A Personal task with a separate deadline still occupies its interval.
+      // Add it after opening the form to exercise the fresh pre-save check.
+      await go('/personal/planner');
+      await tap(find.text('Add time block'));
+      await enter('Title', 'Evening walk');
+      await enter('Start time', '16:00');
+      await enter('End time', '17:00');
+      final task = TaskDocument(
+        metadata: store.newMetadata(),
+        mode: TaskMode.personal,
+        title: 'Pick up groceries',
+        dueDate: '2026-12-10',
+        startsAt: DateTime.utc(2026, 12, 4, 14, 30),
+        endsAt: DateTime.utc(2026, 12, 4, 15, 30),
+      );
+      await store.create(DocumentCodecs.tasks, task);
+      const overlap = '2026-12-04 16:30–17:00 · Africa/Cairo';
+      await tap(find.text('Save time block'));
+      await waitFor(find.text('Schedule conflict'));
+      await waitFor(find.text(overlap));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(task.title),
+        ),
+        findsOneWidget,
+      );
+      await tap(find.text('Adjust time'));
+      expect((await events.get(server)).docs, hasLength(1));
+      await tap(find.text('Save time block'));
+      await tap(find.text('Keep both'));
+      await waitFor(find.text('1 schedule conflict'));
+      expect((await events.get(server)).docs, hasLength(2));
+      final original = await clients.firestore
+          .doc('users/${store.ownerId}/tasks/${task.metadata.id}')
+          .get(server);
+      expect(
+        (original['startsAt'] as Timestamp).toDate().toUtc(),
+        task.startsAt,
+      );
+      expect((original['endsAt'] as Timestamp).toDate().toUtc(), task.endsAt);
+      expect(original['dueDate'], task.dueDate);
+
+      await mount();
+      await go('/personal');
+      await waitFor(find.text('1 schedule conflict'));
+      await waitFor(find.text(overlap));
+      await go('/personal/calendar');
+      await tap(find.text('Day'));
+      await waitFor(find.text(overlap));
+      await go('/personal/planner');
+      await waitFor(find.text(overlap));
       await go('/campus/calendar');
+      expect(find.text('1 schedule conflict'), findsNothing);
       expect(find.text('Campus calendar'), findsOneWidget);
       expect(find.text('Add time block'), findsNothing);
       expect(find.text(title), findsNothing);
@@ -160,7 +225,9 @@ void main() {
       await account('bob');
       await mount();
       await go('/personal/planner');
-      expect(find.text('Add time block'), findsOneWidget);
+      await waitFor(find.text('Add time block'));
+      expect(find.text('1 schedule conflict'), findsNothing);
+      expect(find.text('Evening walk'), findsNothing);
       expect(find.text(title), findsNothing);
       await expectLater(
         saved.reference.get(server),

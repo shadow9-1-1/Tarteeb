@@ -1,5 +1,6 @@
 import '../application/habit_completion_providers.dart';
 import 'habit_progress_control.dart';
+import 'personal_conflicts.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -132,6 +133,10 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
               if (dashboardUsedCache(ref, TaskMode.personal))
                 const Text('Saved dashboard · Refresh for latest changes.'),
               Text('${day.date} · ${summary.timeZone}'),
+              PersonalConflictPanel(
+                conflicts: day.conflicts,
+                zone: summary.timeZone,
+              ),
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {

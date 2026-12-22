@@ -182,6 +182,7 @@ firebase emulators:exec --only auth,firestore --project demo-tarteeb "powershell
 - [Campus Experience epic: requirement links, milestone risks, integration paths and demo readiness](docs/campus-experience.md)
 - [Personal Experience epic: requirement links, milestone risks, integration paths and demo readiness](docs/personal-experience.md)
 - [Personal calendar time blocks and manual verification](docs/personal-time-blocks.md)
+- [Personal schedule conflicts and manual verification](docs/personal-conflicts.md)
 - [Smart Planning and Integrations epic: requirement links, milestone risks, integration paths and demo readiness](docs/smart-planning-integrations.md)
 - [Quality, Security and Release epic: verification issues, CI evidence, milestone risks and release gates](docs/quality-security-release.md)
 - [Repository contracts, loading, offline feedback and acknowledged writes](docs/repository-conventions.md)

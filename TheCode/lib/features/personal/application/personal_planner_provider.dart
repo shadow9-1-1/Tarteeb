@@ -4,7 +4,6 @@ import '../../../core/domain/repository_failure.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/state/repository_async.dart';
 import '../../shared/calendar/domain/calendar.dart';
-import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/settings/application/account_settings_view_model.dart';
 import '../../shared/tasks/application/task_providers.dart';
 import '../../shared/tasks/domain/task.dart';
@@ -47,8 +46,9 @@ final personalPlanProvider = FutureProvider.autoDispose<PersonalPlan>((
   final zone = settings?.ready == true ? settings!.settings.timeZone : 'UTC';
   final records = await Future.wait<Object>([
     ref.watch(tasksProvider(TaskMode.personal).future),
-    ref.watch(personalBlocksProvider.future),
+    ref.watch(personalEventsProvider.future),
   ]);
+  final events = records[1] as PersonalEvents;
   return PersonalPlanner.compute(
     records[0] as List<Task>,
     selection ??
@@ -57,6 +57,7 @@ final personalPlanProvider = FutureProvider.autoDispose<PersonalPlan>((
           view: CalendarView.day,
         ),
     zone,
-    blocks: records[1] as List<CalendarDocument>,
+    blocks: events.blocks,
+    habits: events.habits,
   );
 }, retry: manualRepositoryRetry);

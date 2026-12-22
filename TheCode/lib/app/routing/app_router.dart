@@ -23,6 +23,7 @@ import '../../features/campus/presentation/study_slots_screen.dart';
 import '../../features/campus/presentation/upcoming_exams_screen.dart';
 import '../../features/campus/presentation/study_focus_screen.dart';
 import '../../features/personal/presentation/personal_screen.dart';
+import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
 import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
@@ -549,6 +550,7 @@ GoRouter createAppRouter({
                     mode: 'personal-calendar',
                     child: CalendarScreen(
                       mode: TaskMode.personal,
+                      periodSummary: PersonalCalendarConflicts.new,
                       periodAction: (page, select) => AddTimeBlockButton(
                         date: page.selection.date,
                         zone: page.timeZone,

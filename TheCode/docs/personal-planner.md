@@ -18,7 +18,8 @@ planner preview is replaced by an interactive Day/Week planner. The planner also
   completed tasks for historical context. Equal starts sort by stable task ID.
   A block ending at midnight is absent from the following day. Summary counts
   count distinct scheduled tasks, not duplicated overnight appearances.
-- Overlapping task blocks are permitted and clearly labelled. They do not
+- [Conflict warnings](personal-conflicts.md) identify overlapping tasks and
+  calendar blocks. Keeping both is allowed. Warnings do not
   cause automatic moves, splits or changes to another task.
 - **Remove time block** requires confirmation and clears the schedule while
   keeping the task, deadline, status and checklist. Open tasks return to the

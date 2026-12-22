@@ -2,9 +2,11 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/domain/field_validation.dart';
 import '../../shared/calendar/domain/calendar.dart';
+import '../../shared/calendar/domain/schedule_conflict.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import 'personal_schedule.dart';
 
 sealed class PlannerEntry {
   DateTime get start;
@@ -35,18 +37,19 @@ final class PlannedBlock extends PlannerEntry {
 }
 
 class PlannerDay {
-  PlannerDay(this.date, Iterable<PlannerEntry> entries)
+  PlannerDay(this.date, Iterable<PlannerEntry> entries, this.conflicts)
     : entries = List.unmodifiable(entries);
   final DateTime date;
   final List<PlannerEntry> entries;
   late final List<Task> tasks = List.unmodifiable(
     entries.whereType<ScheduledTask>().map((e) => e.task),
   );
-  bool overlaps(Task task) => tasks.any(
-    (other) =>
-        other.id != task.id &&
-        other.startsAt!.isBefore(task.endsAt!) &&
-        task.startsAt!.isBefore(other.endsAt!),
+  final List<ScheduleConflict> conflicts;
+  bool overlaps(Task task) => conflicts.any(
+    (pair) => [
+      pair.first,
+      pair.second,
+    ].any((e) => e.kind == CalendarEntryKind.task && e.id == task.id),
   );
 }
 
@@ -78,12 +81,14 @@ abstract final class PersonalPlanner {
     CalendarSelection selection,
     String zone, {
     Iterable<CalendarDocument> blocks = const [],
+    Iterable<HabitDocument> habits = const [],
   }) {
     if (selection.view == CalendarView.month) {
       throw ArgumentError('Choose day or week.');
     }
     final location = CalendarCalculator.local(selection.date, zone).location;
     final tasks = source.where((t) => t.mode == TaskMode.personal).toList();
+    final schedule = PersonalSchedule(tasks, blocks: blocks, habits: habits);
     final planned =
         <PlannerEntry>[
           for (final task in tasks)
@@ -123,6 +128,7 @@ abstract final class PersonalPlanner {
           planned.where(
             (entry) => entry.start.isBefore(end) && entry.end.isAfter(start),
           ),
+          schedule.between(start, end),
         ),
       );
     }

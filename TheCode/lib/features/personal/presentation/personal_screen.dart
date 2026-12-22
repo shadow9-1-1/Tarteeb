@@ -16,6 +16,7 @@ import '../../shared/tasks/presentation/task_navigation.dart';
 import '../application/personal_providers.dart';
 import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
+import 'personal_conflicts.dart';
 import 'personal_day_screen.dart';
 import 'personal_widgets.dart';
 
@@ -203,23 +204,27 @@ class _TodayBlocks extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final blocks = ref.watch(personalBlocksProvider).asData?.value;
-    if (blocks == null || blocks.isEmpty) return const SizedBox.shrink();
+    final events = ref.watch(personalEventsProvider).asData?.value;
+    final tasks = ref.watch(tasksProvider(TaskMode.personal)).asData?.value;
+    if (events == null || tasks == null) return const SizedBox.shrink();
     final now =
         ref.watch(appNowProvider).asData?.value ?? ref.read(appClockProvider)();
-    final today = PersonalPlanner.compute(
-      const [],
+    final day = PersonalPlanner.compute(
+      tasks,
       CalendarSelection(now.toUtc(), view: CalendarView.day),
       'UTC',
-      blocks: blocks,
-    ).days.single.entries.whereType<PlannedBlock>();
-    if (today.isEmpty) return const SizedBox.shrink();
+      blocks: events.blocks,
+      habits: events.habits,
+    ).days.single;
+    final today = day.entries.whereType<PlannedBlock>();
+    if (today.isEmpty && day.conflicts.isEmpty) return const SizedBox.shrink();
     String at(DateTime instant) =>
         instant.toIso8601String().substring(0, 16).replaceFirst('T', ' ');
     return PersonalCard(
       title: 'Today’s time blocks (UTC)',
       icon: Icons.schedule,
       children: [
+        PersonalConflictPanel(conflicts: day.conflicts, zone: 'UTC'),
         for (final entry in today) ...[
           Text(
             entry.block.title,

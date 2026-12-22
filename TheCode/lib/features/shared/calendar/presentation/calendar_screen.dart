@@ -12,8 +12,14 @@ import '../domain/calendar.dart';
 import 'calendar_views.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
-  const CalendarScreen({required this.mode, this.periodAction, super.key});
+  const CalendarScreen({
+    required this.mode,
+    this.periodAction,
+    this.periodSummary,
+    super.key,
+  });
   final TaskMode mode;
+  final Widget Function(CalendarPage page)? periodSummary;
   final Widget Function(CalendarPage page, ValueChanged<DateTime> select)?
   periodAction;
   @override
@@ -166,6 +172,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             ),
           ],
         ),
+        if (widget.periodSummary case final summary?) summary(page),
         if (page.isEmpty)
           const AppEmptyState(
             title: 'No events in this period',

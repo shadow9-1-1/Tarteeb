@@ -1,11 +1,13 @@
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../shared/calendar/domain/schedule_conflict.dart';
 import '../../shared/dashboard/domain/dashboard.dart';
 import '../../shared/planning/domain/planning_document.dart';
 import '../../shared/planning/domain/planning_records.dart';
 import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
+import 'personal_schedule.dart';
 
 /// A scheduled action, not a fabricated habit completion or streak.
 class PersonalHabitAction {
@@ -18,6 +20,7 @@ class PersonalHabitAction {
 class PersonalDay {
   PersonalDay({
     required this.summary,
+    required this.conflicts,
     required List<TaskDocument> tasks,
     required List<TaskDocument> overdue,
     required List<CalendarDocument> events,
@@ -28,6 +31,7 @@ class PersonalDay {
        habits = List.unmodifiable(habits);
 
   final ModeDashboard summary;
+  final List<ScheduleConflict> conflicts;
   final List<TaskDocument> tasks, overdue;
   final List<CalendarDocument> events;
   final List<PersonalHabitAction> habits;
@@ -171,6 +175,7 @@ abstract final class PersonalDayCalculator {
           : a.habit.metadata.id.compareTo(b.habit.metadata.id);
     });
     return PersonalDay(
+      conflicts: PersonalSchedule.fromRecords(records).between(start, end),
       summary: DashboardCalculator.compute(
         records,
         TaskMode.personal,

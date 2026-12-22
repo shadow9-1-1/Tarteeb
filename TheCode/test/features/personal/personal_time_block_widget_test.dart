@@ -11,7 +11,9 @@ import 'package:tarteeb/features/personal/application/habit_providers.dart';
 import 'package:tarteeb/features/personal/application/time_block_providers.dart';
 import 'package:tarteeb/features/personal/data/in_memory_habit_repository.dart';
 import 'package:tarteeb/features/personal/data/in_memory_personal_repository.dart';
+import 'package:tarteeb/features/personal/presentation/personal_schedule_warning.dart';
 import 'package:tarteeb/features/shared/calendar/application/calendar_view_model.dart';
+import 'package:tarteeb/features/shared/tasks/presentation/task_editor_screen.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_repository.dart';
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
@@ -49,6 +51,9 @@ Future<ProviderContainer> mount(
           InMemoryHabitRepository('demo'),
         ),
         calendarRepositoryProvider.overrideWith(composeCalendarRepository),
+        personalTaskScheduleCheckProvider.overrideWithValue(
+          confirmPersonalTask,
+        ),
         timeBlockRepositoryProvider.overrideWith(
           blocks == null ? composeDemoBlocks : (_) => blocks(),
         ),

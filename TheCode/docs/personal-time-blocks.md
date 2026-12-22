@@ -12,7 +12,7 @@ start. Dates and times use the displayed profile time zone and the
 [planner’s validation rules](personal-planner.md), including daylight-saving
 gaps and repeated times. Overnight blocks appear on every date they occupy.
 An end at midnight excludes the following date. Overlapping blocks are
-allowed. Conflict warnings are tracked separately under FR-P05.
+allowed after [reviewing the conflict warning](personal-conflicts.md).
 
 The planner orders scheduled tasks and standalone blocks together and counts
 each block once per period. Calendar shows the same events in Day, Week and
@@ -37,7 +37,7 @@ UTC and keeps blocks for the current session only.
    Open the planner and confirm the same block is present without a new task.
 4. From the planner, add **Night walk** starting today at 23:30 and ending
    tomorrow at 00:00. Check both days in Week and Calendar. It should appear
-   only today. Repeat with an end of 00:15 and a distinct title. This block
+   only today. Repeat with an end of 00:15 and a distinct title. Choose **Keep both**. This block
    should appear on both days and count once in the week containing its start.
 5. Change a draft and cancel. Check **Keep editing** and **Discard changes**.
    Interrupt connectivity on another save, check that inputs survive a failed

@@ -12,6 +12,7 @@ import '../../shared/tasks/domain/task_mode.dart';
 import '../application/personal_planner_provider.dart';
 import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
+import 'personal_conflicts.dart';
 import 'planner_schedule_dialog.dart';
 
 class PersonalTaskPlannerScreen extends ConsumerStatefulWidget {
@@ -37,7 +38,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
 
   void _refresh() {
     ref.invalidate(tasksProvider(TaskMode.personal));
-    ref.invalidate(personalBlocksProvider);
+    ref.invalidate(personalEventsProvider);
   }
 
   @override
@@ -227,6 +228,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+          PersonalConflictPanel(conflicts: day.conflicts, zone: plan.timeZone),
           if (day.entries.isEmpty) const Text('No tasks scheduled'),
           for (final entry in day.entries)
             switch (entry) {
@@ -294,8 +296,6 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
               Text('Deadline: ${_at(task.dueAt!, plan)}'),
             if (task.checklist.items.isNotEmpty)
               Text(task.checklist.progressLabel),
-            if (day?.overlaps(task) == true)
-              const Text('Overlaps another planned task'),
             Wrap(
               spacing: 8,
               runSpacing: 8,

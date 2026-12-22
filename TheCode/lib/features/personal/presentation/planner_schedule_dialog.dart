@@ -13,6 +13,7 @@ import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
+import 'personal_schedule_warning.dart';
 
 class PlannerScheduleDialog extends ConsumerStatefulWidget {
   const PlannerScheduleDialog({
@@ -55,6 +56,7 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
   final _keys = {for (final f in IntervalField.values) f: GlobalKey()};
   Map<IntervalField, String> _errors = {};
   bool _saving = false, _allowExit = false;
+  bool _checking = false;
   String? _error;
   @override
   void initState() {
@@ -161,11 +163,34 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
       start = value.start;
       end = value.end;
     }
+    FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
+      _checking =
+          !remove &&
+          widget.task?.isCompleted != true &&
+          (_isBlock || _dirty || widget.task?.startsAt == null);
       _error = null;
     });
     try {
+      if (_checking) {
+        final confirmed = await confirmPersonalSchedule(
+          context,
+          ref,
+          CalendarEntry(
+            id: widget.task?.id ?? widget.draft?.documentId ?? '',
+            kind: _isBlock
+                ? CalendarEntryKind.calendar
+                : CalendarEntryKind.task,
+            title: widget.task?.title ?? _title.text.trim(),
+            at: start!,
+            until: end!,
+          ),
+          widget.zone,
+        );
+        if (!mounted || !confirmed || !_current) return;
+        setState(() => _checking = false);
+      }
       if (widget.draft case final draft?) {
         await draft.create(
           title: _title.text,
@@ -198,7 +223,12 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
         );
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _checking = false;
+          _saving = false;
+        });
+      }
     }
   }
 
@@ -262,7 +292,9 @@ class _ScheduleState extends ConsumerState<PlannerScheduleDialog> {
                   ),
                 const SizedBox(height: 16),
                 if (_error != null) AppErrorBanner(message: _error!),
-                if (_saving)
+                if (_checking)
+                  const Text('Checking schedule…')
+                else if (_saving)
                   Text(_isBlock ? 'Saving time block…' : 'Saving plan…'),
                 FilledButton(
                   onPressed: _saving ? null : () => _save(),

@@ -7,20 +7,8 @@ import '../../shared/tasks/domain/task.dart';
 import '../../shared/tasks/domain/task_deadline.dart';
 import '../../shared/tasks/domain/task_mode.dart';
 
-class ScheduleConflict {
-  const ScheduleConflict(this.first, this.second);
-  final CalendarEntry first, second;
-  DateTime get start => first.at!.isAfter(second.at!) ? first.at! : second.at!;
-  DateTime get end =>
-      first.until!.isBefore(second.until!) ? first.until! : second.until!;
-
-  static int compare(ScheduleConflict a, ScheduleConflict b) {
-    final time = a.start.compareTo(b.start);
-    if (time != 0) return time;
-    final first = a.first.identity.compareTo(b.first.identity);
-    return first != 0 ? first : a.second.identity.compareTo(b.second.identity);
-  }
-}
+import '../../shared/calendar/domain/schedule_conflict.dart';
+export '../../shared/calendar/domain/schedule_conflict.dart';
 
 /// Only active, timed Campus records occupy the schedule. Explicit blocks
 /// replace matching occurrences by source kind, ID and exact start instant.
@@ -142,32 +130,13 @@ class CampusSchedule {
     final location = tz.getLocation(zone);
     DateTime boundary(DateTime d) =>
         tz.TZDateTime(location, d.year, d.month, d.day);
-    final entries = between(boundary(week.start), boundary(week.end)).toList()
-      ..sort((a, b) {
-        final order = a.at!.compareTo(b.at!);
-        return order != 0 ? order : a.identity.compareTo(b.identity);
-      });
-    final conflicts = <ScheduleConflict>[];
-    final active = <CalendarEntry>[];
-    for (final next in entries) {
-      active.removeWhere((e) => !e.until!.isAfter(next.at!));
-      for (final prior in active) {
-        conflicts.add(ScheduleConflict(prior, next));
-      }
-      active.add(next);
-    }
-    return List.unmodifiable(conflicts);
+    return ScheduleConflict.detect(
+      between(boundary(week.start), boundary(week.end)),
+    );
   }
 
-  List<ScheduleConflict> forInterval(CalendarEntry draft) {
-    final result = <ScheduleConflict>[];
-    for (final entry in between(draft.at!, draft.until!)) {
-      if (entry.kind == draft.kind && entry.id == draft.id) continue;
-      if (entry.identity == draft.identity) continue;
-      result.add(ScheduleConflict(draft, entry));
-    }
-    return result..sort(ScheduleConflict.compare);
-  }
+  List<ScheduleConflict> forInterval(CalendarEntry draft) =>
+      ScheduleConflict.forDraft(draft, between(draft.at!, draft.until!));
 
   /// Show the first overlap with each saved source, even late in the term.
   /// The timetable shows each actual weekly occurrence after saving.

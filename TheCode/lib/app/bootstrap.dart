@@ -1,6 +1,7 @@
 import '../features/shared/focus/application/focus_session_records.dart';
 import '../features/campus/application/study_focus.dart';
 import '../features/campus/presentation/schedule_warnings.dart';
+import '../features/personal/presentation/personal_schedule_warning.dart';
 import '../features/shared/tasks/presentation/task_editor_screen.dart';
 import '../features/personal/application/personal_focus_providers.dart';
 import '../features/shared/focus/data/preferences_focus_session_repository.dart';
@@ -175,6 +176,7 @@ Widget createApp(
     ),
     if (firebase != null)
       persistentTasksEnabledProvider.overrideWithValue(true),
+    personalTaskScheduleCheckProvider.overrideWithValue(confirmPersonalTask),
     if (firebase != null)
       taskScheduleCheckProvider.overrideWithValue(confirmCampusTask),
     if (firebase != null) liveDashboardEnabledProvider.overrideWithValue(true),

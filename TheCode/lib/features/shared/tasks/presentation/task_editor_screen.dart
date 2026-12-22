@@ -33,6 +33,9 @@ typedef TaskScheduleCheck = Future<bool> Function(
   DateTime end,
 );
 final taskScheduleCheckProvider = Provider<TaskScheduleCheck?>((ref) => null);
+final personalTaskScheduleCheckProvider = Provider<TaskScheduleCheck?>(
+  (ref) => null,
+);
 
 class TaskEditorScreen extends ConsumerWidget {
   const TaskEditorScreen({required this.mode, this.taskId, super.key});
@@ -291,9 +294,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       );
       final start = validation.interval.start;
       final end = validation.interval.end;
-      final check = ref.read(taskScheduleCheckProvider);
-      if (widget.mode == TaskMode.campus &&
-          check != null &&
+      final check = ref.read(
+        widget.mode == TaskMode.personal
+            ? personalTaskScheduleCheckProvider
+            : taskScheduleCheckProvider,
+      );
+      if (check != null &&
           _status != TaskStatus.completed &&
           start != null &&
           end != null &&
