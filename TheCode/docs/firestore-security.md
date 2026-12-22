@@ -17,12 +17,12 @@ retires the lock. All other paths default to deny.
 | List, update or delete requests | Denied | Denied |
 | Get `/users/{uid}` | Allowed, including a missing own profile | Denied |
 | List/query `/users` | Denied, including filters for the caller's UID | Denied |
-| Get/list the seven supported child collections | Allowed under the caller's UID | Denied |
+| Get/list supported child collections | Allowed under the caller's UID | Denied |
 | Create/update a profile or child | Allowed with valid schema and server audit timestamps | Denied |
 | Hard delete | Denied; child records use `archived` | Denied |
 | Collection-group queries, unknown/root/nested collections | Denied | Denied |
 
-The supported child collections are `tasks`, `courses`, `courseResources`, `meetings`, `habits`,
+The supported child collections are `tasks`, `courses`, `courseResources`, `meetings`, `habits`, `goals`,
 `focusSessions` and `calendarEvents`. Schema validation, immutable mode fields,
 and same-owner/same-mode relative links remain enforced; see the
 [schema contract](schema/firestore-schema.md). Campus and Personal belong to the
@@ -66,11 +66,11 @@ valid owner operations must succeed. Use the final test summary and exit code.
 
 ## Verified coverage
 
-On 2026-11-30 (Africa/Cairo), the automated emulator run passed **43 tests, zero
-failures** on Windows with Node 24.11.0 and Java 25. The emulator stopped after the
-successful run.
+The FR-P08 emulator run passed **81 tests**. It includes Personal-only goal
+writes, valid calendar dates, milestone ownership and explicit completion
+states. The emulator stopped after the successful run.
 
-- All eight entity types support owner reads, creates and updates. Owners can
+- All supported entity types allow owner reads, creates and updates. Owners can
   query and archive child records. Client hard deletion is denied.
 - Both directions, Alice to Bob and Bob to Alice: get/list/create/update/full
   overwrite/delete denied, including valid payloads at fresh foreign paths.

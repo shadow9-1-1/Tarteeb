@@ -16,6 +16,7 @@ class ContentResult {
     CourseResourceDocument() => 'Course resource',
     MeetingDocument() => 'Meeting',
     HabitDocument() => 'Habit',
+    GoalDocument() => 'Goal',
     FocusDocument() => 'Focus session',
     CalendarDocument() => 'Calendar event',
     UserDocument() => throw StateError('Profiles are not searchable.'),
@@ -75,6 +76,7 @@ abstract final class ContentSearch {
             '${d.meetingKind.name} ${d.room} ${courses[d.courseId]?.title ?? ''} ${courses[d.courseId]?.code ?? ''}',
           ),
           HabitDocument d => (d.title, d.notes),
+          GoalDocument d => (d.title, d.description),
           FocusDocument d => (
             'Focus session',
             '${d.durationSeconds ~/ 60} minutes ${tasks[d.taskId]?.title ?? ''} ${courses[d.courseId]?.title ?? ''}',

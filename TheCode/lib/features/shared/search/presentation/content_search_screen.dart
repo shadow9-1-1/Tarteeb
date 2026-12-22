@@ -134,6 +134,7 @@ class _ResultCard extends StatelessWidget {
       CourseResourceDocument d =>
         '/campus/resources/${Uri.encodeComponent(d.courseId)}',
       HabitDocument() => '/personal/habits',
+      GoalDocument() => '/personal/goals',
       FocusDocument() => '/${result.mode.name}/focus',
       CalendarDocument() => '/${result.mode.name}/calendar',
       UserDocument() => throw StateError('Profiles are not searchable.'),

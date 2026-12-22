@@ -59,6 +59,10 @@ abstract class InMemoryPersonalRepository<T extends PlanningDocument>
   }
 }
 
+class InMemoryGoalRepository extends InMemoryPersonalRepository<GoalDocument> {
+  InMemoryGoalRepository(String ownerId) : super(ownerId, 'goal');
+}
+
 class InMemoryTimeBlockRepository
     extends InMemoryPersonalRepository<CalendarDocument> {
   InMemoryTimeBlockRepository(String ownerId) : super(ownerId, 'block');

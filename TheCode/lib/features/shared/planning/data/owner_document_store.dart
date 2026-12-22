@@ -215,7 +215,8 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
                   codec.kind == DocumentKind.courseResource ||
                   codec.kind == DocumentKind.course ||
                   codec.kind == DocumentKind.meeting ||
-                  codec.kind == DocumentKind.habit) &&
+                  codec.kind == DocumentKind.habit ||
+                  codec.kind == DocumentKind.goal) &&
               existing.metadata.updatedAt != document.metadata.updatedAt) {
             return StoreRejection(
               'Document changed since it was loaded.',

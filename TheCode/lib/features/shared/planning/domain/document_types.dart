@@ -261,6 +261,34 @@ final class HabitDocument extends PlanningDocument {
   String get startDate => _fields['startDate'] as String;
 }
 
+/// Milestone IDs are local to their parent. The entire goal is saved atomically.
+final class GoalDocument extends PlanningDocument {
+  GoalDocument({
+    required DocumentMetadata metadata,
+    required String title,
+    required String description,
+    required String targetDate,
+    TaskChecklist milestones = const TaskChecklist.empty(),
+    bool archived = false,
+  }) : super(metadata, DocumentKind.goal, {
+         'mode': 'personal',
+         'archived': archived,
+         'title': title.trim(),
+         'description': description.trim(),
+         'targetDate': targetDate,
+         'milestones': milestones.toFields(),
+       });
+  GoalDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
+    : super(metadata, DocumentKind.goal, fields);
+
+  String get title => _fields['title'] as String;
+  String get description => _fields['description'] as String;
+  String get targetDate => _fields['targetDate'] as String;
+  late final TaskChecklist milestones = TaskChecklist.fromFields(
+    _fields['milestones'],
+  );
+}
+
 final class FocusDocument extends PlanningDocument {
   FocusDocument({
     required DocumentMetadata metadata,

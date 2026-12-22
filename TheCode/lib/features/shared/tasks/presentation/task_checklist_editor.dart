@@ -4,31 +4,39 @@ import 'package:flutter/material.dart';
 
 import '../domain/task.dart';
 
-/// Assignment subtasks and Personal checklist drafts remain local until Save.
+/// Steps remain local to the parent form until Save.
 class TaskChecklistEditor extends StatelessWidget {
   const TaskChecklistEditor({
     required this.items,
     required this.onChanged,
     required this.enabled,
-    this.assignment = false,
+    bool assignment = false,
     super.key,
-  });
+  }) : _item = assignment ? 'Subtask' : 'Checklist item';
+
+  const TaskChecklistEditor.milestones({
+    required this.items,
+    required this.onChanged,
+    required this.enabled,
+    super.key,
+  }) : _item = 'Milestone';
   final List<ChecklistItem> items;
   final ValueChanged<List<ChecklistItem>> onChanged;
   final bool enabled;
-  final bool assignment;
+  final String _item;
+  bool get _checklist => _item == 'Checklist item';
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        assignment ? 'Subtasks' : 'Checklist',
+        _checklist ? 'Checklist' : '${_item}s',
         style: Theme.of(context).textTheme.titleMedium,
       ),
       Text(
-        assignment
-            ? 'Add up to ${TaskChecklist.maxItems} subtasks. Check them off separately after saving.'
+        !_checklist
+            ? 'Add up to ${TaskChecklist.maxItems} ${_item.toLowerCase()}s. Check them off separately after saving.'
             : 'Add up to 8 steps. Checking steps does not change the task status.',
       ),
       for (var index = 0; index < items.length; index++)
@@ -44,12 +52,12 @@ class TaskChecklistEditor extends StatelessWidget {
                 enabled: enabled,
                 maxLines: null,
                 decoration: InputDecoration(
-                  labelText: assignment
-                      ? 'Subtask ${index + 1}'
-                      : 'Checklist item ${index + 1}',
+                  labelText: '$_item ${index + 1}',
+                  errorMaxLines: 4,
                 ),
-                validator: (value) => assignment && (value ?? '').trim().isEmpty
-                    ? 'Enter a subtask title.'
+                validator: (value) =>
+                    !_checklist && (value ?? '').trim().isEmpty
+                    ? 'Enter a ${_item.toLowerCase()} title.'
                     : validateChecklistTitle(value),
                 onChanged: (title) => onChanged([
                   for (var i = 0; i < items.length; i++)
@@ -64,16 +72,14 @@ class TaskChecklistEditor extends StatelessWidget {
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
                   label: Text(
-                    assignment
-                        ? 'Remove subtask ${index + 1}'
-                        : 'Remove item ${index + 1}',
+                    'Remove ${_checklist ? 'item' : _item.toLowerCase()} ${index + 1}',
                   ),
                 ),
               ),
             ],
           ),
         ),
-      if (items.isEmpty && !assignment) const Text('No checklist items yet.'),
+      if (items.isEmpty && _checklist) const Text('No checklist items yet.'),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
@@ -89,7 +95,7 @@ class TaskChecklistEditor extends StatelessWidget {
                 }
               : null,
           icon: const Icon(Icons.add),
-          label: Text(assignment ? 'Add subtask' : 'Add checklist item'),
+          label: Text('Add ${_item.toLowerCase()}'),
         ),
       ),
     ],

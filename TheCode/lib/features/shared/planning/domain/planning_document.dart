@@ -16,6 +16,7 @@ enum DocumentKind {
   courseResource('courseResources'),
   meeting('meetings'),
   habit('habits'),
+  goal('goals'),
   focus('focusSessions'),
   calendar('calendarEvents');
 
@@ -81,6 +82,7 @@ sealed class PlanningDocument {
     ),
     DocumentKind.meeting => MeetingDocument._decoded(metadata, fields),
     DocumentKind.habit => HabitDocument._decoded(metadata, fields),
+    DocumentKind.goal => GoalDocument._decoded(metadata, fields),
     DocumentKind.focus => FocusDocument._decoded(metadata, fields),
     DocumentKind.calendar => CalendarDocument._decoded(metadata, fields),
   };

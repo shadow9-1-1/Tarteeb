@@ -1,6 +1,6 @@
 # Firestore schema v1
 
-This schema defines private user, task, course, course resource, meeting, habit, focus-session and
+This schema defines private user, task, course, course resource, meeting, habit, goal, focus-session and
 calendar-event documents. Models and codecs live in
 `lib/features/shared/planning/data/`. They form a shared persistence contract;
 the existing Campus/Personal dashboard fixtures remain presentation/demo data.
@@ -19,6 +19,7 @@ and mode dashboards now use these repositories; see
 | Course resource / `CourseResourceDocument` | `users/{uid}/courseResources/{id}` | `campus` |
 | Meeting / `MeetingDocument` | `users/{uid}/meetings/{id}` | `campus` |
 | Habit / `HabitDocument` | `users/{uid}/habits/{id}` | `personal` |
+| Goal / `GoalDocument` | `users/{uid}/goals/{id}` | `personal` |
 | Focus / `FocusDocument` | `users/{uid}/focusSessions/{id}` | `campus` or `personal` |
 | Calendar / `CalendarDocument` | `users/{uid}/calendarEvents/{id}` | `campus` or `personal` |
 
@@ -240,6 +241,19 @@ cached counters. A later habit-logging task should add a separately validated
 date-keyed completion collection. That collection is intentionally not allowed
 by v1 rules, and no completion/streak persistence is claimed here.
 
+### Goal
+
+The v1 goal document requires a nonblank `title` (160 characters maximum),
+a nonblank `description` (10,000 maximum), a calendar `targetDate`
+(`YYYY-MM-DD`) and `milestones`. The mode must be `personal`.
+
+Milestones use the same ordered map as Personal task checklists. The `order`
+array names each key in `items` exactly once. Each of up to eight entries
+contains a trimmed title and an explicit boolean `completed`. IDs are local
+to the goal. No separate parent link or completion aggregate is written.
+The client rejects stale edits by comparing the last read `updatedAt` during
+the transaction. See [Personal goals](../personal-goals.md).
+
 ### Focus session
 
 | Field | Type / validation |
@@ -300,7 +314,7 @@ immutable results; a direct read also returns archived records for historical
 links/details. Feature adapters must check the returned mode before displaying
 an ID in a mode-specific route.
 
-Hard deletes are blocked for all eight entities so they cannot leave dangling
+Hard deletes are blocked for all entities so they cannot leave dangling
 links. Archive a record by updating `archived`; archived targets remain valid
 historical links. Archiving does not automatically archive dependents. The
 [FR-S22 account deletion worker](../account-deletion.md) uses the Admin SDK

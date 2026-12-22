@@ -12,7 +12,7 @@ service cloud.firestore {
         && authenticated is int && authenticated <= now && now - authenticated <= 300;
     }
     function userCollection(collection) {
-      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+      return collection in ['tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'focusSessions', 'calendarEvents'];
     }
     function id(v) {
       // String methods fail closed for nonstrings; combine length/character checks
@@ -854,6 +854,11 @@ service cloud.firestore {
         && d.validUntil >= d.validFrom && notes(d.room, 80) && linked(uid, 'courses', d.courseId, d.mode)
         && getAfter(/databases/$(database)/documents/users/$(uid)/courses/$(d.courseId)).data.archived == false;
     }
+    function goal(d) {
+      return keys(d, ['mode', 'archived', 'title', 'description', 'targetDate', 'milestones'])
+        && d.mode == 'personal' && text(d.title, 160) && text(d.description, 10000)
+        && localDate(d.targetDate) && checklist(d.milestones);
+    }
     function habit(d) {
       return keys(d, ['mode', 'archived', 'title', 'notes', 'weekdays', 'reminderMinute', 'timeZone', 'startDate'])
         && d.mode == 'personal' && text(d.title, 160) && notes(d.notes, 10000) && weekdays(d.weekdays)
@@ -927,6 +932,7 @@ service cloud.firestore {
         collection == 'tasks' ? task(d, uid) : collection == 'courses' ? course(d)
         : collection == 'courseResources' ? courseResource(d, uid)
         : collection == 'meetings' ? meeting(d, uid) : collection == 'habits' ? habit(d)
+        : collection == 'goals' ? goal(d)
         : collection == 'focusSessions' ? focus(d, uid) : collection == 'calendarEvents' ? calendar(d, uid) : false);
     }
     // A single immutable request outside the tree being purged. The trusted

@@ -11,6 +11,8 @@ class TaskDueDateField extends StatelessWidget {
     this.enabled = true,
     this.isRequired = false,
     this.focusNode,
+    this.targetDate = false,
+    this.today,
     super.key,
   });
 
@@ -18,6 +20,8 @@ class TaskDueDateField extends StatelessWidget {
   final VoidCallback onChanged;
   final bool enabled;
   final bool isRequired;
+  final bool targetDate;
+  final DateTime? today;
   final FocusNode? focusNode;
 
   @override
@@ -25,7 +29,11 @@ class TaskDueDateField extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppTextField(
-        label: isRequired ? 'Due date' : 'Due date (optional)',
+        label: targetDate
+            ? 'Target date'
+            : isRequired
+            ? 'Due date'
+            : 'Due date (optional)',
         controller: controller,
         focusNode: focusNode,
         enabled: enabled,
@@ -33,7 +41,9 @@ class TaskDueDateField extends StatelessWidget {
             ? 'Use YYYY-MM-DD. Past dates are allowed.'
             : 'Use YYYY-MM-DD, or leave blank. Past dates are allowed.',
         validator: (value) => isRequired && (value?.trim().isEmpty ?? true)
-            ? 'Enter a due date.'
+            ? targetDate
+                  ? 'Enter a target date.'
+                  : 'Enter a due date.'
             : validateTaskDueDate(value?.trim()),
         onChanged: (_) => onChanged(),
         textInputAction: TextInputAction.next,
@@ -42,7 +52,7 @@ class TaskDueDateField extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           icon: const Icon(Icons.calendar_today_outlined),
-          label: const Text('Choose due date'),
+          label: Text(targetDate ? 'Choose target date' : 'Choose due date'),
           onPressed: !enabled
               ? null
               : () async {
@@ -52,7 +62,8 @@ class TaskDueDateField extends StatelessWidget {
                     initialDate:
                         value.isNotEmpty && validateTaskDueDate(value) == null
                         ? DateTime.parse(value)
-                        : DateTime.now(),
+                        : today ?? DateTime.now(),
+                    currentDate: today,
                     firstDate: DateTime(1),
                     lastDate: DateTime(9999, 12, 31),
                   );

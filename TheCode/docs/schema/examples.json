@@ -147,6 +147,27 @@
     }
   },
   {
+    "path": "users/sample-owner/goals/goal-1",
+    "data": {
+      "schemaVersion": 1,
+      "ownerId": "sample-owner",
+      "createdAt": "2026-11-29T08:00:00.123456Z",
+      "updatedAt": "2026-11-29T08:00:00.123456Z",
+      "mode": "personal",
+      "archived": false,
+      "title": "Read a novel",
+      "description": "Finish a book this winter.",
+      "targetDate": "2026-12-31",
+      "milestones": {
+        "order": ["choose", "read"],
+        "items": {
+          "choose": {"title": "Choose a book", "completed": true},
+          "read": {"title": "Finish reading", "completed": false}
+        }
+      }
+    }
+  },
+  {
     "path": "users/sample-owner/tasks/personal-task",
     "data": {
       "schemaVersion": 1,

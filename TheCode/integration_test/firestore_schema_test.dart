@@ -419,6 +419,17 @@ void main() {
           },
           {'reminderMinute': 1440},
         ],
+        DocumentKind.goal: [
+          {'mode': 'campus'},
+          {'description': ' '},
+          {'targetDate': '2026-02-29'},
+          {
+            'milestones': {
+              'order': ['missing'],
+              'items': {},
+            },
+          },
+        ],
         DocumentKind.focus: [
           {'durationSeconds': 90000},
           {'endedAt': Timestamp.fromDate(DateTime.utc(2000))},

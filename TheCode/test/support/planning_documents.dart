@@ -97,6 +97,16 @@ List<PlanningDocument> sampleDocuments(String uid, {bool resolved = true}) {
       sourceType: CalendarSource.habit,
       sourceId: 'habit-1',
     ),
+    GoalDocument(
+      metadata: meta('goal-1'),
+      title: 'Read a novel',
+      description: 'Finish a book this winter.',
+      targetDate: '2026-12-31',
+      milestones: TaskChecklist(const [
+        ChecklistItem(id: 'choose', title: 'Choose a book', isCompleted: true),
+        ChecklistItem(id: 'read', title: 'Finish reading'),
+      ]),
+    ),
     CourseResourceDocument(
       metadata: meta('resource-1'),
       courseId: 'course-1',

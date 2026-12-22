@@ -13,7 +13,7 @@ const projectId = 'demo-tarteeb-rules';
 const root = new URL('../../', import.meta.url);
 const examples = JSON.parse(await readFile(new URL('docs/schema/examples.json', root), 'utf8'));
 const instantFields = new Set(['createdAt', 'updatedAt', 'dueAt', 'startsAt', 'endsAt', 'startedAt', 'endedAt']);
-const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'focusSessions', 'calendarEvents'];
+const kinds = ['users', 'tasks', 'courses', 'courseResources', 'meetings', 'habits', 'goals', 'focusSessions', 'calendarEvents'];
 let environment;
 
 function exampleFor(kind) {
@@ -459,6 +459,34 @@ test('default mode selection is owner-scoped, single-valued and cannot become in
   assert.equal((await getDoc(doc(db('bob'), 'users/bob'))).data().defaultMode, dataFor('users', 'bob').defaultMode);
   await assertFails(updateDoc(own, { defaultModeSelected: false, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(own, { defaultModeSelected: deleteField(), updatedAt: serverTimestamp() }));
+});
+
+test('FR-P08 goals require Personal dates and well-formed, owned milestones', async () => {
+  const target = doc(db('alice'), 'users/alice/goals/new-goal');
+  const goal = dataFor('goals', 'alice', {create: true});
+  const step = {title: 'Choose a book', completed: false};
+  const milestones = value => ({order: ['a'], items: {a: value}});
+  for (const invalid of [
+    {mode: 'campus'}, {title: ' '}, {description: ''}, {targetDate: '2026-02-29'},
+    {milestones: milestones({title: 'Choose a book'})},
+    {milestones: milestones({...step, completed: 0})},
+    {milestones: milestones({...step, goalId: 'another'})},
+    {milestones: milestones({...step, title: '  '})},
+    {milestones: {order: ['a', 'a'], items: {a: step, b: step}}},
+    {milestones: {order: ['b'], items: {a: step}}},
+  ]) await assertFails(setDoc(target, {...goal, ...invalid}));
+  await assertSucceeds(setDoc(target, {...goal, milestones: {order: [], items: {}}}));
+  const order = Array.from({length: 8}, (_, i) => 'step-' + i);
+  const items = Object.fromEntries(order.map(id => [id, step]));
+  await assertSucceeds(updateDoc(target, {
+    updatedAt: serverTimestamp(), targetDate: '2028-02-29', milestones: {order, items},
+  }));
+  await assertSucceeds(updateDoc(target, {
+    updatedAt: serverTimestamp(), 'milestones.items.step-0.completed': true,
+  }));
+  await assertFails(updateDoc(target, {
+    updatedAt: serverTimestamp(), milestones: {order: [...order, 'x'], items: {...items, x: step}},
+  }));
 });
 
 for (const kind of kinds) {

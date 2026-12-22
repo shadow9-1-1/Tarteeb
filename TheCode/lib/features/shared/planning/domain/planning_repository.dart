@@ -56,6 +56,7 @@ class PlanningRepositories {
     required this.courseResources,
     required this.meetings,
     required this.habits,
+    required this.goals,
     required this.focus,
     required this.calendar,
   });
@@ -65,6 +66,7 @@ class PlanningRepositories {
   final CourseResourceRepository courseResources;
   final MeetingRepository meetings;
   final ModeRepository<HabitDocument> habits;
+  final ModeRepository<GoalDocument> goals;
   final CourseFocusRepository focus;
   final CalendarEventRepository calendar;
 }

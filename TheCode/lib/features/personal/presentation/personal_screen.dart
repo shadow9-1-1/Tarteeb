@@ -18,6 +18,7 @@ import '../application/time_block_providers.dart';
 import '../domain/personal_planner.dart';
 import 'personal_conflicts.dart';
 import 'personal_day_screen.dart';
+import 'personal_goals_screen.dart';
 import 'personal_widgets.dart';
 
 class PersonalScreen extends ConsumerWidget {
@@ -71,10 +72,12 @@ class PersonalScreen extends ConsumerWidget {
                       icon: const Icon(Icons.repeat),
                       label: const Text('Habits'),
                     ),
+                    const GoalsButton(),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const _TodayBlocks(),
+                const GoalPreview(),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide =
@@ -158,7 +161,7 @@ class PersonalScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const Text(
-                  'Mock tasks and time blocks stay until restart. Habits and focus are sample previews.',
+                  'Mock tasks, goals and time blocks stay until restart. Habits and focus are sample previews.',
                 ),
               ],
             ),

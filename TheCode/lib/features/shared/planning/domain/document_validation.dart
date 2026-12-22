@@ -197,6 +197,13 @@ final _schemas = <DocumentKind, Map<String, _Validator>>{
     'timeZone': _zone,
     'startDate': _date,
   },
+  DocumentKind.goal: {
+    ..._modeFields,
+    'title': (v) => _text(v, 'title', 160),
+    'description': (v) => _text(v, 'description', 10000),
+    'targetDate': _date,
+    'milestones': (v) => TaskChecklist.fromFields(v).toFields(),
+  },
   DocumentKind.focus: {
     ..._modeFields,
     'startedAt': (v) => _instant(v, 'startedAt'),
@@ -267,7 +274,8 @@ Map<String, Object?> _validateFields(
   final mode = values['mode'];
   if ((kind == DocumentKind.course || kind == DocumentKind.meeting) &&
           mode != 'campus' ||
-      kind == DocumentKind.habit && mode != 'personal' ||
+      (kind == DocumentKind.habit || kind == DocumentKind.goal) &&
+          mode != 'personal' ||
       values['courseId'] != null && mode != 'campus') {
     _invalid('mode');
   }
