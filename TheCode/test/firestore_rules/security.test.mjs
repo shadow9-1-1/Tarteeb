@@ -84,6 +84,38 @@ beforeEach(async () => {
 
 after(async () => { await environment?.cleanup(); });
 
+test('FR-C13 GPA scale and grades are owner-scoped and bounded', async () => {
+  const client = db('alice');
+  const profile = doc(client, 'users/alice');
+  const course = doc(client, pathFor('courses', 'alice'));
+  const setScale = (gradingScale) => updateDoc(profile, { gradingScale, updatedAt: serverTimestamp() });
+  const grade = (grade) => updateDoc(course, { grade, updatedAt: serverTimestamp() });
+  const newCourse = doc(client, pathFor('courses', 'alice', true));
+  const draft = dataFor('courses', 'alice', { create: true });
+  await assertFails(setDoc(newCourse, { ...draft, grade: 'HD' }));
+  await assertSucceeds(setDoc(newCourse, { ...draft, grade: 'B' }));
+  await assertSucceeds(grade('A-'));
+  await assertFails(grade('HD'));
+  const full = Object.fromEntries(Array.from({length: 16}, (_, i) => ['G' + i, i]));
+  for (const invalid of [null, {}, {A: 4}, {P: 0, F: 0}, {' ': 4, F: 0}, {A: '4', F: 0},
+      {A: 4, F: -1}, {A: 101, F: 0}, {A: NaN, F: 0}, {...full, X: 1}]) {
+    await assertFails(setScale(invalid));
+  }
+  await assertFails(setScale({ ...full, G15: -1 }));
+  await assertSucceeds(setScale(full));
+  await assertSucceeds(updateDoc(profile, {timeZone: 'America/Chicago',
+    focusSettings: {sessionMinutes:25,shortBreakMinutes:5,longBreakMinutes:15,sessionsBeforeLongBreak:4,
+      autoStartBreaks:false,autoStartSessions:false,soundEnabled:true},updatedAt:serverTimestamp()}));
+  await assertSucceeds(setScale({HD: 5, P: 2.5, F: 0}));
+  await assertSucceeds(updateDoc(course, {credits: 0, updatedAt: serverTimestamp()}));
+  await assertSucceeds(grade('HD'));
+  await assertFails(grade('B'));
+  await assertFails(grade(null));
+  await assertFails(updateDoc(doc(db('bob'), profile.path), {gradingScale:{P: 2,F: 0},updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(db('bob'), course.path), {grade:'F',updatedAt:serverTimestamp()}));
+  await assertSucceeds(grade(deleteField()));
+});
+
 function checklistFor(items, order = Object.keys(items)) { return { items, order }; }
 
 function deletionClient(uid, age = 0, provider = 'password') {

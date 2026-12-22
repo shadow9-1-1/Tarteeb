@@ -64,6 +64,29 @@ bool _boolean(Object? value) {
   return value;
 }
 
+final gradeLabelPattern = RegExp(r'^[A-Z0-9][A-Z0-9+.-]{0,11}$');
+
+String _grade(Object? value) {
+  if (value is! String || !gradeLabelPattern.hasMatch(value)) _invalid('grade');
+  return value;
+}
+
+Map<String, double> validateGradingScale(Object? value) {
+  if (value is! Map || value.length < 2 || value.length > 16) {
+    _invalid('grading scale');
+  }
+  final scale = <String, double>{};
+  for (final entry in value.entries) {
+    final points = entry.value;
+    if (points is! num || !points.isFinite || points < 0 || points > 100) {
+      _invalid('grade points');
+    }
+    scale[_grade(entry.key)] = points.toDouble();
+  }
+  if (!scale.values.any((points) => points > 0)) _invalid('grading scale');
+  return Map.unmodifiable(scale);
+}
+
 List<int> _weekdays(Object? value) {
   if (value is! List || value.isEmpty || value.length > 7) _invalid('weekdays');
   final days = value.map((day) => _integer(day, 1, 7)).toList();
@@ -178,6 +201,10 @@ Map<String, Object?> _validateFields(
 ) {
   final schema = {
     ..._schemas[kind]!,
+    if (kind == DocumentKind.user && fields.containsKey('gradingScale'))
+      'gradingScale': validateGradingScale,
+    if (kind == DocumentKind.course && fields.containsKey('grade'))
+      'grade': _grade,
     if (kind == DocumentKind.calendar && fields.containsKey('eventType')) ...{
       'eventType': (v) => _choice(v, const ['exam', 'studySession']),
       'durationMinutes': (v) =>

@@ -111,7 +111,7 @@ abstract final class AppRoutes {
       return uri.path;
     }
     if (RegExp(
-          r'^/campus/(deadlines|courses|resources|tasks|upcoming|calendar|focus|reminders|exams)$',
+          r'^/campus/(deadlines|courses|resources|tasks|upcoming|calendar|focus|reminders|exams|gpa)$',
         ).hasMatch(uri.path) ||
         RegExp(r'^/campus/courses/[A-Za-z0-9_-]{1,128}$').hasMatch(uri.path)) {
       return uri.path;

@@ -140,7 +140,11 @@ class _CourseDialogState extends ConsumerState<CourseDialog> {
       if (_metadata!.ownerId != repository.ownerId) return;
       _submitted = widget.archive
           ? archiveCourse(widget.course!)
-          : _input.document(_metadata!, room: widget.course?.room ?? '');
+          : _input.document(
+              _metadata!,
+              room: widget.course?.room ?? '',
+              grade: widget.course?.grade,
+            );
       final mutation = ref.read(courses.mutations(TaskMode.campus).notifier);
       final receipt = widget.course == null
           ? await mutation.create(_submitted!)

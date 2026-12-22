@@ -9,6 +9,7 @@ final class UserDocument extends PlanningDocument {
     bool? defaultModeSelected,
     ProfileTheme theme = ProfileTheme.system,
     bool notificationsEnabled = false,
+    Map<String, double>? gradingScale,
   }) : super(metadata, DocumentKind.user, {
          'displayName': displayName,
          'timeZone': timeZone,
@@ -16,9 +17,13 @@ final class UserDocument extends PlanningDocument {
          'defaultModeSelected': ?defaultModeSelected,
          'theme': theme.name,
          'notificationsEnabled': notificationsEnabled,
+         'gradingScale': ?gradingScale,
        });
   UserDocument._decoded(DocumentMetadata metadata, Map<String, Object?> fields)
     : super(metadata, DocumentKind.user, fields);
+
+  Map<String, double>? get gradingScale =>
+      _fields['gradingScale'] as Map<String, double>?;
 
   String get displayName => _fields['displayName'] as String;
   String get timeZone => _fields['timeZone'] as String;
@@ -122,6 +127,7 @@ final class CourseDocument extends PlanningDocument {
     String room = '',
     String color = '#6750A4',
     double? credits,
+    String? grade,
   }) : super(metadata, DocumentKind.course, {
          'mode': 'campus',
          'archived': archived,
@@ -132,6 +138,7 @@ final class CourseDocument extends PlanningDocument {
          'room': room,
          'color': color,
          'credits': credits,
+         'grade': ?grade,
        });
   CourseDocument._decoded(
     DocumentMetadata metadata,
@@ -145,6 +152,7 @@ final class CourseDocument extends PlanningDocument {
   String get room => _fields['room'] as String;
   String get color => _fields['color'] as String;
   double? get credits => _fields['credits'] as double?;
+  String? get grade => _fields['grade'] as String?;
 }
 
 final class MeetingDocument extends PlanningDocument {

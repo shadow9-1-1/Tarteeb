@@ -37,7 +37,11 @@ class CourseForm {
     return null;
   }
 
-  CourseDocument document(DocumentMetadata metadata, {String room = ''}) {
+  CourseDocument document(
+    DocumentMetadata metadata, {
+    String room = '',
+    String? grade,
+  }) {
     if (CourseField.values.any((field) => error(field) != null)) {
       throw const FormatException('Invalid course fields.');
     }
@@ -50,6 +54,7 @@ class CourseForm {
       color: value(CourseField.color).toUpperCase(),
       credits: double.tryParse(value(CourseField.credits)),
       room: room,
+      grade: grade,
     );
   }
 }

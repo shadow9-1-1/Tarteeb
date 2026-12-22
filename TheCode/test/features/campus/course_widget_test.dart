@@ -100,11 +100,19 @@ void main() {
     },
   );
 
-  testWidgets('edits keep identity and can clear optional credits', (
+  testWidgets('edits keep identity and grade and can clear optional credits', (
     tester,
   ) async {
     final store = ControlledPlanningStore();
     final original = store.records.whereType<CourseDocument>().single;
+    store.records
+      ..remove(original)
+      ..add(
+        PlanningDocument.fromFields(original.metadata, original.kind, {
+          ...original.fields,
+          'grade': 'A-',
+        }),
+      );
     await mount(tester, store, id: original.metadata.id);
     await tap(tester, 'Edit course');
     await enter(tester, 'code', 'CHANGED');
@@ -114,6 +122,7 @@ void main() {
     final saved = store.records.whereType<CourseDocument>().single;
     expect(saved.metadata, same(original.metadata));
     expect(saved.code, 'CHANGED');
+    expect(saved.grade, 'A-');
     expect(saved.credits, isNull);
     expect(
       store.records.whereType<TaskDocument>().first.courseId,

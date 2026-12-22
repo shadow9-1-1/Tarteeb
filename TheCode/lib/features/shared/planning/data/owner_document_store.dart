@@ -204,7 +204,8 @@ final class OwnerDocumentStore implements PlanningDocumentStore {
               FailureKind.invalidData,
             );
           }
-          if ((codec.kind == DocumentKind.course ||
+          if ((codec.kind == DocumentKind.user ||
+                  codec.kind == DocumentKind.course ||
                   codec.kind == DocumentKind.meeting ||
                   codec.kind == DocumentKind.habit) &&
               existing.metadata.updatedAt != document.metadata.updatedAt) {

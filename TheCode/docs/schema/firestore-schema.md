@@ -53,7 +53,8 @@ modes; mode is organization, not another user's authorization boundary.
 
 Every field below, and every entity field in the following tables, must be
 present, except the additive optional profile fields `defaultModeSelected`,
-`lastMode` and `focusSettings`. FR-S05 reads missing legacy `defaultMode`, `theme`,
+`lastMode`, `focusSettings` and `gradingScale`, the optional course field `grade`
+and the extensions described below. FR-S05 reads missing legacy `defaultMode`, `theme`,
 `timeZone` and `notificationsEnabled` with documented safe defaults; new writes
 still require valid values for these fields. Identity/audit fields stay required.
 “Nullable” means an explicit `null`, not an omitted key. Missing,
@@ -131,6 +132,7 @@ explicit trusted migration; v1 decoders must not guess their meaning.
 | `defaultModeSelected` | Optional boolean; missing/false requires explicit onboarding selection; true marks a confirmed initial choice |
 | `lastMode` | Optional `campus` or `personal`; latest explicitly selected mode, falling back to `defaultMode` |
 | `focusSettings` | Optional map: session minutes 1–180, short/long breaks 1–60, sessions before long break 1–12, boolean auto-start breaks/sessions and sound |
+| `gradingScale` | Optional map of 2–16 unique grade labels to finite numeric points from 0 to 100, with a positive maximum. Absence selects the default 4.0 scale. |
 | `theme` | `system`, `light`, `dark` |
 | `notificationsEnabled` | Boolean preference, not an OS permission grant |
 
@@ -171,6 +173,14 @@ form. See [extended task fields](../task-attributes.md) for validation and verif
 | `room` | String, max 80; empty allowed |
 | `color` | `#RRGGBB` hex string |
 | `credits` | Nullable finite number, 0–30; Dart normalizes to double |
+| `grade` | Optional grade label matching `[A-Z0-9][A-Z0-9+.-]{0,11}`. Omit for ungraded. |
+
+FR-C13 uses the same label format for scale keys. New and changed grades
+must belong to the owner's current scale. A scale change leaves existing
+course grades intact. The [GPA estimate](../gpa-estimator.md) excludes
+unmatched grades. Deploy compatible readers and rules before enabling
+writes because older strict readers reject unknown fields. No backfill,
+stored aggregate or extra index is needed.
 
 Course codes are display values, not unique keys. IDs are the stable identity
 across course edits and repeated terms.
