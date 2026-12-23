@@ -89,13 +89,16 @@ Future<void> bootstrap() async {
       environment: const String.fromEnvironment('APP_ENV'),
       flavor: appFlavor,
     );
-    final firebaseConfig = FirebaseConfig.fromEnvironment(
-      config,
-      release:
-          !kIsWeb &&
-          defaultTargetPlatform == TargetPlatform.android &&
-          kReleaseMode,
-    );
+    final firebaseConfig =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? await FirebaseConfig.forAndroid(
+            config,
+            release: kReleaseMode,
+            readProductionOptions: () =>
+                const OptionalMethodChannel('tarteeb/client-config')
+                    .invokeMethod<String>('productionOptions'),
+          )
+        : FirebaseConfig.fromEnvironment(config);
     final firebase = await initializeFirebase(firebaseConfig)
         .timeout(const Duration(seconds: 20));
     runApp(createApp(config, firebase: firebase));
@@ -160,13 +163,15 @@ Widget createApp(
     ),
     if (firebase != null) firebaseClientsProvider.overrideWithValue(firebase),
     if (firebase != null) ...[
-      courseFileRepositoryProvider.overrideWith(composeCourseFileRepository),
+      if (config.environment == AppEnvironment.development)
+        courseFileRepositoryProvider.overrideWith(composeCourseFileRepository),
       scheduleImportRepositoryProvider.overrideWith(
         composeScheduleImportRepository,
       ),
-      courseFilePickerProvider.overrideWithValue(
-        const DeviceCourseFilePicker(),
-      ),
+      if (config.environment == AppEnvironment.development)
+        courseFilePickerProvider.overrideWithValue(
+          const DeviceCourseFilePicker(),
+        ),
     ],
     languageRepositoryProvider.overrideWith(
       (ref) => PreferencesLanguageRepository(

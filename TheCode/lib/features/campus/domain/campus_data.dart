@@ -64,7 +64,10 @@ class CampusData {
         ])
           if (byId[id] case final course?)
             CalendarDocument.exam(
-              metadata: DocumentMetadata(id: 'exam-$id', ownerId: sample.ownerId),
+              metadata: DocumentMetadata(
+                id: 'exam-$id',
+                ownerId: sample.ownerId,
+              ),
               course: course,
               startsAt: DateTime.utc(2026, 11, day, hour),
               timeZone: sample.timeZone,

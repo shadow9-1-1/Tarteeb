@@ -1,5 +1,38 @@
 # Release smoke and triage · #102
 
+## Android account and planning build · 24 December 2026
+
+Built with `flutter build apk --release` using the default production flavor
+and local production Firebase settings. Verified the v2 and v3 signatures
+on `build/Tarteeb-Android.apk`, package `com.tarteeb.tarteeb`, version 0.1.0 (1),
+70,060,244 bytes. SHA-256
+`90651A188D6913B472E4A827C468FCC35FC67904C7CC3B0745D90043B732AEF4`.
+The local test certificate is temporary. The team-signed release still
+requires a separate review.
+
+On Smoke102 (Android 17, API 37, x86_64, 720 × 1600 at 280 dpi), fresh
+installation opened account creation and sign-in directly. Registered a
+disposable account, saved Campus as default, confirmed an empty dashboard
+and created a dated task in each mode. A cold launch restored Personal.
+After sign-out and clearing only the test app's local storage, fresh sign-in
+restored the same mode, both tasks and both dates. Verified completion of
+the Campus task in Firestore while Personal remained open. The Personal
+calendar showed the open task on its saved day and the Campus calendar
+excluded the completed task. No application crash or ANR appeared in
+Android exit history. The app submitted deletion from Preferences at
+00:41:06 EET. With the PC worker disabled, Apps Script finished at 00:43:46.
+Independent checks confirmed the Auth identity, profile and both tasks were
+absent, no subcollections remained and the queue was empty. The two-hour
+lock remains eligible for retirement from 02:43:44 EET.
+
+These are targeted checks on a new APK. The earlier full checklist and
+approval table below belong to the previous digest. File uploads are
+deferred. Course links and notes remain enabled.
+
+Flutter analysis reported no issues. All 972 unit and widget tests passed
+after restoring the two fictional university schedule fixtures. The Dart
+formatting check passed across 549 files.
+
 ## Decision
 
 **All ten demo checks passed across two runs. Team sign-off pending.**

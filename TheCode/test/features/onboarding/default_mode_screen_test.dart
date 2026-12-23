@@ -29,6 +29,54 @@ void main() {
     model.dispose();
     await repository.sessions.close();
   });
+  testWidgets(
+    'live onboarding opens real forms and blocks stale preview links',
+    (tester) async {
+      final backend = MemoryRegistrationBackend();
+      final accounts = AccountRegistrationRepository(backend);
+      final modes = MemoryDefaultModeRepository(accounts: accounts);
+      final auth = RegisteredAuthSession(accounts);
+      final navigation = NavigationController(
+        auth: auth,
+        store: MemoryNavigationStore(),
+        defaultMode: DefaultModeViewModel(modes),
+      );
+      addTearDown(() async {
+        navigation.dispose();
+        auth.dispose();
+        accounts.dispose();
+        await backend.changes.close();
+        await modes.sessions.close();
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            registrationRepositoryProvider.overrideWithValue(accounts),
+          ],
+          child: TarteebApp(navigation: navigation),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('preview'), findsNothing);
+      expect(find.text('Get started'), findsNothing);
+      await tapVisible(tester, find.text('Create account'));
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      for (final path in [
+        '/preview/personal',
+        '/preview/campus',
+        '/onboarding/mode',
+        '/onboarding/privacy',
+      ]) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/sign-in');
+        expect(find.byType(TextFormField), findsNWidgets(2));
+        expect(find.textContaining('preview'), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   Widget screen({ThemeMode theme = ThemeMode.light, double scale = 1}) =>
       MaterialApp(
         themeMode: theme,

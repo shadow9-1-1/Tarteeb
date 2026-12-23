@@ -653,6 +653,7 @@ const arabicMessages = <String, String>{
   'Campus life': 'الحياة الجامعية',
   'Personal goals': 'الأهداف الشخصية',
   'Get started': 'ابدأ الآن',
+  'Sign in or create an account to save your plans across devices. Reminders stay on this device.': 'سجّل الدخول أو أنشئ حسابًا لحفظ خططك على مختلف أجهزتك. تبقى التذكيرات على هذا الجهاز.',
   'Explore both spaces before choosing. No account needed for previews.':
       'استكشف المساحتين قبل الاختيار. لا تحتاج إلى حساب للمعاينة.',
   'Discard goal changes?': 'تجاهل تغييرات الهدف؟',

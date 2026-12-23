@@ -167,7 +167,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                         ),
                         Text(
                           context.tr(
-                            "Choose a course to view its files, links and notes.",
+                            "Choose a course to view its links and notes.",
                           ),
                         ),
                         const SizedBox(height: 16),

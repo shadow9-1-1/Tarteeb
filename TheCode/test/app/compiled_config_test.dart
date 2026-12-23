@@ -1,3 +1,7 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/main.dart' as entry;
 
@@ -8,11 +12,26 @@ void main() {
   // Run this file separately with production defines or mismatched native flavor
   // to verify compile-time values actually reach the real entry point.
   testWidgets('compiled configuration reaches bootstrap', (tester) async {
-    entry.main();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('tarteeb/client-config'),
+      (call) async => '{}',
+    );
+    final frameworkHandler = FlutterError.onError;
+    final platformHandler = PlatformDispatcher.instance.onError;
+    final errorBuilder = ErrorWidget.builder;
+    try {
+      await entry.main();
+    } finally {
+      FlutterError.onError = frameworkHandler;
+      PlatformDispatcher.instance.onError = platformHandler;
+      ErrorWidget.builder = errorBuilder;
+    }
     await tester.pumpAndSettle();
     const environment = String.fromEnvironment('APP_ENV');
     const flavor = String.fromEnvironment('FLUTTER_APP_FLAVOR');
-    if (environment == 'production' && flavor == 'development') {
+    // Widget tests have no native production client options. Missing
+    // configuration and mismatched flavor must both fail closed.
+    if (environment == 'production' || flavor == 'production') {
       expect(
         find.text(
           'This build is not configured correctly. Please contact the app team.',
@@ -20,9 +39,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Campus tasks'), findsNothing);
-    } else if (environment == 'production' || flavor == 'production') {
-      await finishIntroduction(tester);
-      expect(find.text('Sign in to Tarteeb'), findsOneWidget);
+      expect(find.text('Enter demo workspace'), findsNothing);
       expect(find.text('Review lecture notes'), findsNothing);
     } else {
       await enterDemo(tester);

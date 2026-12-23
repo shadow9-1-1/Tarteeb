@@ -1,9 +1,11 @@
 # Firebase Android setup
 
-Run commands from `TheCode/`. This phase initializes Firebase Core, Auth and
-Firestore and injects `FirebaseClients` through Riverpod. Account UI, authenticated
-navigation and Firestore task persistence are later work: the existing demo still
-uses fictional in-memory tasks; production stays signed out.
+Run commands from `TheCode/`. Android starts with live production Firebase
+by default. Gradle reads the ignored `config/production.firebase.local.json`
+and bundles only the public Android client settings in the production flavor.
+After setup use `flutter run -d <android-device-id>`. A complete explicit
+Firebase define file takes precedence. Production rejects missing or partial
+options instead of opening a disconnected workspace.
 
 ## Registered environments
 
@@ -17,13 +19,11 @@ and [production console](https://console.firebase.google.com/project/tarteeb-402
 Each project has its own `(default)` Firestore Standard database in `europe-west1`
 (Belgium). No billing account is linked by this setup. `firestore.rules` denies
 all unrecognized paths; the locally developed [schema rules](schema/firestore-schema.md)
-now allow validated owner-scoped documents. The **live deployed rules still deny
-all client reads/writes** until the separate rules rollout.
+allow validated owner-scoped documents. The [production rollout](release-smoke.md)
+verified the deployed rules and account-backed planning flows.
 Do not switch to test-mode rules to make an app test pass.
 
-Auth clients are initialized; sign-in providers are not enabled by this task.
-Enable the chosen provider in each project's Authentication console when building
-the account flow. Google/phone sign-in will also need the relevant debug, upload
+Production email/password authentication is enabled. Google/phone sign-in would also need the relevant debug, upload
 and Play App Signing certificate fingerprints; basic Core/Firestore initialization
 does not require them. Existing package IDs must not be changed casually.
 
@@ -77,13 +77,11 @@ flutter build appbundle --release --flavor production --dart-define-from-file=co
 ```
 
 Flavor and `APP_ENV` must match. `FIREBASE_MODE` is `disabled`, `emulator` or
-`live`. The original `config/development.json` and `config/production.json` keep
-Firebase disabled for offline previews and widget tests. Android release startup
-requires `live`; missing or mismatched settings display the configuration-error
-screen rather than entering the app. This is a runtime guard, not a Gradle build
-failure. Emulator mode additionally requires a development debug build. These
-Firebase configurations are Android-only; web/iOS continue to support the offline
-preview and need separate registrations before live Firebase is enabled there.
+`live`. Android production and all Android release builds require `live`.
+The environment-only `config/production.json` leaves the production Android
+client settings to the native configuration. Development defaults to offline
+fixtures. Emulator mode requires a development debug build. Web and iOS need
+separate registrations before live Firebase is enabled there.
 
 Initialization is awaited before `runApp`, with a 20-second timeout and a generic
 error screen. It never silently falls back to demo mode after a Firebase failure.

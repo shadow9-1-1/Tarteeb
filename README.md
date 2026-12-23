@@ -24,11 +24,13 @@ Run commands from `TheCode`:
 ```sh
 cd TheCode
 flutter pub get
-flutter run -d chrome
+flutter run -d <android-device-id>
 ```
 
-For Android, choose a device from `flutter devices`, then run
-`flutter run -d <device-id> --flavor development --dart-define-from-file=config/development.json`.
+Android defaults to the live production app. On a fresh checkout, first
+generate the ignored `config/production.firebase.local.json` using the
+[Firebase setup](TheCode/docs/firebase.md). Choose a device from
+`flutter devices`. The offline fixtures require `--flavor development`.
 Development and production use different Android app IDs. See the
 [environment and signing guide](TheCode/docs/environments.md) for production.
 Phase 2 Firebase projects, Auth/Firestore initialization and emulator commands

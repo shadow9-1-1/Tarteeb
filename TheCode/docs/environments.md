@@ -8,11 +8,12 @@ Run all commands from `TheCode/`. These environments use one Flutter entry point
 | Android flavor | `development` | `production` |
 | Android application ID | `com.tarteeb.tarteeb.dev` | `com.tarteeb.tarteeb` |
 | Android launcher label | Tarteeb Dev | Tarteeb |
-| Public define file | `config/development.json` | `config/production.json` |
+| Client settings | `config/development.json` | `config/production.firebase.local.json` |
 | Task fixtures | Fictional Campus samples | None |
-| Backend | In memory | Empty in-memory preview; storage not connected |
+| Backend | In memory by default, explicit emulator or development Firebase | Live Firebase Auth and Firestore |
 
-The app IDs allow both Android variants to coexist. Flavor controls the environment;
+The app IDs allow both Android variants to coexist. The default Flutter flavor
+is `production`. Flavor controls the environment and
 debug/profile/release controls compilation and signing. A production **debug**
 build is useful for local verification; it is not a store release.
 
@@ -24,7 +25,13 @@ run), development is the default. If both are present, they must match. Unknown
 values and mismatches show a configuration-error screen before creating a repository;
 they never silently switch to development data.
 
-The committed files are complete, non-secret examples. Optional local overrides:
+For production Android, follow [Firebase setup](firebase.md) to generate
+`config/production.firebase.local.json`. The native production build includes
+only allowlisted public settings from this file. An explicit Firebase define
+set takes precedence and must be complete. Production Android with missing,
+disabled or mismatched Firebase settings displays a configuration error.
+
+For development, the committed files are non-secret examples. Optional local overrides:
 
 ```sh
 cp config/development.json config/development.local.json
@@ -33,9 +40,7 @@ flutter run --flavor development --dart-define-from-file=config/development.loca
 
 In PowerShell, use `Copy-Item` in place of `cp` if preferred. `*.local.json` under
 `config/` is ignored. Changing defines requires a stop/rebuild; hot reload does not
-replace compile-time settings. Do not use `--flavor` on web. iOS uses its existing
-Runner scheme and the JSON defines; separate Xcode flavors/identities are outside
-this Android-focused task.
+replace compile-time settings. Web and iOS remain outside the live Android scope.
 
 ## Commands
 
@@ -44,9 +49,9 @@ this Android-focused task.
 flutter run -d <android-device-id> --flavor development --dart-define-from-file=config/development.json
 flutter build apk --debug --flavor development --dart-define-from-file=config/development.json
 
-# Android production configuration, still debug-signed for local inspection
-flutter run -d <android-device-id> --flavor production --dart-define-from-file=config/production.json
-flutter build apk --debug --flavor production --dart-define-from-file=config/production.json
+# Android production, debug-signed for local inspection
+flutter run -d <android-device-id>
+flutter build apk --debug
 
 # Web production preview (no native flavor)
 flutter run -d chrome --dart-define-from-file=config/production.json
@@ -76,9 +81,8 @@ never fall back to the debug key. Without a signing file, Gradle has no release
 signing configuration: an APK may be unsigned and a signed publishing workflow
 cannot complete. A present but incomplete signing file fails with the missing
 property name, not its secret value. Release signing and Play Store publication
-have not been verified or performed. Production now remains at the guarded
-sign-in screen until real authentication is connected; its task repository is
-still an empty in-memory preview. See [navigation](navigation.md).
+require a team signing key. Android production uses password authentication,
+private Firestore repositories and profile-backed mode selection.
 
 ## Reproducibility and credentials
 
@@ -96,10 +100,8 @@ still an empty in-memory preview. See [navigation](navigation.md).
   remove secrets that were already tracked. Review `git diff --cached` before committing.
 - Firebase clients now use dedicated projects and matching native registrations.
   See [Firebase setup](firebase.md) for generating `*.firebase.local.json` files.
-  The original JSON files above select offline previews; **Android release runs
-  require `config/production.firebase.local.json` instead**. Access is enforced
-  by authentication and security rules, not just the build flavor. Account UI
-  and task persistence are still follow-up work.
+  Android release builds require live Firebase. Authentication and Firestore
+  security rules enforce access to each account.
 
 ## Troubleshooting
 

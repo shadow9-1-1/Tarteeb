@@ -2,9 +2,10 @@
 
 Smart Planning & Productivity Platform for Campus and Personal planning.
 
-Development runs with fictional in-memory tasks and requires no Firebase account
-or credentials. First launch offers welcome, privacy/notification explanations,
-mode selection and a sample dashboard, then **Enter demo workspace**.
+Android defaults to production. **Create account** opens registration and
+**Sign in** restores an existing account. Choose Campus or Personal when
+setting up a new account. Your plans are stored in your private Firestore
+workspace. Device reminders are scheduled locally.
 Firebase-enabled Android builds support email/password registration, returning-user
 sign-in, secure logout, provider password reset and private profiles; see
 [registration](docs/registration.md), [authentication](docs/authentication.md),
@@ -52,12 +53,12 @@ including both workspaces, archives and reminders saved on this device.
 Use the globe on the welcome screen, in either workspace or in Preferences
 to choose [English, Arabic or the device language](docs/language.md).
 Arabic mirrors the interface. Signed-in choices are saved per account on this device.
-In Campus, open **Resources**, choose an active course and use **Attach file**
-for [private PDF, JPEG and PNG materials](docs/course-files.md) up to 5 MiB each.
-See the deployment prerequisites before enabling uploads on a live project.
+In Campus, open **Resources** to save course links and notes.
+[File attachments](docs/course-files.md) remain available for development
+testing only.
 In **Campus → Weekly timetable → Import schedule**, review a Zewail City
 [SS-to-ical export](docs/university-import.md) and add its weekly classes.
-Firebase-disabled production remains a signed-out preview. The offline demo keeps
+Production Android requires live Firebase. The explicit development demo keeps
 tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
 
 ## Run from a fresh clone
@@ -77,24 +78,26 @@ start an API 24+ emulator or connect a device with USB debugging enabled.
 The pinned Flutter SDK sets Android compile/target API 36 and minimum API 24.
 
 The complete runnable project lives in `TheCode/`. Open this folder in your IDE.
-From the repository root:
+Follow [Firebase setup](docs/firebase.md) to create
+`config/production.firebase.local.json` on each development machine.
+From the repository root, run the following commands.
 
 ```sh
 cd TheCode
 flutter pub get
 flutter doctor -v
 flutter devices
-flutter run -d <android-device-id> --flavor development --dart-define-from-file=config/development.json
+flutter run -d <android-device-id>
 ```
 
 Replace `<android-device-id>` with an ID from `flutter devices` (do not type the
-angle brackets). The installed app is **Tarteeb Dev**, ID `com.tarteeb.tarteeb.dev`.
-No local environment file is needed: the committed JSON contains public settings.
+angle brackets). The installed app is **Tarteeb**, ID `com.tarteeb.tarteeb`.
+For the separate offline **Tarteeb Dev** app use `--flavor development`.
 
 For a quick web run with Chrome installed:
 
 ```sh
-flutter run -d chrome --dart-define-from-file=config/development.json
+flutter run -d chrome --flavor development --dart-define-from-file=config/development.json
 ```
 
 For Phase 2 Android Firebase runs, use the dedicated project setup and local
@@ -108,7 +111,8 @@ run `flutter run -d <ios-device-id>` from `TheCode`. The Xcode workspace is
 `ios/Runner.xcworkspace`; device signing is configured locally in Xcode.
 iOS builds cannot be verified on this Windows host.
 Commit `pubspec.lock` so application dependencies stay reproducible. First-time
-dependency/tool downloads require network access; app startup needs no backend.
+dependency downloads require network access. Live sign-in and saving plans
+require Firebase connectivity. The offline development walkthrough runs locally.
 
 ## Keeping local runs responsive
 

@@ -1,5 +1,10 @@
 # FR-C15 · Course files
 
+Android production currently offers links and notes only. The file picker
+and file service are wired in Firebase development builds for testing.
+Keep production attachments off until the bucket, private file service
+and bucket-aware deletion worker are deployed and verified.
+
 ## Decision record before implementation
 
 The SRS lists Firebase Storage for attachments, with access, file type and

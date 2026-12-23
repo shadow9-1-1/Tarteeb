@@ -1,6 +1,11 @@
 # Routing, access and restoration
 
-Firebase-enabled accounts now use profile-backed onboarding and preference
+Android production opens **Create account** and **Sign in** directly from
+the welcome screen. Signed-out preview links redirect to sign-in. New users
+choose a default space after registration. The offline development flavor
+retains the fictional dashboard walkthrough.
+
+Firebase-enabled accounts use profile-backed onboarding and preference
 restoration. `/restore-preferences` gates protected routes while preferences
 load; `/preferences` is an authenticated form. The latest explicitly selected
 mode restores before the initial default, and device history never supplies an
@@ -24,7 +29,7 @@ owns the router for its widget lifetime and renders `MaterialApp.router`.
 | `campus` | `/campus` | Protected Campus dashboard |
 | `campus-classes`, `campus-deadlines`, `campus-courses` | `/campus/classes`, `/campus/deadlines`, `/campus/courses` | Full Campus collections |
 | `campus-course` | `/campus/courses/:courseId` | Course detail |
-| `campus-tasks`, `campus-resources` | `/campus/tasks`, `/campus/resources` | Task list and resource placeholder |
+| `campus-tasks`, `campus-resources` | `/campus/tasks`, `/campus/resources` | Task list and course links and notes |
 | `personal` | `/personal` | Protected Personal dashboard |
 | `personal-tasks` | `/personal/tasks` | Personal task list |
 | Personal habits | `/personal/habits` | Create/edit habit schedules; see [FR-P06](personal-habits.md) and [FR-P07](personal-habit-completion.md) |

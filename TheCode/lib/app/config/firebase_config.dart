@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:firebase_core/firebase_core.dart';
 
 import 'app_config.dart';
@@ -18,6 +20,43 @@ class FirebaseConfig {
   final AppEnvironment environment;
   final FirebaseOptions? options;
   final String host;
+
+  /// Android production never opens a disconnected workspace. Reject partial
+  /// overrides instead of filling in missing values from another source.
+  static Future<FirebaseConfig> forAndroid(
+    AppConfig app, {
+    required bool release,
+    required Future<String?> Function() readProductionOptions,
+  }) async {
+    if (app.environment == AppEnvironment.development) {
+      return FirebaseConfig.fromEnvironment(app, release: release);
+    }
+    if (const bool.hasEnvironment('FIREBASE_MODE') ||
+        const bool.hasEnvironment('FIREBASE_PROJECT_ID') ||
+        const bool.hasEnvironment('FIREBASE_APP_ID') ||
+        const bool.hasEnvironment('FIREBASE_API_KEY') ||
+        const bool.hasEnvironment('FIREBASE_MESSAGING_SENDER_ID') ||
+        const bool.hasEnvironment('FIREBASE_ANDROID_PACKAGE_NAME')) {
+      return FirebaseConfig.fromEnvironment(app, release: true);
+    }
+    final values = jsonDecode(await readProductionOptions() ?? '{}');
+    if (values is! Map<String, dynamic> ||
+        values['APP_ENV'] != 'production' ||
+        values['FIREBASE_MODE'] != 'live' ||
+        values.values.any((v) => v is! String)) {
+      throw const FormatException('Missing production Firebase options.');
+    }
+    return FirebaseConfig.parse(
+      app,
+      mode: 'live',
+      projectId: values['FIREBASE_PROJECT_ID'] ?? '',
+      appId: values['FIREBASE_APP_ID'] ?? '',
+      apiKey: values['FIREBASE_API_KEY'] ?? '',
+      senderId: values['FIREBASE_MESSAGING_SENDER_ID'] ?? '',
+      packageName: values['FIREBASE_ANDROID_PACKAGE_NAME'] ?? '',
+      release: release,
+    );
+  }
 
   factory FirebaseConfig.fromEnvironment(
     AppConfig app, {

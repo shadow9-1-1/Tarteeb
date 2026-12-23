@@ -10,11 +10,13 @@ class WelcomeScreen extends StatelessWidget {
     required this.onStart,
     required this.onRegister,
     required this.onSignIn,
+    this.accountsEnabled = false,
     super.key,
   });
   final VoidCallback onStart;
   final VoidCallback onRegister;
   final VoidCallback onSignIn;
+  final bool accountsEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -76,29 +78,42 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(
-          label: context.tr("Get started"),
-          icon: Icons.arrow_forward,
-          onPressed: onStart,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          context.tr(
-            "Explore both spaces before choosing. No account needed for previews.",
+        if (!accountsEnabled) ...[
+          AppButton(
+            label: context.tr("Get started"),
+            icon: Icons.arrow_forward,
+            onPressed: onStart,
           ),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium,
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            context.tr(
+              "Explore both spaces before choosing. No account needed for previews.",
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ] else
+          Text(
+            context.tr(
+              "Sign in or create an account to save your plans across devices. Reminders stay on this device.",
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
           label: context.tr("Create account"),
-          variant: AppButtonVariant.secondary,
+          variant: accountsEnabled
+              ? AppButtonVariant.primary
+              : AppButtonVariant.secondary,
           onPressed: onRegister,
         ),
         const SizedBox(height: AppSpacing.sm),
         AppButton(
           label: context.tr("Sign in"),
-          variant: AppButtonVariant.text,
+          variant: accountsEnabled
+              ? AppButtonVariant.secondary
+              : AppButtonVariant.text,
           onPressed: onSignIn,
         ),
       ],

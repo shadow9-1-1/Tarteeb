@@ -81,6 +81,17 @@ String? navigationRedirect(NavigationController navigation, Uri uri) {
     final next = AppRoutes.publicLocation(uri.queryParameters['next']);
     if (next != null) return next;
   }
+  // Old preview links must never lead a live account into fictional plans.
+  if (navigation.defaultMode != null &&
+      !navigation.auth.isAuthenticated &&
+      const {
+        AppRoutes.privacyPath,
+        AppRoutes.chooseModePath,
+        AppRoutes.campusPreviewPath,
+        AppRoutes.personalPreviewPath,
+      }.contains(uri.path)) {
+    return gate(AppRoutes.signInPath);
+  }
   if (navigation.auth.isAuthenticated &&
       navigation.defaultMode != null &&
       !navigation.defaultMode!.state.ready) {
@@ -163,6 +174,7 @@ GoRouter createAppRouter({
       name: AppRoutes.onboarding,
       path: AppRoutes.onboardingPath,
       builder: (context, state) => WelcomeScreen(
+        accountsEnabled: navigation.defaultMode != null,
         onStart: () => context.go(
           AppRoutes.entry(
             AppRoutes.privacyPath,

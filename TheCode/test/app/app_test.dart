@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tarteeb/app/bootstrap.dart';
+import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/demo_tasks.dart';
 import 'package:tarteeb/app/tarteeb_app.dart';
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
@@ -13,8 +14,6 @@ import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_repository.dart';
 
 import '../support/task_repository.dart';
-
-import 'package:tarteeb/main.dart' as entry;
 
 import '../support/navigation.dart';
 
@@ -36,21 +35,12 @@ Future<Widget> appWith(TaskRepository repository) async => ProviderScope(
 
 void main() {
   setUp(mockNavigationPreferences);
-  testWidgets('default entry starts without Firebase and switches modes', (
+  testWidgets('explicit development app works offline and switches modes', (
     tester,
   ) async {
-    final frameworkHandler = FlutterError.onError;
-    final platformHandler = PlatformDispatcher.instance.onError;
-    final errorBuilder = ErrorWidget.builder;
-    try {
-      await entry.main();
-    } finally {
-      // Startup installs production handlers. Restore the test harness before
-      // pumping so widget errors still fail this test and do not leak to others.
-      FlutterError.onError = frameworkHandler;
-      PlatformDispatcher.instance.onError = platformHandler;
-      ErrorWidget.builder = errorBuilder;
-    }
+    await tester.pumpWidget(
+      createApp(const AppConfig(AppEnvironment.development)),
+    );
     await enterDemo(tester);
     expect(find.text('Your campus day'), findsOneWidget);
     await tapVisible(tester, find.text('Campus tasks'));

@@ -1,4 +1,6 @@
 import java.util.Properties
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
@@ -17,7 +19,22 @@ if (signingFile.exists()) {
     }
 }
 
+// Only bundle public Firebase client options, never the entire local file.
+// Explicit Flutter defines remain supported for CI builds.
+val productionOptions = rootProject.file("../config/production.firebase.local.json")
+val clientFields = setOf(
+    "APP_ENV", "FIREBASE_MODE", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID",
+    "FIREBASE_API_KEY", "FIREBASE_MESSAGING_SENDER_ID", "FIREBASE_ANDROID_PACKAGE_NAME",
+)
+val clientConfig = if (productionOptions.isFile) {
+    val values = JsonSlurper().parseText(productionOptions.readText()) as Map<*, *>
+    JsonOutput.toJson(values.filter { it.key in clientFields && it.value is String })
+} else {
+    "{}"
+}
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.tarteeb.tarteeb"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -29,6 +46,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "CLIENT_CONFIG", "\"\"")
         applicationId = "com.tarteeb.tarteeb"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -51,6 +69,7 @@ android {
         }
         create("production") {
             dimension = "environment"
+            buildConfigField("String", "CLIENT_CONFIG", JsonOutput.toJson(clientConfig))
         }
     }
 
