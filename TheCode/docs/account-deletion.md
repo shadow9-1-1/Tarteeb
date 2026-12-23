@@ -30,7 +30,7 @@ request is pending cannot create a replacement profile.
    Clients can read only their own receipt. They cannot list requests, update
    them, remove them or directly hard-delete planning data.
 2. The request blocks all client access under `users/{uid}`. The scheduled
-   function `removeQueuedAccounts` checks for due work every five minutes.
+   worker checks for due work every five minutes.
    It claims up to 20 requests, each with a conditional write and a 15-minute
    retry delay. The request document ID is the only source of the UID.
 3. The worker deletes that Firebase Authentication identity, removes private
@@ -45,17 +45,67 @@ request is pending cannot create a replacement profile.
    cover [previously issued ID tokens](https://firebase.google.com/docs/auth/admin/manage-sessions).
    A subsequent run removes expired locks.
    Operators should monitor scheduler failures and the age of pending requests.
-   The schedule is a polling interval, not a promised completion time.
+   Completion time depends on availability, retries and queue size.
 
 ## Rollout
 
-The client requires the updated [rules](../firestore.rules) and the
-[scheduled worker](../functions/index.js). Deploy the worker and rules to
-the intended Firebase project before releasing the UI. Configure Cloud
-Scheduler and the function's runtime identity with the required Auth,
-Firestore and bucket list/delete permissions. The mobile app has no Admin credentials. Use a
-Firebase project with [scheduled functions](https://firebase.google.com/docs/functions/schedule-functions) enabled. No live deployment is
-part of local testing.
+The client requires the updated [rules](../firestore.rules) and one active
+worker. Both worker options process **all confirmed, due requests**. Review
+the queue before enabling either. The app holds no Admin credentials.
+
+### Windows demo worker
+
+The [desktop worker](../functions/desktop-worker.js) targets only
+`tarteeb-402-prod`. Use it while the project has **zero Storage buckets**.
+It checks the [bucket inventory](https://cloud.google.com/storage/docs/json_api/v1/buckets/list)
+before claiming a request and again after Auth removal. A failed, paginated
+or nonempty listing stops cleanup and leaves the request queued. Auth may
+already be gone on retry. Firestore supplies the time for expiry and leases.
+
+Keep the PC awake, online and signed in to Windows. The task runs under the
+installing user's interactive session and uses the Firebase CLI's active
+global login. It needs permission to list buckets, delete Auth users and
+read, write and recursively delete the relevant Firestore data. Check the
+login after switching accounts. The task stores no credential. This setup
+depends on a person's access and availability and is suitable for the demo.
+
+From `TheCode` with Node 22 or 24 and the intended Firebase CLI login, run
+the read-only check first. The [installer](../tool/install_deletion_worker.ps1)
+requires an empty queue and refuses an existing task. Use `-Enable` only
+for an initial installation or after removing the previous registration.
+
+```powershell
+npm ci --prefix test/firestore_rules --ignore-scripts
+npm ci --prefix functions --ignore-scripts
+./tool/install_deletion_worker.ps1
+./tool/install_deletion_worker.ps1 -Enable
+```
+
+The task runs a pinned copy in `%LOCALAPPDATA%\Tarteeb\DeletionWorker`.
+Editing the checkout does not update that copy. Verify a recent successful
+run (result 0), the next run time and queue age before each demo. For a
+failure, check CLI access, connectivity and inventory. The standalone
+`--check` reads the queue count and inventory without processing requests.
+
+```powershell
+$task = 'Tarteeb - Production account deletion'
+Get-ScheduledTaskInfo -TaskName $task
+node functions/desktop-worker.js --check
+```
+
+To pause, run `Disable-ScheduledTask -TaskName $task` and allow any active
+pass to finish. Resume with `Enable-ScheduledTask -TaskName $task`. To
+retire the paused task, run `Unregister-ScheduledTask -TaskName $task`.
+Removing the registration leaves the queue and local snapshot in place.
+
+### Hosted worker
+
+Before enabling file uploads or moving to unattended service, pause the
+Windows task and deploy [removeQueuedAccounts](../functions/index.js)
+with [scheduled functions](https://firebase.google.com/docs/functions/schedule-functions)
+and the configured private course bucket. Grant the runtime identity only
+the required Auth, Firestore and bucket list/delete permissions. Verify
+private file cleanup, nested documents and lock retirement before rollout.
 
 ## Automated checks
 

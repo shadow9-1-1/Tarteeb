@@ -94,7 +94,7 @@ test('private course uploads, enforced limits, idempotency, archive and deletion
   const objectUrl = 'http://127.0.0.1:9199/v0/b/' + bucket.name + '/o/' + encodeURIComponent(objects[0].name);
   assert.equal((await fetch(objectUrl, { headers: { Authorization: 'Firebase ' + idToken } })).status, 403);
   await db.doc('accountDeletions/' + uid).set({
-    status: 'queued', confirmed: true, attemptAfter: Timestamp.now(),
+    status: 'queued', confirmed: true, requestedAt: Timestamp.now(), attemptAfter: Timestamp.now(),
   });
   await status(403, 'GET');
   await status(403, 'POST', pdf);
