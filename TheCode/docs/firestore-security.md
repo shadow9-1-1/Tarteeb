@@ -90,7 +90,9 @@ and both nested collections. The Dart codec test requires a fixture for every
   under the selected UID including orphan descendants, and retired its lock.
   Another user's identity, documents and private file survived, including a
   file with the same course and material IDs.
-- The worker now requires storage before processing. The [course file service](course-files.md)
+- The Cloud Function requires the private bucket. The [Apps Script and Windows
+  workers](account-deletion.md#rollout) process requests only when they can
+  verify the project has no Storage buckets. The [course file service](course-files.md)
   derives the UID from a verified token, checks the parent and deletion lock,
   and uses a UID-specific object prefix. Direct client Storage access is denied.
   These backend checks matter because [server SDKs bypass client rules](https://firebase.google.com/docs/firestore/security/rules-query).
@@ -99,7 +101,9 @@ and both nested collections. The Dart codec test requires a fixture for every
 
 - [Application diagnostics](privacy-safe-diagnostics.md) emit fixed categories and
   a boolean only in debug builds. No direct logging calls were found in the
-  application Functions. Course file errors return status codes. Queue reads
+  application Functions. The separate Apps Script worker logs aggregate
+  outcomes and sanitized failures. It never logs authorization headers,
+  request bodies or raw API replies. Course file errors return status codes. Queue reads
   and lock retirement now share the worker's sanitized error boundary so raw
   SDK errors cannot reach the scheduler through that path.
 - The app signs out and attempts owner-specific cleanup of settings, language,

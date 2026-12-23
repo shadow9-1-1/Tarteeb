@@ -5,8 +5,9 @@
 **All ten demo checks passed across two runs. Team sign-off pending.**
 R01–R09 passed on the production APK. A fresh installation of the same
 APK passed the targeted R10 retest with the Windows worker running.
-No P0 or P1 remains open for this demo configuration. Keep the demo PC
-online and signed in. Unattended hosting and team signing remain outstanding.
+A separate production backend test verified the subsequent migration to
+Google Apps Script. The Windows task is disabled. No P0 or P1 remains open
+for this demo configuration. Team signing and approval remain outstanding.
 
 Run this checklist on a clean installation with one disposable test account.
 Record each APK digest separately. Repeat after changing the APK or backend.
@@ -101,12 +102,9 @@ the identity and all six records remained absent. No live credentials or
 identifiers are included here.
 
 **Remediation, 23 December 2026.** Verified an empty production queue and
-zero Storage buckets. Installed the [Windows worker](account-deletion.md#windows-demo-worker)
-on the demo PC with billing unchanged. It polls every five minutes while
-the PC is awake, online and signed in with a valid Firebase CLI login.
-Check the last task result and queue before each demo. Requests remain
-queued during outages. A new bucket blocks processing until migration to
-a worker with private file support.
+zero Storage buckets. Installed the [Windows worker](account-deletion.md#windows-fallback)
+on the demo PC with billing unchanged. This initial setup depended on
+the PC staying awake, online and signed in with a valid Firebase CLI login.
 
 All five [worker tests](../functions/test/process-deletions.test.js) and
 the private course file integration test passed locally. Coverage includes
@@ -126,10 +124,27 @@ The temporary lock held only `status: removed` and `retireAfter` under the
 UID. It becomes eligible for cleanup at 01:56:40 EET on 24 December.
 Retirement was verified in the emulator. Live expiry was not observed.
 
-**Before wider rollout**, provide an always-on worker with a dedicated
-least-privilege runtime identity. Review pending requests before switching
-workers. Repeat R01–R10 on the team-signed APK and verify lock retirement
-and any file cleanup on the target backend.
+**Cloud migration, 24 December 2026, EET.** A separate backend test used
+a fresh disposable production Auth identity. Seeded six owner-bound
+Firestore documents with create-only writes, including two nested records
+with missing parents. The client submitted a confirmed request using the
+user's ID token at 00:11:46, after the PC run at 00:11:36.
+The [Apps Script worker](account-deletion.md#google-apps-script) started
+automatically at 00:13:42. Google recorded a completed time-driven run
+lasting 7.219 seconds, with one removal and zero deferrals. At 00:13:49
+the request became a two-hour lock, eligible for retirement at 02:13:44.
+Independent reads found no Auth identity, none of the six documents, zero
+subcollections and zero queued requests. The PC task was then disabled
+before its next run. No billing change or APK update was required.
+
+The 11 worker tests and one private file integration test passed locally.
+Lock retirement was tested with simulated time. This migration check did
+not repeat the Android UI steps or observe production lock expiry.
+
+**Before wider rollout**, review the trigger creator's privileges and
+monitor usage and queue age. A Storage bucket requires migration to a
+worker with file support. Repeat R01–R10 on the team-signed APK and verify
+lock retirement and any file cleanup on the target backend.
 
 ### P1-01 · Production Auth configuration · Resolved
 
