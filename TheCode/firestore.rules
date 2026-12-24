@@ -898,8 +898,16 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/users/$(uid)/tasks/$(d.taskId)).data.archived == false));
     }
     function project(d) {
-      return keys(d, ['mode', 'archived', 'title'])
-        && d.mode == 'personal' && text(d.title, 160);
+      let required = ['schemaVersion', 'ownerId', 'createdAt', 'updatedAt', 'mode', 'archived', 'title'];
+      return d.keys().hasAll(required)
+        && d.keys().hasOnly(required.concat(['group', 'description', 'symbol', 'startDate', 'endDate']))
+        && d.mode == 'personal' && text(d.title, 160)
+        && (!('group' in d) || text(d.group, 80))
+        && (!('description' in d) || notes(d.description, 10000))
+        && (!('symbol' in d) || integer(d.symbol, 0, 4))
+        && (!('startDate' in d) || localDate(d.startDate))
+        && (!('endDate' in d) || localDate(d.endDate))
+        && (!('startDate' in d) || !('endDate' in d) || d.startDate <= d.endDate);
     }
     function routine(d) {
       return keys(d, ['mode', 'archived', 'title', 'type', 'steps', 'progressDate'])

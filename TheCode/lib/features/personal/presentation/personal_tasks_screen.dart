@@ -13,18 +13,14 @@ class PersonalTasksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TaskListScreen(
     mode: TaskMode.personal,
-    additionalAction: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        const ProjectsButton(),
-        const TaskOrderButton(mode: TaskMode.personal),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/personal/eisenhower'),
-          icon: const Icon(Icons.grid_view_rounded),
-          label: Text(context.tr('Eisenhower matrix')),
-        ),
-      ],
-    ),
+    additionalActions: [
+      const ProjectsButton(),
+      const TaskOrderButton(mode: TaskMode.personal),
+      OutlinedButton.icon(
+        onPressed: () => context.push('/personal/eisenhower'),
+        icon: const Icon(Icons.grid_view_rounded),
+        label: Text(context.tr('Eisenhower matrix')),
+      ),
+    ],
   );
 }

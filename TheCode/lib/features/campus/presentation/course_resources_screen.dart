@@ -107,9 +107,7 @@ class _CourseResourcesScreenState extends ConsumerState<CourseResourcesScreen> {
                     context.go(id == null ? '/campus' : '/campus/resources'),
                 icon: const Icon(Icons.arrow_back),
                 label: Text(
-                  id == null
-                      ? context.tr("Campus dashboard")
-                      : context.tr("All resources"),
+                  id == null ? context.tr("Home") : context.tr("All resources"),
                 ),
               ),
               TextButton(

@@ -69,6 +69,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
               child: AutofillGroup(
                 child: AppTextField(
                   label: context.tr("Email"),
+                  leadingIcon: Icons.mail_outline_rounded,
                   controller: _email,
                   validator: RegistrationValidation.email,
                   errorText: state.emailError,

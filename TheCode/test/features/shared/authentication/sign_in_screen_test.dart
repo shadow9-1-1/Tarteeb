@@ -45,6 +45,16 @@ void main() {
       testNavigation(auth: RegisteredAuthSession(repository), store: store);
   GoRouter router(WidgetTester tester) =>
       GoRouter.of(tester.element(find.byType(Scaffold).first));
+  Future<void> revealSignOut(WidgetTester tester) async {
+    await tapVisible(tester, find.byTooltip('Tools'));
+    await tester.scrollUntilVisible(
+      find.text('Sign out'),
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> fill(
     WidgetTester tester, {
     String email = 'alice@example.com',
@@ -76,7 +86,7 @@ void main() {
       await tester.showKeyboard(find.byType(TextFormField).last);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.text('Campus tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
     },
   );
 
@@ -121,30 +131,30 @@ void main() {
         tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,
       );
-      expect(find.text('Campus tasks'), findsNothing);
+      expect(find.text('Task Groups'), findsNothing);
       backend.signInGate!.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Campus tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       expect(backend.signIns, 2);
     },
   );
 
   testWidgets(
-    'logout removes both branches and blocks back and protected deep links',
+    'logout removes planner data and blocks back and protected deep links',
     (tester) async {
       final nav = navigation();
       await tester.pumpWidget(app(nav));
       await tester.pumpAndSettle();
       await fill(tester);
       await tapVisible(tester, find.text('Sign in'));
-      await tapVisible(tester, find.text('Personal'));
+      await revealSignOut(tester);
       final routing = router(tester);
       backend.signOutGate = Completer<void>();
-      await tester.tap(find.byTooltip('Sign out'));
+      await tester.tap(find.text('Sign out'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Campus tasks', skipOffstage: false), findsNothing);
-      expect(find.text('Personal tasks', skipOffstage: false), findsNothing);
+      expect(find.text('Task Groups', skipOffstage: false), findsNothing);
+      expect(find.text('Planning', skipOffstage: false), findsNothing);
       expect(nav.auth.isAuthenticated, isFalse);
       expect(find.text('Signing out'), findsOneWidget);
       backend.signOutGate!.complete();
@@ -178,10 +188,11 @@ void main() {
     await fill(tester);
     await tapVisible(tester, find.text('Sign in'));
     backend.signOutError = StateError('private SDK text');
-    await tapVisible(tester, find.byTooltip('Sign out'));
+    await revealSignOut(tester);
+    await tapVisible(tester, find.text('Sign out'));
     expect(find.text('Retry sign out'), findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
-    expect(find.text('Campus tasks', skipOffstage: false), findsNothing);
+    expect(find.text('Task Groups', skipOffstage: false), findsNothing);
     expect(find.textContaining('private SDK text'), findsNothing);
     backend.signOutError = null;
     await tapVisible(tester, find.text('Retry sign out'));
@@ -202,7 +213,7 @@ void main() {
       expect(find.byType(TextFormField), findsNothing);
       backend.failProfile = false;
       await tapVisible(tester, find.text('Retry profile'));
-      expect(find.text('Campus tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       expect(backend.signIns, 1);
     },
   );
@@ -220,7 +231,8 @@ void main() {
     await container
         .read(taskRepositoryProvider)
         .createTask(mode: TaskMode.personal, title: 'Private Alice note');
-    await tapVisible(tester, find.byTooltip('Sign out'));
+    await revealSignOut(tester);
+    await tapVisible(tester, find.text('Sign out'));
     await fill(tester, email: 'bob@example.com', password: 'bob-secret');
     await tapVisible(tester, find.text('Sign in'));
     expect(repository.readyOwnerId, 'bob');
@@ -234,7 +246,7 @@ void main() {
   });
 
   testWidgets(
-    'restoration opens the saved mode but logout survives app recreation',
+    'restoration opens the unified planner but logout survives app recreation',
     (tester) async {
       final store = MemoryNavigationStore(
         const NavigationSnapshot(onboarded: true, location: '/personal'),
@@ -242,15 +254,16 @@ void main() {
       backend.changeOwner('alice');
       await tester.pumpWidget(app(navigation(store: store)));
       await tester.pumpAndSettle();
-      expect(find.text('Personal tasks'), findsOneWidget);
-      await tapVisible(tester, find.byTooltip('Sign out'));
+      expect(find.text('Task Groups'), findsOneWidget);
+      await revealSignOut(tester);
+      await tapVisible(tester, find.text('Sign out'));
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
         app(navigation(store: store), location: '/personal'),
       );
       await tester.pumpAndSettle();
       expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-      expect(find.text('Personal tasks', skipOffstage: false), findsNothing);
+      expect(find.text('Task Groups', skipOffstage: false), findsNothing);
     },
   );
 
@@ -262,7 +275,7 @@ void main() {
     backend.changeOwner(null);
     await tester.pumpAndSettle();
     expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-    expect(find.text('Campus tasks', skipOffstage: false), findsNothing);
+    expect(find.text('Task Groups', skipOffstage: false), findsNothing);
   });
 
   testWidgets('small viewport and 3x text can show validation errors', (

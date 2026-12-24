@@ -52,7 +52,7 @@ class _ContentSearchScreenState extends ConsumerState<ContentSearchScreen>
       context.go(query.location(widget.workspace));
   void _clear() {
     setState(() => _reset++);
-    _apply(ContentQuery(mode: widget.workspace));
+    _apply(const ContentQuery());
   }
 
   @override
@@ -190,9 +190,7 @@ class _ResultCard extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${result.mode == TaskMode.campus ? context.tr("Campus") : context.tr("Personal")} · ${context.tr(result.kindLabel)}',
-            ),
+            Text(context.tr(result.kindLabel)),
             if (document is TaskDocument)
               Text(
                 context.tr("{0} · {1} priority", [

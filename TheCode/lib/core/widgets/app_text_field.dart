@@ -14,6 +14,7 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.helperText,
     this.hintText,
+    this.leadingIcon,
     this.enabled = true,
     this.readOnly = false,
     this.obscureText = false,
@@ -39,6 +40,7 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final String? helperText;
   final String? hintText;
+  final IconData? leadingIcon;
   final bool enabled;
   final bool readOnly;
   final bool obscureText;
@@ -60,7 +62,7 @@ class AppTextField extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       ExcludeSemantics(
-        child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+        child: Text(label, style: Theme.of(context).textTheme.titleSmall),
       ),
       const SizedBox(height: AppSpacing.sm),
       Semantics(
@@ -96,7 +98,21 @@ class AppTextField extends StatelessWidget {
           ),
           decoration: InputDecoration(
             hintText: hintText,
-            helper: helperText == null ? null : Text(helperText!),
+            prefixIcon: leadingIcon == null
+                ? null
+                : Icon(
+                    leadingIcon,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 21,
+                  ),
+            helper: helperText == null
+                ? null
+                : Text(
+                    helperText!,
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
           ),
           enabled: enabled,
           readOnly: readOnly,

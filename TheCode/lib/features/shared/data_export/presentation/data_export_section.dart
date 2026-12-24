@@ -45,7 +45,7 @@ class DataExportSection extends ConsumerWidget {
         ),
         Text(
           context.tr(
-            "Export your email, profile, saved Campus and Personal data, archives and reminders on this device. The JSON file is unencrypted. Keep it private.",
+            "Export your email, profile, saved planner data, archives and reminders on this device. The JSON file is unencrypted. Keep it private.",
           ),
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
+import '../../../core/widgets/planner_background.dart';
 import '../../shared/settings/presentation/language_menu.dart';
 
 /// A scrollable, bounded layout shared by the public introduction screens.
@@ -12,85 +13,84 @@ class OnboardingFrame extends StatelessWidget {
     required this.subtitle,
     required this.children,
     this.onBack,
-    this.step,
+
     super.key,
   });
   final String title;
   final String subtitle;
   final List<Widget> children;
   final VoidCallback? onBack;
-  final int? step;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.page),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: PlannerBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        if (onBack != null) ...[
-                          IconButton(
-                            tooltip: context.tr("Back"),
-                            onPressed: onBack,
-                            icon: const Icon(Icons.arrow_back),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        const ExcludeSemantics(child: BrandMark(size: 40)),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            context.tr("Tarteeb"),
-                            style: theme.textTheme.titleLarge,
-                          ),
-                        ),
-                        const LanguageMenu(),
-                      ],
+                    SizedBox.square(
+                      dimension: 48,
+                      child: onBack == null
+                          ? null
+                          : IconButton(
+                              onPressed: onBack,
+                              tooltip: context.tr("Back"),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    if (step != null) ...[
-                      Text(
-                        context.tr("Step {0} of 3", [step]),
-                        style: theme.textTheme.labelLarge!.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      LinearProgressIndicator(
-                        value: step! / 3,
-                        semanticsLabel: context.tr(
-                          "Setup progress, step {0} of 3",
-                          [step],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                    ],
-                    Semantics(
-                      header: true,
-                      child: Text(title, style: theme.textTheme.headlineMedium),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyLarge!.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    ...children,
+                    const Spacer(),
+                    const LanguageMenu(),
                   ],
                 ),
               ),
-            ),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 14, 24, 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Center(child: BrandMark(size: 64)),
+                            const SizedBox(height: 24),
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              subtitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium!.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            ...children,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -569,6 +569,13 @@ test('FR-P10 projects and task membership require an active Personal project own
     await assertFails(setDoc(project, {...draft, ...patch}));
   }
   await assertSucceeds(setDoc(project, draft));
+  const details = {group: 'Study', description: 'Review notes', symbol: 2,
+    startDate: '2026-12-01', endDate: '2026-12-31', updatedAt: serverTimestamp()};
+  await assertSucceeds(updateDoc(project, details));
+  for (const invalid of [{group: ''}, {symbol: 5}, {description: 'a'.repeat(10001)},
+    {startDate: '2026-02-29'}, {endDate: '2026-11-30'}]) {
+    await assertFails(updateDoc(project, {...details, ...invalid}));
+  }
   await assertSucceeds(setDoc(doc(db('bob'), 'users/bob/projects/foreign'),
     dataFor('projects', 'bob', {create: true})));
   const task = doc(alice, 'users/alice/tasks/personal-task');

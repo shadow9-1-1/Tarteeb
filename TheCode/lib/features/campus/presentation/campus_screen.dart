@@ -1,4 +1,6 @@
+import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/widgets/workspace_actions.dart';
 import '../../shared/dashboard/application/dashboard_view_model.dart';
 import '../../shared/dashboard/presentation/mode_dashboard_screen.dart';
 import '../../shared/tasks/domain/task_mode.dart';
@@ -51,7 +53,7 @@ class CampusScreen extends ConsumerWidget {
                         child: TextButton.icon(
                           onPressed: () => context.go('/campus'),
                           icon: const Icon(Icons.arrow_back),
-                          label: Text(context.tr("Campus dashboard")),
+                          label: Text(context.tr("Home")),
                         ),
                       ),
                     ref
@@ -62,14 +64,14 @@ class CampusScreen extends ConsumerWidget {
                             children: [
                               CampusIllustration(icon: Icons.school_outlined),
                               AppLoader(
-                                label: context.tr("Loading your campus day"),
+                                label: context.tr("Loading your schedule"),
                               ),
                             ],
                           ),
                           error: (error, _) => RepositoryError(
                             error: error,
                             fallback: context.tr(
-                              "Campus could not be loaded. Please try again.",
+                              "Courses could not be loaded. Please try again.",
                             ),
                             retryLabel: context.tr("Retry"),
                             onRetry: () => ref.invalidate(campusDataProvider),
@@ -123,47 +125,64 @@ class CampusScreen extends ConsumerWidget {
       return _events(context, context.tr("Upcoming deadlines"), data.deadlines);
     }
     if (section == 'courses') return _courses(context, data.courses);
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, context.tr("Your campus day")),
-        Text(context.tr("Wednesday, 11 November · Sample week")),
-        const SizedBox(height: AppSpacing.lg),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.tr("Make room for a focused day."),
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(color: colors.onPrimaryContainer),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                context.tr(
-                  "{0} classes · {1} upcoming deadlines · {2} courses",
-                  [
-                    data.classes.length,
-                    data.deadlines.length,
-                    data.courses.length,
-                  ],
-                ),
-                style: TextStyle(color: colors.onPrimaryContainer),
-              ),
-            ],
+        Semantics(
+          header: true,
+          child: Text(
+            context.tr("Your schedule"),
+            style: theme.textTheme.headlineMedium,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+        const SizedBox(height: 6),
+        Text(
+          context.tr("Wednesday, 11 November · Sample week"),
+          style: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Card(
+          color: AppTheme.charcoal,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr("Make room for a focused day."),
+                  style: theme.textTheme.titleLarge!.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  context.tr(
+                    "{0} classes · {1} upcoming deadlines · {2} courses",
+                    [
+                      data.classes.length,
+                      data.deadlines.length,
+                      data.courses.length,
+                    ],
+                  ),
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        WorkspaceActions(
           children: [
+            FilledButton.icon(
+              onPressed: () => context.go('/campus/tasks'),
+              icon: const Icon(Icons.checklist),
+              label: Text(context.tr("Tasks")),
+            ),
             for (final action in [
               (
                 context.tr("Class schedule"),
@@ -175,8 +194,9 @@ class CampusScreen extends ConsumerWidget {
                 'exams',
                 Icons.event_note_outlined,
               ),
+              (context.tr("Courses"), "courses", Icons.menu_book_outlined),
               (context.tr("Deadlines"), 'deadlines', Icons.flag_outlined),
-              (context.tr("Campus tasks"), 'tasks', Icons.checklist),
+
               (
                 context.tr("Resources"),
                 'resources',
@@ -328,39 +348,52 @@ class CampusTile extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: AppSpacing.sm),
-              Text(eyebrow, style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: AppSpacing.sm),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.sm),
-              Text(detail),
-              if (onTap != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Icon(
-                  Icons.arrow_forward,
-                  semanticLabel: context.tr("Open course"),
+              Row(
+                children: [
+                  Icon(icon, color: colors.primary, size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      eyebrow,
+                      style: theme.textTheme.titleSmall!.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right,
+                      color: colors.onSurfaceVariant,
+                      semanticLabel: context.tr("Open course"),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                detail,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
-              ],
+              ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class CampusIllustration extends StatelessWidget {

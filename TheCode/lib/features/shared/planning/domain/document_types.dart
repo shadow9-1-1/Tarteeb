@@ -344,7 +344,17 @@ final class ProjectDocument extends PlanningDocument {
     required DocumentMetadata metadata,
     required String title,
     bool archived = false,
+    String? group,
+    String? description,
+    String? startDate,
+    String? endDate,
+    int? symbol,
   }) : super(metadata, DocumentKind.project, {
+         'group': ?group,
+         'description': ?description?.trim(),
+         'startDate': ?startDate,
+         'endDate': ?endDate,
+         'symbol': ?symbol,
          'mode': 'personal',
          'archived': archived,
          'title': title.trim(),
@@ -353,6 +363,12 @@ final class ProjectDocument extends PlanningDocument {
     DocumentMetadata metadata,
     Map<String, Object?> fields,
   ) : super(metadata, DocumentKind.project, fields);
+
+  String? get group => _fields['group'] as String?;
+  String? get description => _fields['description'] as String?;
+  String? get startDate => _fields['startDate'] as String?;
+  String? get endDate => _fields['endDate'] as String?;
+  int? get symbol => _fields['symbol'] as int?;
 
   String get title => _fields['title'] as String;
 }

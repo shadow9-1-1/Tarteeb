@@ -99,8 +99,13 @@ void main() {
   Future<void> tap(WidgetTester t, String label) =>
       tapVisible(t, find.text(label).last);
   Future<void> name(WidgetTester t, String title) async {
-    await t.enterText(find.byType(TextFormField), title);
-    await tap(t, 'Save project');
+    await t.enterText(find.byType(TextFormField).first, title);
+    await tap(
+      t,
+      find.text('Edit Project').evaluate().isEmpty
+          ? 'Add Project'
+          : 'Save changes',
+    );
   }
 
   Future<void> move(WidgetTester t, String id, String project) async {
@@ -125,7 +130,7 @@ void main() {
     (t) async {
       viewport(t, const Size(600, 1500));
       await mount(t, path: '/personal');
-      await tap(t, 'Projects');
+      await tapVisible(t, find.byTooltip('Projects'));
       expect(find.textContaining('No projects yet'), findsOneWidget);
       expect(find.text('Campus only'), findsNothing);
       await tap(t, 'Add project');
@@ -137,7 +142,7 @@ void main() {
       await move(t, '2', 'Home');
       expect(find.text('1 of 2 complete · 1 overdue'), findsOneWidget);
       expect(find.text('Unassigned tasks'), findsNothing);
-      await tap(t, 'Rename project');
+      await tap(t, 'Edit Project');
       await name(t, 'House');
       expect(find.text('1 of 2 complete · 1 overdue'), findsOneWidget);
       await tap(t, 'Add project');
@@ -145,11 +150,12 @@ void main() {
       expect(find.textContaining('already have a project'), findsOneWidget);
       await name(t, 'Garden');
       await move(t, '1', 'Garden');
-      await tap(t, 'Personal dashboard');
-      expect(find.text('Project overview'), findsOneWidget);
+      expect(find.text('Garden'), findsOneWidget);
+      expect(find.text('House'), findsOneWidget);
       expect(find.text('0 of 1 complete · 1 overdue'), findsOneWidget);
       expect(find.text('1 of 1 complete · 0 overdue'), findsOneWidget);
       await go(t, '/personal/tasks');
+      await tap(t, 'All dates');
       await tap(t, 'Paint');
       expect(find.text('Project · Garden'), findsOneWidget);
       await move(t, '1', 'No project');
@@ -164,7 +170,7 @@ void main() {
       );
       await go(t, '/campus/tasks');
       expect(find.text('Projects'), findsNothing);
-      expect(find.text('House'), findsNothing);
+      expect(find.text('House'), findsOneWidget);
       await tap(t, 'Campus only');
       expect(find.text('Assign project'), findsNothing);
     },

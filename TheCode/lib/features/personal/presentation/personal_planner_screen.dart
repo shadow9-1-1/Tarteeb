@@ -38,7 +38,7 @@ class PersonalPlannerScreen extends ConsumerWidget {
                       child: TextButton.icon(
                         onPressed: () => context.go('/personal'),
                         icon: const Icon(Icons.arrow_back),
-                        label: Text(context.tr("Personal dashboard")),
+                        label: Text(context.tr("Home")),
                       ),
                     ),
                     Semantics(

@@ -59,7 +59,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     return PopScope(
       canPop: !state.busy,
       child: OnboardingFrame(
-        title: context.tr("Your next chapter starts here"),
+        title: context.tr("Join Tarteeb"),
         subtitle: context.tr("Create your private Tarteeb account."),
         onBack: state.busy ? null : widget.onBack,
         children: [

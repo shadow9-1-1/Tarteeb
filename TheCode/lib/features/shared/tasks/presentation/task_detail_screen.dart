@@ -146,11 +146,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ? null
                   : () => context.go(TaskNavigation.list(widget.mode)),
               icon: const Icon(Icons.arrow_back),
-              label: Text(
-                context.tr("Back to {0} tasks", [
-                  context.tr(TaskNavigation.label(widget.mode)),
-                ]),
-              ),
+              label: Text(context.tr("Back to tasks")),
             ),
           ),
           ref
@@ -170,7 +166,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     ? AppEmptyState(
                         title: context.tr("Task not found"),
                         message: context.tr(
-                          "It may belong to another mode or a previous app session.",
+                          "It may have been deleted or belong to a previous session.",
                         ),
                       )
                     : _content(context, task),
@@ -184,7 +180,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        context.tr("{0} task", [context.tr(TaskNavigation.label(task.mode))]),
+        context.tr(task.isAssignment ? "Assignment" : "Task"),
         style: Theme.of(context).textTheme.labelLarge,
       ),
       const SizedBox(height: AppSpacing.sm),

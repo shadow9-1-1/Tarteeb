@@ -18,3 +18,20 @@ class BrandMark extends StatelessWidget {
     ),
   );
 }
+
+class BrandTitle extends StatelessWidget {
+  const BrandTitle({super.key});
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ExcludeSemantics(child: BrandMark(size: 30)),
+        const SizedBox(width: 9),
+        Text(context.tr("Tarteeb")),
+      ],
+    ),
+  );
+}

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarteeb/app/routing/registered_auth_session.dart';
+import 'package:tarteeb/app/registration_composition.dart';
+import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
 import 'package:tarteeb/app/tarteeb_app.dart';
 import 'package:tarteeb/features/shared/registration/application/registration_view_model.dart';
 import 'package:tarteeb/features/shared/registration/data/account_registration_repository.dart';
@@ -125,35 +127,31 @@ void main() {
     expect(repository.readyOwnerId, isNotNull);
   });
 
-  testWidgets(
-    'registration routes through mode selection into the chosen workspace',
-    (tester) async {
-      final navigation = testNavigation(
-        auth: RegisteredAuthSession(repository),
-        store: MemoryNavigationStore(),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            registrationRepositoryProvider.overrideWithValue(repository),
-          ],
-          child: TarteebApp(
-            navigation: navigation,
-            initialLocation: '/register',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await fill(tester);
-      await tapVisible(tester, find.text('Create account'));
-      expect(find.text('Choose your starting space'), findsOneWidget);
-      await tapVisible(tester, find.bySemanticsLabel('Preview Personal'));
-      await tapVisible(tester, find.text('Continue with Personal'));
-      expect(find.text('Personal tasks'), findsOneWidget);
-      expect(navigation.auth.isAuthenticated, isTrue);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('registration opens one empty planner without a mode prompt', (
+    tester,
+  ) async {
+    final navigation = testNavigation(
+      auth: RegisteredAuthSession(repository),
+      store: MemoryNavigationStore(),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          registrationRepositoryProvider.overrideWithValue(repository),
+          taskRepositoryProvider.overrideWith(composeSessionTaskRepository),
+        ],
+        child: TarteebApp(navigation: navigation, initialLocation: '/register'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await fill(tester);
+    await tapVisible(tester, find.text('Create account'));
+    expect(find.text('Choose your starting space'), findsNothing);
+    expect(find.text('Task Groups'), findsOneWidget);
+    expect(find.text('Your day is clear'), findsOneWidget);
+    expect(navigation.auth.isAuthenticated, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('small screen with large text supports form and errors', (
     tester,

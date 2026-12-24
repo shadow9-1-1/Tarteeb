@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_strings.dart';
+import '../../../../core/widgets/planner_background.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_banner.dart';
@@ -192,139 +193,155 @@ class _PreferencesScreenState extends State<_PreferencesForm> {
             ),
           ],
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.all(AppSpacing.page),
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    context.tr(
-                      "Your preferences are saved to your private profile. This device keeps a copy for faster startup.",
-                    ),
-                  ),
-                  SettingsSyncStatus(model: widget.model),
-                  const SizedBox(height: AppSpacing.md),
-                  ProfileNameField(
-                    controller: _name,
-                    enabled: !state.saving,
-                    onChanged: (_) => _edit(() {}),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  DropdownButtonFormField<ThemePreference>(
-                    isExpanded: true,
-                    itemHeight: null,
-                    initialValue: _theme,
-                    decoration: InputDecoration(labelText: context.tr("Theme")),
-                    items: [
-                      for (final theme in ThemePreference.values)
-                        DropdownMenuItem(
-                          value: theme,
-                          child: Text(switch (theme) {
-                            ThemePreference.system => context.tr("System"),
-                            ThemePreference.light => context.tr("Light"),
-                            ThemePreference.dark => context.tr("Dark"),
-                          }),
+        body: PlannerBackground(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.tr(
+                            "Your preferences are saved to your private profile. This device keeps a copy for faster startup.",
+                          ),
                         ),
-                    ],
-                    onChanged: state.saving
-                        ? null
-                        : (value) => _edit(() => _theme = value!),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    label: context.tr("Time zone"),
-                    controller: _zone,
-                    enabled: !state.saving,
-                    helperText: context.tr(
-                      "IANA name, for example Africa/Cairo",
+                        SettingsSyncStatus(model: widget.model),
+                        const SizedBox(height: AppSpacing.md),
+                        ProfileNameField(
+                          controller: _name,
+                          enabled: !state.saving,
+                          onChanged: (_) => _edit(() {}),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        DropdownButtonFormField<ThemePreference>(
+                          isExpanded: true,
+                          itemHeight: null,
+                          initialValue: _theme,
+                          decoration: InputDecoration(
+                            labelText: context.tr("Theme"),
+                          ),
+                          items: [
+                            for (final theme in ThemePreference.values)
+                              DropdownMenuItem(
+                                value: theme,
+                                child: Text(switch (theme) {
+                                  ThemePreference.system => context.tr(
+                                    "System",
+                                  ),
+                                  ThemePreference.light => context.tr("Light"),
+                                  ThemePreference.dark => context.tr("Dark"),
+                                }),
+                              ),
+                          ],
+                          onChanged: state.saving
+                              ? null
+                              : (value) => _edit(() => _theme = value!),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        AppTextField(
+                          label: context.tr("Time zone"),
+                          controller: _zone,
+                          enabled: !state.saving,
+                          helperText: context.tr(
+                            "IANA name, for example Africa/Cairo",
+                          ),
+                          onChanged: (_) => _edit(() {}),
+                          validator: (value) =>
+                              ProfilePreferences.validTimeZone(
+                                (value ?? '').trim(),
+                              )
+                              ? null
+                              : context.tr("Enter a valid IANA time zone."),
+                        ),
+                        const Divider(height: 32),
+                        PreferenceSwitch(
+                          label: context.tr("Notifications"),
+                          subtitle: context.tr(
+                            "Pause or resume this device’s saved reminders. Permission is requested when you save a reminder.",
+                          ),
+                          value: _notifications,
+                          onChanged: state.saving
+                              ? null
+                              : (value) => _edit(() => _notifications = value),
+                        ),
+                        const Divider(height: 32),
+                        Text(
+                          context.tr("Focus preferences"),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        for (var i = 0; i < _numbers.length; i++) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: [
+                              context.tr("Session minutes"),
+                              context.tr("Short break minutes"),
+                              context.tr("Long break minutes"),
+                              context.tr("Sessions before long break"),
+                            ][i],
+                            controller: _numbers[i],
+                            enabled: !state.saving,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => _edit(() {}),
+                            validator: (value) {
+                              final parsed = int.tryParse((value ?? '').trim());
+                              final max = [180, 60, 60, 12][i];
+                              return parsed != null &&
+                                      parsed >= 1 &&
+                                      parsed <= max
+                                  ? null
+                                  : context.tr(
+                                      "Enter a whole number from 1 to {0}.",
+                                      [max],
+                                    );
+                            },
+                          ),
+                        ],
+                        PreferenceSwitch(
+                          label: context.tr("Auto-start breaks"),
+                          value: _breaks,
+                          onChanged: state.saving
+                              ? null
+                              : (value) => _edit(() => _breaks = value),
+                        ),
+                        PreferenceSwitch(
+                          label: context.tr("Auto-start sessions"),
+                          value: _sessions,
+                          onChanged: state.saving
+                              ? null
+                              : (value) => _edit(() => _sessions = value),
+                        ),
+                        PreferenceSwitch(
+                          label: context.tr("Sound"),
+                          value: _sound,
+                          onChanged: state.saving
+                              ? null
+                              : (value) => _edit(() => _sound = value),
+                        ),
+                        if (state.message != null)
+                          AppErrorBanner(message: state.message!),
+                        if (state.saved && _savedHere && !_edited)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(context.tr("Preferences saved.")),
+                          ),
+                        const SizedBox(height: AppSpacing.md),
+                        AppButton(
+                          label: context.tr("Save preferences"),
+                          loadingLabel: context.tr("Saving preferences"),
+                          isLoading: state.saving,
+                          onPressed: _save,
+                        ),
+                        if (!state.saving) ?widget.accountActions,
+                      ],
                     ),
-                    onChanged: (_) => _edit(() {}),
-                    validator: (value) =>
-                        ProfilePreferences.validTimeZone((value ?? '').trim())
-                        ? null
-                        : context.tr("Enter a valid IANA time zone."),
                   ),
-                  PreferenceSwitch(
-                    label: context.tr("Notifications"),
-                    subtitle: context.tr(
-                      "Pause or resume this device’s saved reminders. Permission is requested when you save a reminder.",
-                    ),
-                    value: _notifications,
-                    onChanged: state.saving
-                        ? null
-                        : (value) => _edit(() => _notifications = value),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    context.tr("Focus preferences"),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  for (var i = 0; i < _numbers.length; i++) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      label: [
-                        context.tr("Session minutes"),
-                        context.tr("Short break minutes"),
-                        context.tr("Long break minutes"),
-                        context.tr("Sessions before long break"),
-                      ][i],
-                      controller: _numbers[i],
-                      enabled: !state.saving,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => _edit(() {}),
-                      validator: (value) {
-                        final parsed = int.tryParse((value ?? '').trim());
-                        final max = [180, 60, 60, 12][i];
-                        return parsed != null && parsed >= 1 && parsed <= max
-                            ? null
-                            : context.tr(
-                                "Enter a whole number from 1 to {0}.",
-                                [max],
-                              );
-                      },
-                    ),
-                  ],
-                  PreferenceSwitch(
-                    label: context.tr("Auto-start breaks"),
-                    value: _breaks,
-                    onChanged: state.saving
-                        ? null
-                        : (value) => _edit(() => _breaks = value),
-                  ),
-                  PreferenceSwitch(
-                    label: context.tr("Auto-start sessions"),
-                    value: _sessions,
-                    onChanged: state.saving
-                        ? null
-                        : (value) => _edit(() => _sessions = value),
-                  ),
-                  PreferenceSwitch(
-                    label: context.tr("Sound"),
-                    value: _sound,
-                    onChanged: state.saving
-                        ? null
-                        : (value) => _edit(() => _sound = value),
-                  ),
-                  if (state.message != null)
-                    AppErrorBanner(message: state.message!),
-                  if (state.saved && _savedHere && !_edited)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(context.tr("Preferences saved.")),
-                    ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(
-                    label: context.tr("Save preferences"),
-                    loadingLabel: context.tr("Saving preferences"),
-                    isLoading: state.saving,
-                    onPressed: _save,
-                  ),
-                  if (!state.saving) ?widget.accountActions,
-                ],
+                ),
               ),
             ),
           ),
@@ -377,37 +394,39 @@ class PreferencesRestoreScreen extends StatelessWidget {
               title: Text(context.tr("Preferences")),
               leading: BackButton(onPressed: onBack),
             ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.page),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (model.state.fromCache) ...[
-                  if (model.state.status == AccountSettingsStatus.refreshing)
-                    Text(context.tr("Checking for updated preferences")),
-                  SettingsSyncStatus(model: model),
-                ] else if (model.state.status == AccountSettingsStatus.failed)
-                  AppErrorBanner(
-                    message: model.state.message!,
-                    actionLabel: context.tr("Retry"),
-                    onAction: model.restore,
-                  )
-                else if (model.state.ready)
-                  Text(context.tr("Preferences restored."))
-                else ...[
-                  const CircularProgressIndicator(),
+      body: PlannerBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (model.state.fromCache) ...[
+                    if (model.state.status == AccountSettingsStatus.refreshing)
+                      Text(context.tr("Checking for updated preferences")),
+                    SettingsSyncStatus(model: model),
+                  ] else if (model.state.status == AccountSettingsStatus.failed)
+                    AppErrorBanner(
+                      message: model.state.message!,
+                      actionLabel: context.tr("Retry"),
+                      onAction: model.restore,
+                    )
+                  else if (model.state.ready)
+                    Text(context.tr("Preferences restored."))
+                  else ...[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(context.tr("Restoring your preferences")),
+                  ],
                   const SizedBox(height: AppSpacing.md),
-                  Text(context.tr("Restoring your preferences")),
+                  AppButton(
+                    label: context.tr("Sign out"),
+                    variant: AppButtonVariant.text,
+                    onPressed: onSignOut,
+                  ),
                 ],
-                const SizedBox(height: AppSpacing.md),
-                AppButton(
-                  label: context.tr("Sign out"),
-                  variant: AppButtonVariant.text,
-                  onPressed: onSignOut,
-                ),
-              ],
+              ),
             ),
           ),
         ),

@@ -88,13 +88,13 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                   child: TextButton.icon(
                     onPressed: () => context.go('/personal'),
                     icon: const Icon(Icons.arrow_back),
-                    label: Text(context.tr("Personal dashboard")),
+                    label: Text(context.tr("Home")),
                   ),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    context.tr("Personal planner"),
+                    context.tr("Planner"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
@@ -116,7 +116,7 @@ class _PlannerState extends ConsumerState<PersonalTaskPlannerScreen>
                     ),
                     TextButton(
                       onPressed: () => context.go('/personal/tasks'),
-                      child: Text(context.tr("All Personal tasks")),
+                      child: Text(context.tr("All tasks")),
                     ),
                   ],
                 ),

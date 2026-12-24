@@ -10,13 +10,13 @@ import 'package:tarteeb/app/config/app_config.dart';
 import 'package:tarteeb/app/config/firebase_config.dart';
 import 'package:tarteeb/app/firebase_bootstrap.dart';
 import 'package:tarteeb/features/onboarding/application/default_mode_view_model.dart';
-import 'package:tarteeb/features/onboarding/presentation/default_mode_screen.dart';
+
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'FR-S04 explicitly selects, persists and restores each owner default dashboard',
+    'FR-S04 initializes and restores a single planner for each account',
     (tester) async {
       final appConfig = AppConfig.parse(
         environment: const String.fromEnvironment('APP_ENV'),
@@ -69,13 +69,19 @@ void main() {
         await tester.enterText(find.byType(TextFormField).last, password);
         await tap('Create account');
         created.add(email);
-        expect(find.text('Choose your default mode'), findsOneWidget);
-        expect(
-          tester
-              .widgetList<ModeChoiceTile>(find.byType(ModeChoiceTile))
-              .where((tile) => tile.selected),
-          isEmpty,
+        expect(find.text("Task Groups"), findsOneWidget);
+        expect(find.text('Choose your default mode'), findsNothing);
+      }
+
+      Future<void> logout() async {
+        await tester.tap(find.byTooltip('Tools'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Sign out'),
+          260,
+          scrollable: find.byType(Scrollable).first,
         );
+        await tap('Sign out');
       }
 
       Future<Map<String, dynamic>> profile(String uid) async =>
@@ -86,55 +92,26 @@ void main() {
       await mount();
       await register(aliceEmail);
       final alice = clients.auth.currentUser!.uid;
-      expect((await profile(alice))['defaultModeSelected'], false);
-      await tap('Save default mode');
-      expect(
-        find.text('Choose Campus or Personal to continue.'),
-        findsOneWidget,
-      );
-      // Restart before selection: a placeholder Campus value is not consent.
-      await mount();
-      expect(find.text('Choose your default mode'), findsOneWidget);
-      router().go('/personal/tasks');
-      await tester.pumpAndSettle();
-      expect(
-        router().routeInformationProvider.value.uri.path,
-        '/onboarding/mode',
-      );
-      await tap('Campus');
-      await tap('Personal');
-      expect(
-        tester
-            .widgetList<ModeChoiceTile>(find.byType(ModeChoiceTile))
-            .where((tile) => tile.selected)
-            .single
-            .mode,
-        TaskMode.personal,
-      );
-      await tap('Save default mode');
       expect(router().routeInformationProvider.value.uri.path, '/personal');
       final aliceProfile = await profile(alice);
       expect(aliceProfile['defaultMode'], 'personal');
       expect(aliceProfile['defaultModeSelected'], true);
       expect(aliceProfile['ownerId'], alice);
-      // Switching spaces does not replace the account's initial default.
+      // Old links keep the same planner and profile.
       router().go('/campus');
       await tester.pumpAndSettle();
       await mount();
       expect(router().routeInformationProvider.value.uri.path, '/personal');
       expect(await profile(alice), aliceProfile);
-      await tester.tap(find.byTooltip('Sign out'));
-      await tester.pumpAndSettle();
+      await logout();
       await register(bobEmail);
       final bob = clients.auth.currentUser!.uid;
-      await tap('Campus');
-      await tap('Save default mode');
-      expect(router().routeInformationProvider.value.uri.path, '/campus');
-      expect((await profile(bob))['defaultMode'], 'campus');
+      expect(router().routeInformationProvider.value.uri.path, '/personal');
+      expect((await profile(bob))['defaultMode'], 'personal');
       final repository = ProviderScope.containerOf(
         tester.element(find.byType(MaterialApp)),
       ).read(defaultModeRepositoryProvider)!;
-      expect(await repository.select(TaskMode.personal), TaskMode.campus);
+      expect(await repository.select(TaskMode.campus), TaskMode.personal);
       await expectLater(
         clients.firestore
             .doc('users/$alice')
@@ -160,8 +137,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Sign out'));
-      await tester.pumpAndSettle();
+      await logout();
       router().go('/sign-in');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, aliceEmail);

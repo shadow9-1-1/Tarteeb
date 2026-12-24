@@ -276,7 +276,11 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       }
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      await Scrollable.ensureVisible(invalidKey.currentContext!);
+      // Keep the title and its save action together after a blank submission.
+      await Scrollable.ensureVisible(
+        invalidKey.currentContext!,
+        alignment: field == TaskEditorField.title ? .4 : 0,
+      );
       return;
     }
     // Re-enabling fields after a failed write must not reopen the keyboard and
@@ -386,36 +390,43 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: _saving ? null : _cancel,
-                icon: const Icon(Icons.arrow_back),
-                label: Text(
-                  widget.original == null
-                      ? context.tr("Back to tasks")
-                      : context.tr("Back to task"),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: _saving ? null : _cancel,
+                  tooltip: context.tr("Back"),
+                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
-              ),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                widget.original == null
-                    ? context.tr("Create task")
-                    : context.tr("Edit task"),
-                style: theme.textTheme.headlineSmall,
-              ),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      widget.original == null ? "Add Task" : "Edit task",
+                    ),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  onPressed: _saving ? null : _save,
+                  tooltip: context.tr(
+                    widget.original == null ? "Create task" : "Save changes",
+                  ),
+                  icon: Icon(
+                    Icons.check_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              ref.watch(persistentTasksEnabledProvider)
-                  ? context.tr("{0} · Saved to your private account", [
-                      context.tr(TaskNavigation.label(widget.mode)),
-                    ])
-                  : context.tr("{0} · Saved in memory until restart", [
-                      context.tr(TaskNavigation.label(widget.mode)),
-                    ]),
+              context.tr(
+                ref.watch(persistentTasksEnabledProvider)
+                    ? "Saved to your private account"
+                    : "Saved in memory until restart",
+              ),
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
@@ -479,7 +490,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                           "The deadline repeats every week on the weekday of the first due date.",
                         ),
                 ),
-              const SizedBox(height: AppSpacing.lg),
+              const Divider(height: 32),
             ],
             AppIntervalFields(
               controllers: _interval,
@@ -489,7 +500,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               onChanged: _changed,
               enabled: !_saving,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const Divider(height: 32),
             TaskAttributeFields(
               category: _category,
               effort: _effort,

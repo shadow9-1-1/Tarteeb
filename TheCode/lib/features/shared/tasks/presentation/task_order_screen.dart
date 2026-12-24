@@ -174,7 +174,7 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
               Text(
                 mode == TaskMode.campus
                     ? context.tr(
-                        "Review open Campus tasks and assignments. Open a task to edit its deadline, priority or estimated effort.",
+                        "Review open tasks and assignments. Open a task to edit its deadline, priority or estimated effort.",
                       )
                     : context.tr(
                         "Open a task to review it or edit its priority, due date and effort. Your schedule stays unchanged.",
@@ -221,8 +221,7 @@ class _TaskOrderScreenState extends ConsumerState<TaskOrderScreen>
           empty: AppEmptyState(
             title: context.tr("No open tasks"),
             message: context.tr(
-              "Create a {0} task or reopen a completed one to see suggestions.",
-              [context.tr(TaskNavigation.label(mode))],
+              "Create a task or reopen a completed one to see suggestions.",
             ),
             actionLabel: context.tr("New task"),
             onAction: () => context.go(TaskNavigation.create(mode)),

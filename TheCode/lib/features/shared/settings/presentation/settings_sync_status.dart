@@ -20,7 +20,7 @@ class SettingsSyncStatus extends StatelessWidget {
     if (state.status == AccountSettingsStatus.refreshFailed) {
       return AppErrorBanner(
         message: context.tr(
-          "Using preferences saved on this device. Reconnect and retry to edit them or switch modes.",
+          "Using preferences saved on this device. Reconnect and retry to edit them.",
         ),
         actionLabel: context.tr("Retry"),
         onAction: model.restore,

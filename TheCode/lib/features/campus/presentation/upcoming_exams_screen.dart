@@ -67,7 +67,7 @@ class _UpcomingExamsScreenState extends ConsumerState<UpcomingExamsScreen> {
                   TextButton.icon(
                     onPressed: () => context.go('/campus'),
                     icon: const Icon(Icons.arrow_back),
-                    label: Text(context.tr("Campus dashboard")),
+                    label: Text(context.tr("Home")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/courses'),

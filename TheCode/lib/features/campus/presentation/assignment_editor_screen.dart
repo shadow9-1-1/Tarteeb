@@ -31,7 +31,7 @@ class AssignmentEditorScreen extends ConsumerWidget {
         child: AppEmptyState(
           title: context.tr("Assignments need a signed-in workspace"),
           message: context.tr(
-            "Course-linked assignments are available in the Firebase Campus workspace.",
+            "Course-linked assignments are available in the Firebase workspace.",
           ),
         ),
       );
@@ -252,7 +252,7 @@ class _AssignmentEditorState extends ConsumerState<_AssignmentEditor> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            Text(context.tr("Campus · Saved to your private account")),
+            Text(context.tr("Saved to your private account")),
             const SizedBox(height: 16),
             RepositoryStateView(
               state: state,

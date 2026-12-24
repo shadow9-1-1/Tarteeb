@@ -59,14 +59,19 @@ class AppButton extends StatelessWidget {
       ),
     );
     // Minimum sizes allow labels to wrap and grow with text scaling.
+    final type = Theme.of(context).textTheme;
+    final largeText = MediaQuery.textScalerOf(context).scale(17) > 25;
     final style = ButtonStyle(
+      textStyle: WidgetStatePropertyAll(
+        largeText ? type.labelLarge : type.titleMedium,
+      ),
       minimumSize: const WidgetStatePropertyAll(
         Size(AppSpacing.xxl, AppSpacing.xxl),
       ),
-      padding: const WidgetStatePropertyAll(
+      padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          horizontal: largeText ? AppSpacing.sm : AppSpacing.lg,
+          vertical: 11,
         ),
       ),
     );

@@ -29,7 +29,7 @@ class AccountDeletionButton extends ConsumerWidget {
         ),
         Text(
           context.tr(
-            "Permanently remove your account and all Campus and Personal records.",
+            "Permanently remove your account and all planner records.",
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -108,7 +108,7 @@ class _DeletionDialogState extends ConsumerState<_DeletionDialog> {
             children: [
               Text(
                 context.tr(
-                  "You will be signed out. Your profile, tasks, quick notes, courses, habits, goals, projects, routines, calendar and focus history in both modes will be queued for permanent deletion. This includes archived records.",
+                  "You will be signed out. Your profile, tasks, quick notes, courses, habits, goals, projects, routines, calendar and focus history will be queued for permanent deletion. This includes archived records.",
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -177,7 +177,7 @@ class AccountDeletionReceipt extends ConsumerWidget {
         ),
         Text(
           context.tr(
-            "Your workspace is locked. Your account and all records in both modes are scheduled for removal.",
+            "Your workspace is locked. Your account and all records are scheduled for removal.",
           ),
         ),
         if (state.cleaning)

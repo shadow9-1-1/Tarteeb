@@ -49,7 +49,11 @@ class TaskList extends ConsumerWidget {
                     onTap: () => context.go(
                       TaskNavigation.detail(mode, items[index].id),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      size: 20,
+                    ),
                     leading: TaskCompletionControl(
                       task: items[index],
                       compact: true,
@@ -57,12 +61,27 @@ class TaskList extends ConsumerWidget {
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr(items[index].status.label)),
-                        Text(
-                          context.tr("{0} priority", [
-                            context.tr(items[index].priority.label),
-                          ]),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              context.tr(items[index].status.label),
+                              style: theme.textTheme.titleSmall!.copyWith(
+                                color: items[index].isCompleted
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              context.tr("{0} priority", [
+                                context.tr(items[index].priority.label),
+                              ]),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 2),
                         Text(taskDueLabel(context, items[index])),
                         if (mode == TaskMode.personal &&
                             items[index].checklist.items.isNotEmpty)

@@ -14,29 +14,25 @@ class CampusTasksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => TaskListScreen(
     mode: TaskMode.campus,
-    additionalAction: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        const TaskOrderButton(mode: TaskMode.campus),
-        if (ref.watch(persistentTasksEnabledProvider)) ...[
-          OutlinedButton.icon(
-            onPressed: () => context.go('/campus/reminders'),
-            icon: const Icon(Icons.notifications_outlined),
-            label: Text(context.tr("Campus reminders")),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/campus/assignments'),
-            icon: const Icon(Icons.sort),
-            label: Text(context.tr("View assignments")),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/campus/assignments/new'),
-            icon: const Icon(Icons.assignment_outlined),
-            label: Text(context.tr("New assignment")),
-          ),
-        ],
+    additionalActions: [
+      const TaskOrderButton(mode: TaskMode.campus),
+      if (ref.watch(persistentTasksEnabledProvider)) ...[
+        OutlinedButton.icon(
+          onPressed: () => context.go('/campus/reminders'),
+          icon: const Icon(Icons.notifications_outlined),
+          label: Text(context.tr("Reminders")),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => context.go('/campus/assignments'),
+          icon: const Icon(Icons.sort),
+          label: Text(context.tr("View assignments")),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => context.go('/campus/assignments/new'),
+          icon: const Icon(Icons.assignment_outlined),
+          label: Text(context.tr("New assignment")),
+        ),
       ],
-    ),
+    ],
   );
 }

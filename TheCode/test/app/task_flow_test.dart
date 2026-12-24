@@ -120,6 +120,33 @@ class FailingWrites extends InMemoryTaskRepository {
 }
 
 void main() {
+  testWidgets(
+    'the top save button validates and saves a short task without scrolling',
+    (tester) async {
+      viewport(tester, const Size(390, 844));
+      final repository = InMemoryTaskRepository([]);
+      await mount(tester, repository, path: '/personal/tasks/new');
+      final save = find.byTooltip('Create task');
+      expect(save.hitTestable(), findsOneWidget);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a task title.'), findsOneWidget);
+      expect(await repository.fetchTasks(TaskMode.personal), isEmpty);
+
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Water the plants',
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        (await repository.fetchTasks(TaskMode.personal)).single.title,
+        'Water the plants',
+      );
+      expect(find.text('Task created.'), findsOneWidget);
+    },
+  );
+
   for (final mode in TaskMode.values) {
     testWidgets(
       '${mode.name}: blank validation, create, detail, edit and status persist in its list',

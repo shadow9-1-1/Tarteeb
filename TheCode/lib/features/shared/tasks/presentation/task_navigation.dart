@@ -10,6 +10,4 @@ abstract final class TaskNavigation {
   static String detail(TaskMode mode, String id) =>
       '${list(mode)}/${Uri.encodeComponent(id)}';
   static String edit(TaskMode mode, String id) => '${detail(mode, id)}/edit';
-  static String label(TaskMode mode) =>
-      mode == TaskMode.campus ? 'Campus' : 'Personal';
 }

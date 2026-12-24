@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/widgets/workspace_actions.dart';
 import '../../../core/state/app_clock.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
@@ -25,6 +26,7 @@ import 'personal_projects_screen.dart';
 import 'personal_routines_screen.dart';
 import 'personal_summary.dart';
 import 'quick_notes_screen.dart';
+import '../application/quick_note_providers.dart';
 import '../../shared/tasks/presentation/task_order_screen.dart';
 import 'personal_widgets.dart';
 
@@ -51,23 +53,19 @@ class PersonalScreen extends ConsumerWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    context.tr("Your personal day"),
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    context.tr("Your day"),
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(context.tr(data.asData?.value.dayLabel ?? 'Today')),
-                const SizedBox(height: AppSpacing.sm),
-                Text(context.tr("A little structure. More room for you.")),
                 const SizedBox(height: AppSpacing.lg),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
+                WorkspaceActions(
                   children: [
                     FilledButton.icon(
                       onPressed: () => context.go('/personal/tasks'),
                       icon: const Icon(Icons.checklist),
-                      label: Text(context.tr("Personal tasks")),
+                      label: Text(context.tr("Tasks")),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/personal/planner'),
@@ -82,18 +80,12 @@ class PersonalScreen extends ConsumerWidget {
                     const GoalsButton(),
                     const ProjectsButton(),
                     const RoutinesButton(),
-                    const QuickNotesButton(),
+                    if (ref.watch(quickNoteRepositoryProvider) != null)
+                      const QuickNotesButton(),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const _TodayBlocks(),
-                const SuggestedOrderPreview(),
-                const EisenhowerPreview(),
-                const PersonalSummaryPreview(),
-                const QuickNotePreview(),
-                const GoalPreview(),
-                const ProjectPreview(),
-                const RoutinePreview(),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final wide =
@@ -136,13 +128,12 @@ class PersonalScreen extends ConsumerWidget {
                     );
                     final wellbeingColumn = data.when(
                       skipLoadingOnRefresh: false,
-                      loading: () => AppLoader(
-                        label: context.tr("Loading your personal day"),
-                      ),
+                      loading: () =>
+                          AppLoader(label: context.tr("Loading your day")),
                       error: (error, _) => RepositoryError(
                         error: error,
                         fallback: context.tr(
-                          "Your personal day could not be loaded. Please try again.",
+                          "Your day could not be loaded. Please try again.",
                         ),
                         retryLabel: context.tr("Retry"),
                         onRetry: () => ref.invalidate(personalDataProvider),
@@ -180,6 +171,13 @@ class PersonalScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                const SuggestedOrderPreview(),
+                const EisenhowerPreview(),
+                const PersonalSummaryPreview(),
+                const QuickNotePreview(),
+                const GoalPreview(),
+                const ProjectPreview(),
+                const RoutinePreview(),
                 Text(
                   context.tr(
                     "Mock tasks, goals and time blocks stay until restart. Habits and focus are sample previews.",
@@ -222,7 +220,7 @@ class _TodayTasks extends StatelessWidget {
               context.go(TaskNavigation.detail(TaskMode.personal, task.id)),
         ),
       if (tasks.length > 4)
-        Text(context.tr("+{0} more in Personal tasks", [tasks.length - 4])),
+        Text(context.tr("+{0} more in tasks", [tasks.length - 4])),
     ],
   );
 }

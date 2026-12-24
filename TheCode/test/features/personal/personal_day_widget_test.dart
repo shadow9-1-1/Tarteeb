@@ -115,6 +115,7 @@ void main() {
       expect(repository.reads, 2);
       repository.error = const RepositoryFailure(FailureKind.network);
       await tester.scrollUntilVisible(find.text('Refresh'), -400);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Refresh'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Retry'), 250);
@@ -160,6 +161,8 @@ void main() {
     expect(find.text('1 of 9 today’s tasks completed'), findsOneWidget);
     expect(find.text('daily-7'), findsNothing);
     await tester.scrollUntilVisible(find.text('daily-7'), 300);
+    // Lay out the new viewport before looking for the adjacent lazy row.
+    await tester.pumpAndSettle();
     expect(find.text('daily-7'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('done'), 300);
     expect(find.text('done'), findsOneWidget);
@@ -217,6 +220,7 @@ void main() {
       await tester.pump(const Duration(minutes: 1));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('tomorrow'), 300);
+      await tester.pumpAndSettle();
       expect(find.text('tomorrow'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Earlier overdue tasks'), 300);
       expect(find.text('Earlier overdue tasks'), findsOneWidget);

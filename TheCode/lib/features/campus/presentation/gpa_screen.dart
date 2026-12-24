@@ -60,7 +60,7 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/campus'),
                 icon: const Icon(Icons.arrow_back),
-                label: Text(context.tr("Campus dashboard")),
+                label: Text(context.tr("Home")),
               ),
               TextButton(
                 onPressed: () => context.go('/campus/courses'),
@@ -79,7 +79,7 @@ class _GpaScreenState extends ConsumerState<GpaScreen> {
           sectionBox(
             AppEmptyState(
               title: context.tr("GPA estimator"),
-              message: context.tr("Sign in to use your Campus courses."),
+              message: context.tr("Sign in to use your courses."),
             ),
           )
         else

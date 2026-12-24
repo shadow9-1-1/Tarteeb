@@ -77,13 +77,13 @@ class _HabitsState extends ConsumerState<PersonalHabitsScreen>
                   child: TextButton.icon(
                     onPressed: () => context.go('/personal'),
                     icon: const Icon(Icons.arrow_back),
-                    label: Text(context.tr("Personal dashboard")),
+                    label: Text(context.tr("Home")),
                   ),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    context.tr("Personal habits"),
+                    context.tr("Habits"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),

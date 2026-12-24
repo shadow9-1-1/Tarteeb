@@ -1,3 +1,6 @@
+import 'package:tarteeb/features/personal/data/in_memory_personal_repository.dart';
+import 'package:tarteeb/features/personal/application/project_providers.dart';
+
 // Offline widget renders, not device/browser screenshots or golden assertions.
 // flutter test tool/capture_screenshots.dart \
 //   --dart-define=SCREENSHOT_FONT=<flutter-sdk>/bin/cache/artifacts/material_fonts/roboto-regular.ttf
@@ -54,6 +57,9 @@ void main() {
             .then((bytes) => ByteData.sublistView(bytes)),
       );
     await font.load();
+    final inter = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter.ttf'));
+    await inter.load();
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -85,6 +91,18 @@ void main() {
     );
 
     Future<void> capture(String name) async {
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      if (images.isNotEmpty) {
+        await tester.runAsync(() async {
+          for (final image in images) {
+            await precacheImage(
+              image.image,
+              tester.element(find.byType(Image).first),
+            );
+          }
+        });
+        await tester.pump();
+      }
       expect(tester.takeException(), isNull);
       final boundary =
           boundaryKey.currentContext!.findRenderObject()!
@@ -106,7 +124,95 @@ void main() {
       });
     }
 
-    if (const bool.fromEnvironment('BRANDING_SCREENSHOTS')) {
+    if (const bool.fromEnvironment('PLANNER_SCREENSHOTS')) {
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              home: WelcomeScreen(
+                onStart: () {},
+                onSignIn: () {},
+                onRegister: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('welcome');
+        tester.view.physicalSize = const Size(1280, 800);
+        await tester.pumpAndSettle();
+        await capture('welcome-desktop');
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: ProviderScope(
+              overrides: [
+                taskRepositoryProvider.overrideWithValue(
+                  InMemoryTaskRepository(demoTasks),
+                ),
+                projectRepositoryProvider.overrideWithValue(
+                  InMemoryProjectRepository('demo'),
+                ),
+              ],
+              child: TarteebApp(
+                navigation: await readyNavigation(),
+                initialLocation: '/personal',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await capture('planner');
+        await tester.tap(find.byTooltip('Tasks'));
+        await tester.pumpAndSettle();
+        await capture('tasks');
+        await tester.tap(find.byTooltip('Add'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add Project'));
+        await tester.pumpAndSettle();
+        await capture('add-project');
+      } finally {
+        debugDisableShadows = true;
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
+
+    const all = bool.fromEnvironment('DESIGN_SCREENSHOTS');
+    if (all || const bool.fromEnvironment('DASHBOARD_SCREENSHOTS')) {
+      await mount(InMemoryTaskRepository(demoTasks));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Home'));
+      await tester.pumpAndSettle();
+      await capture('planner');
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundaryKey,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            home: WelcomeScreen(
+              accountsEnabled: true,
+              onStart: () {},
+              onRegister: () {},
+              onSignIn: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capture('welcome-desktop');
+      if (!all) return;
+    }
+
+    if (all || const bool.fromEnvironment('BRANDING_SCREENSHOTS')) {
+      tester.view.physicalSize = const Size(390, 844);
       for (final mode in [ThemeMode.light, ThemeMode.dark]) {
         await tester.pumpWidget(
           RepaintBoundary(
@@ -140,7 +246,7 @@ void main() {
         await tester.pumpAndSettle();
         await capture('brand-completion-${mode.name}');
       }
-      return;
+      if (!all) return;
     }
 
     if (const bool.fromEnvironment('DIAGNOSTICS_SCREENSHOTS')) {
@@ -158,10 +264,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       await capture('diagnostics-startup-recovery');
-      return;
+      if (!all) return;
     }
 
-    if (const bool.fromEnvironment('TASK_SCREENSHOTS')) {
+    if (all || const bool.fromEnvironment('TASK_SCREENSHOTS')) {
       for (final (name, size, path, theme) in [
         ('list', const Size(390, 1200), '/personal/tasks', ThemeMode.light),
         (
@@ -212,10 +318,10 @@ void main() {
         await tester.pumpAndSettle();
         await capture('task-$name');
       }
-      return;
+      if (!all) return;
     }
 
-    if (const bool.fromEnvironment('PERSONAL_SCREENSHOTS')) {
+    if (all || const bool.fromEnvironment('PERSONAL_SCREENSHOTS')) {
       for (final (name, size, path, theme) in [
         (
           'dashboard-mobile',
@@ -262,10 +368,10 @@ void main() {
         await tester.pumpAndSettle();
         await capture('personal-$name');
       }
-      return;
+      if (!all) return;
     }
 
-    if (const bool.fromEnvironment('CAMPUS_SCREENSHOTS')) {
+    if (all || const bool.fromEnvironment('CAMPUS_SCREENSHOTS')) {
       for (final (name, size, path, theme) in [
         ('dashboard-mobile', const Size(390, 1800), '/campus', ThemeMode.light),
         (
@@ -312,10 +418,10 @@ void main() {
         }
         await capture('campus-$name');
       }
-      return;
+      if (!all) return;
     }
 
-    if (const bool.fromEnvironment('ONBOARDING_SCREENSHOTS')) {
+    if (all || const bool.fromEnvironment('ONBOARDING_SCREENSHOTS')) {
       // A taller viewport documents the scrollable content, not a device capture.
       tester.view.physicalSize = const Size(390, 1040);
       for (final (name, path) in [
@@ -334,12 +440,14 @@ void main() {
         await tester.pumpWidget(
           RepaintBoundary(
             key: boundaryKey,
-            child: TarteebApp(
+            child: ProviderScope(
               key: ObjectKey(navigation),
-              navigation: navigation,
-              demoAccessEnabled: true,
-              initialLocation: path,
-              themeMode: ThemeMode.light,
+              child: TarteebApp(
+                navigation: navigation,
+                demoAccessEnabled: true,
+                initialLocation: path,
+                themeMode: ThemeMode.light,
+              ),
             ),
           ),
         );

@@ -202,7 +202,7 @@ class _QuickNoteDialogState extends ConsumerState<_QuickNoteDialog> {
                 else if (tasks.isEmpty)
                   Text(
                     context.tr(
-                      "No Personal tasks yet. You can save this note on its own.",
+                      "No tasks yet. You can save this note on its own.",
                     ),
                   ),
                 if (!missing && widget.taskId != null && _task != widget.taskId)

@@ -156,43 +156,39 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton.icon(
-                onPressed: () => context.go('/personal'),
-                icon: const Icon(Icons.arrow_back),
-                label: Text(context.tr("Personal dashboard")),
-              ),
-              Semantics(
-                header: true,
-                child: Text(
-                  context.tr("Personal projects"),
-                  style: theme.textTheme.headlineSmall,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
+              Row(
                 children: [
-                  FilledButton.icon(
-                    onPressed:
-                        state.asData == null ||
-                            ref.watch(projectRepositoryProvider) == null
-                        ? null
-                        : () => showProjectDialog(context, ref),
-                    icon: const Icon(Icons.create_new_folder_outlined),
-                    label: Text(context.tr("Add project")),
+                  IconButton(
+                    tooltip: context.tr("Home"),
+                    onPressed: () => context.go('/personal'),
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => context.go('/personal/tasks/new'),
-                    icon: const Icon(Icons.add_task),
-                    label: Text(context.tr("New task")),
+                  Expanded(
+                    child: Text(
+                      context.tr("Projects"),
+                      style: theme.textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                  OutlinedButton.icon(
+                  IconButton(
+                    tooltip: context.tr("Refresh projects"),
                     onPressed: _refresh,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.tr("Refresh projects")),
+                    icon: const Icon(Icons.refresh_rounded),
                   ),
                 ],
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed:
+                      state.asData == null ||
+                          ref.watch(projectRepositoryProvider) == null
+                      ? null
+                      : () => showProjectDialog(context, ref),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(context.tr("Add project")),
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -217,7 +213,7 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                   sectionBox(
                     Text(
                       context.tr(
-                        "No projects yet. Add a project, then assign your Personal tasks.",
+                        "No projects yet. Add a project, then assign your tasks.",
                       ),
                     ),
                   ),
@@ -244,6 +240,33 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                                 style: theme.textTheme.titleLarge,
                               ),
                             ),
+                            if (group.project case final item?) ...[
+                              const SizedBox(height: 6),
+                              if (item.group != null)
+                                Text(
+                                  context.tr(item.group!),
+                                  style: theme.textTheme.labelMedium!.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              if (item.description?.isNotEmpty == true)
+                                Text(
+                                  item.description!,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              if (item.startDate != null ||
+                                  item.endDate != null)
+                                Text(
+                                  [
+                                    if (item.startDate != null)
+                                      context.displayDate(item.startDate),
+                                    if (item.endDate != null)
+                                      context.displayDate(item.endDate),
+                                  ].join(' – '),
+                                ),
+                              const SizedBox(height: 8),
+                            ],
                             Text(context.feedback(group.summary)),
                             if (group.project case final project?)
                               TextButton.icon(
@@ -253,7 +276,7 @@ class _ProjectsState extends ConsumerState<PersonalProjectsScreen> {
                                   project: project,
                                 ),
                                 icon: const Icon(Icons.edit_outlined),
-                                label: Text(context.tr("Rename project")),
+                                label: Text(context.tr("Edit Project")),
                               ),
                           ],
                         ),

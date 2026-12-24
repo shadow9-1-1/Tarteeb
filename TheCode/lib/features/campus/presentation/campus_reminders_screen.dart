@@ -52,7 +52,7 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
     if (!ref.watch(persistentTasksEnabledProvider)) {
       return SliverToBoxAdapter(
         child: AppEmptyState(
-          title: context.tr("Campus reminders need a signed-in workspace"),
+          title: context.tr("Reminders need a signed-in workspace"),
           message: context.tr(
             "Sign in to manage reminders for your saved courses.",
           ),
@@ -72,7 +72,7 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
                 TextButton.icon(
                   onPressed: () => context.go('/campus'),
                   icon: const Icon(Icons.arrow_back),
-                  label: Text(context.tr("Campus dashboard")),
+                  label: Text(context.tr("Home")),
                 ),
                 TextButton(
                   onPressed: () => context.go('/campus/assignments'),
@@ -92,7 +92,7 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
             Semantics(
               header: true,
               child: Text(
-                context.tr("Campus reminders"),
+                context.tr("Reminders"),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
@@ -104,7 +104,7 @@ class _CampusRemindersScreenState extends ConsumerState<CampusRemindersScreen>
             const SizedBox(height: 16),
             RepositoryStateView(
               state: ref.watch(campusRemindersProvider),
-              loadingLabel: context.tr("Loading Campus reminders"),
+              loadingLabel: context.tr("Loading reminders"),
               errorMessage: context.tr(
                 "Reminder sources could not be loaded. Please retry.",
               ),

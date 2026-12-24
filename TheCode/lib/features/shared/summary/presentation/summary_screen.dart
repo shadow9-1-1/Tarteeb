@@ -72,11 +72,9 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                context.tr("{0} summary", [
-                  context.tr(
-                    widget.mode == TaskMode.campus ? 'Campus' : 'Personal',
-                  ),
-                ]),
+                context.tr(
+                  widget.mode == TaskMode.campus ? "Study summary" : "Summary",
+                ),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),

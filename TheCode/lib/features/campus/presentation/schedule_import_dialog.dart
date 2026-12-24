@@ -104,7 +104,7 @@ class _ScheduleImportDialogState extends ConsumerState<ScheduleImportDialog> {
               ] else if (schedule == null) ...[
                 Text(
                   context.tr(
-                    'Select calendar.ics from your own SS-to-ical export. Review the classes before saving them to Campus.',
+                    'Select calendar.ics from your own SS-to-ical export. Review the classes before saving them to your timetable.',
                   ),
                 ),
                 TextButton.icon(

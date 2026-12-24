@@ -253,6 +253,14 @@ Map<String, Object?> _validateFields(
 ) {
   final schema = {
     ..._schemas[kind]!,
+    if (kind == DocumentKind.project) ...{
+      if (fields.containsKey('group')) 'group': (v) => _text(v, 'group', 80),
+      if (fields.containsKey('description'))
+        'description': (v) => _text(v, 'description', 10000, empty: true),
+      if (fields.containsKey('symbol')) 'symbol': (v) => _integer(v, 0, 4),
+      if (fields.containsKey('startDate')) 'startDate': _date,
+      if (fields.containsKey('endDate')) 'endDate': _date,
+    },
     if (kind == DocumentKind.user && fields.containsKey('gradingScale'))
       'gradingScale': validateGradingScale,
     if (kind == DocumentKind.course && fields.containsKey('grade'))
@@ -295,6 +303,13 @@ Map<String, Object?> _validateFields(
     for (final entry in schema.entries)
       entry.key: entry.value(fields[entry.key]),
   };
+  if (kind == DocumentKind.project &&
+      values['startDate'] != null &&
+      values['endDate'] != null &&
+      (values['endDate'] as String).compareTo(values['startDate'] as String) <
+          0) {
+    _invalid('project dates');
+  }
   final mode = values['mode'];
   if ((kind == DocumentKind.course || kind == DocumentKind.meeting) &&
           mode != 'campus' ||

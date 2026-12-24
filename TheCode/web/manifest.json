@@ -3,9 +3,9 @@
     "short_name": "Tarteeb",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5FAF7",
-    "theme_color": "#22665A",
-    "description": "A calmer place for campus and personal planning.",
+    "background_color": "#F5F5F7",
+    "theme_color": "#6035E9",
+    "description": "Organize your tasks and projects in one place.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

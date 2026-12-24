@@ -52,7 +52,7 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
         child: AppEmptyState(
           title: context.tr("Assignments need a signed-in workspace"),
           message: context.tr(
-            "Course-linked assignments are available in the Firebase Campus workspace.",
+            "Course-linked assignments are available in the Firebase workspace.",
           ),
         ),
       );
@@ -72,7 +72,7 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                     TextButton.icon(
                       onPressed: () => context.go('/campus/tasks'),
                       icon: const Icon(Icons.arrow_back),
-                      label: Text(context.tr("Campus tasks")),
+                      label: Text(context.tr("Tasks")),
                     ),
                     OutlinedButton.icon(
                       onPressed: _refresh,
@@ -89,7 +89,7 @@ class _AssignmentListScreenState extends ConsumerState<AssignmentListScreen>
                 Semantics(
                   header: true,
                   child: Text(
-                    context.tr("Campus assignments"),
+                    context.tr("Assignments"),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),

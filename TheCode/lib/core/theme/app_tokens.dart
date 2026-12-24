@@ -13,19 +13,9 @@ abstract final class AppSpacing {
 
 /// Material 3 shape scale. Use StadiumBorder for fully rounded controls.
 abstract final class AppRadius {
-  static const double xs = 4;
+  static const double xs = 5;
   static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 28;
-}
-
-/// Material 3 elevation levels in logical pixels.
-abstract final class AppElevation {
-  static const double level0 = 0;
-  static const double level1 = 1;
-  static const double level2 = 3;
-  static const double level3 = 6;
-  static const double level4 = 8;
-  static const double level5 = 12;
+  static const double md = 15;
+  static const double lg = 18;
+  static const double xl = 24;
 }

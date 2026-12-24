@@ -25,25 +25,14 @@ void main() {
     await settle();
   }
 
-  test(
-    'requires an explicit single choice and persists only the last selection',
-    () async {
-      expect(repository.reads, 0);
-      await signIn();
-      expect(model.state.selected, isNull);
-      await model.save();
-      expect(model.state.message, contains('Choose Campus or Personal'));
-      expect(repository.writes, 0);
-      model.choose(TaskMode.campus);
-      model.choose(TaskMode.personal);
-      await model.save();
-      expect(model.state.ready, isTrue);
-      expect(repository.modes, {'alice': TaskMode.personal});
-      model.choose(TaskMode.campus);
-      await model.save();
-      expect(repository.writes, 1);
-    },
-  );
+  test('first login initializes the planner once without a choice', () async {
+    expect(repository.reads, 0);
+    await signIn();
+    expect(model.state.ready, isTrue);
+    expect(repository.modes, {'alice': TaskMode.personal});
+    await model.save();
+    expect(repository.writes, 1);
+  });
   test(
     'saved profile loads without replacing it with a device draft',
     () async {
@@ -54,58 +43,48 @@ void main() {
       expect(repository.writes, 0);
     },
   );
-  test('pending save blocks double submit and selection changes', () async {
-    await signIn();
+  test('pending setup blocks double submit', () async {
     repository.writeGate = Completer<void>();
-    model.choose(TaskMode.campus);
-    final save = model.save();
-    model.choose(TaskMode.personal);
+    await signIn();
+    expect(model.state.status, DefaultModeStatus.saving);
     await model.save();
     expect(repository.writes, 1);
-    expect(model.state.selected, TaskMode.campus);
     repository.writeGate!.complete();
-    await save;
+    await settle();
     expect(model.state.ready, isTrue);
   });
-  test('failed save retains choice; uncertain commit retry keeps first committed choice', () async {
-    await signIn();
+  test('uncertain setup retry keeps the first committed default', () async {
     repository.failWrite = repository.commitBeforeFailure = true;
-    model.choose(TaskMode.personal);
-    await model.save();
+    await signIn();
     expect(model.state.status, DefaultModeStatus.choosing);
-    expect(model.state.selected, TaskMode.personal);
     expect(model.state.message, isNot(contains('Synthetic')));
     repository.failWrite = false;
-    model.choose(TaskMode.campus);
     await model.save();
-    expect(model.state.selected, TaskMode.personal);
+    expect(model.state.ready, isTrue);
     expect(repository.modes['alice'], TaskMode.personal);
   });
   test('load failure blocks saving until explicit retry', () async {
     repository.failRead = true;
     await signIn();
     expect(model.state.status, DefaultModeStatus.loadFailed);
-    model.choose(TaskMode.personal);
     await model.save();
     expect(repository.writes, 0);
     repository.failRead = false;
     await model.load();
-    expect(model.state.status, DefaultModeStatus.choosing);
+    expect(model.state.status, DefaultModeStatus.ready);
   });
   test(
     'account change clears choice and ignores late write response',
     () async {
-      await signIn();
       repository.writeGate = Completer<void>();
-      model.choose(TaskMode.personal);
-      final pending = model.save();
+      await signIn();
       repository.changeOwner(null);
       expect(model.state.selected, isNull);
       repository.modes['bob'] = TaskMode.campus;
       repository.changeOwner('bob');
       await settle();
       repository.writeGate!.complete();
-      await pending;
+      await settle();
       expect(model.state.selected, TaskMode.campus);
       expect(model.state.ready, isTrue);
       expect(repository.modes.containsKey('alice'), isFalse);

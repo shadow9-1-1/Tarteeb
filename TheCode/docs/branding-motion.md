@@ -1,10 +1,8 @@
 # Release branding and restrained motion
 
 Tarteeb uses a checked first row followed by two ordered rows: a simple mark for
-campus and personal planning. The teal background (`#22665A`) matches the existing
-Material theme seed. Cream (`#F5FAF7`) and mint (`#BDEBDD`) strokes measure 6.39:1
-and 5.16:1 contrast against it. There is no lettering that becomes unreadable at
-launcher size and no third-party artwork or font dependency.
+campus and personal planning. The Action Blue background (`#0066CC`) matches the primary
+buttons. The white strokes have 5.57:1 contrast against it.
 
 ![Tarteeb icon](screenshots/brand-icon.png)
 
@@ -39,8 +37,9 @@ python tool/generate_brand_assets.py
 ```
 
 Only regeneration needs Pillow; it adds no application dependency. Commit the
-generated resources so builds do not require Python. The Flutter runtime bundles
-only `assets/branding/launcher.png`.
+generated resources so builds do not require Python. The app bundles the launcher mark, the
+separate generated planner artwork for the welcome screen and the Inter font.
+Regenerating the launcher does not change the planner artwork.
 
 ## Motion behavior
 
@@ -50,14 +49,14 @@ only `assets/branding/launcher.png`.
 | Campus/Personal switch | 200ms fade of the active branch | Immediate change |
 | Navigation indicator | 200ms Material transition | Zero duration |
 | Acknowledged completion/success | 160ms fade, no size animation | Immediately visible |
+| Button content on press | 110ms scale to 95% | Immediate, no scale |
 | Theme change | Immediate | Immediate |
 | Native splash artwork | Static | Static |
 
 The app reads the system's
 [MediaQuery.disableAnimations](https://api.flutter.dev/flutter/widgets/MediaQueryData/disableAnimations.html)
 setting. A change during an app-controlled fade stops it at the visible end
-state. Rebuilding the same state does not replay feedback. The new effects add no
-bounces, slides, zooms, confetti, loops or animated list reordering.
+state. Rebuilding the same state does not replay feedback. Button press feedback preserves the hit area and layout.
 Existing functional loading indicators and platform-owned effects remain.
 
 The stateful navigation shell still owns each branch. Fading it never creates a
@@ -104,7 +103,7 @@ Offline widget previews use fictional data:
 - [Welcome, light](screenshots/brand-welcome-light.png) / [dark](screenshots/brand-welcome-dark.png)
 - [Acknowledged completion, light](screenshots/brand-completion-light.png) / [dark](screenshots/brand-completion-dark.png)
 
-Installed Android evidence (API 37 emulator, development debug APK, 2026-12-07):
+Earlier Android evidence (API 37 emulator, development debug APK, 2026-12-07) predates the blue palette.
 
 - [Installed adaptive icon in Android App info](screenshots/brand-android-installed.png)
 - [Cold-start system splash, light](screenshots/brand-android-splash-light.png) / [dark](screenshots/brand-android-splash-dark.png)

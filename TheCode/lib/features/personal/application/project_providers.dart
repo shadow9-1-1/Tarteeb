@@ -135,6 +135,11 @@ class ProjectActions {
       if (saved == null ||
           saved.archived ||
           saved.title != project.title ||
+          saved.group != project.group ||
+          saved.description != project.description ||
+          saved.startDate != project.startDate ||
+          saved.endDate != project.endDate ||
+          saved.symbol != project.symbol ||
           saved.metadata.ownerId != projects.ownerId) {
         rethrow;
       }

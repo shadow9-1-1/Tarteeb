@@ -65,7 +65,7 @@ class AccountEntryScreen extends ConsumerWidget {
           ? context.tr("Your next chapter starts here")
           : context.tr("Sign in to Tarteeb"),
       subtitle: registration
-          ? context.tr("A place for your campus life and personal goals.")
+          ? context.tr("Your tasks and projects in one place.")
           : context.tr("A little order. A little more breathing room."),
       onBack: busy ? null : onBack,
       children: [
@@ -78,7 +78,7 @@ class AccountEntryScreen extends ConsumerWidget {
               : context.tr("Your account"),
           message: registration
               ? context.tr(
-                  "Account creation is not available in this preview. You can explore both spaces without sharing an email or password.",
+                  "Account creation is not available in this preview. You can explore the planner without sharing an email or password.",
                 )
               : demo
               ? context.tr(
@@ -86,7 +86,7 @@ class AccountEntryScreen extends ConsumerWidget {
                 )
               : onSignIn == null
               ? context.tr(
-                  "Account sign-in is not connected in this build. You can still explore the sample dashboards.",
+                  "Account sign-in is not connected in this build. You can still explore the sample planner.",
                 )
               : context.tr("Continue to sign in to your workspace."),
         ),
@@ -107,19 +107,14 @@ class AccountEntryScreen extends ConsumerWidget {
             onPressed: onSignIn,
           ),
         const SizedBox(height: AppSpacing.sm),
-        AppButton(
-          label: context.tr("Explore the spaces"),
-          variant: AppButtonVariant.secondary,
-          onPressed: busy ? null : onExplore,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        AppButton(
-          label: registration
-              ? context.tr("Already have an account? Sign in")
-              : context.tr("New here? Create account"),
-          variant: AppButtonVariant.text,
-          onPressed: busy ? null : onAlternate,
-        ),
+        if (!demo)
+          AppButton(
+            label: registration
+                ? context.tr("Already have an account? Sign in")
+                : context.tr("New here? Create account"),
+            variant: AppButtonVariant.text,
+            onPressed: busy ? null : onAlternate,
+          ),
       ],
     );
   }

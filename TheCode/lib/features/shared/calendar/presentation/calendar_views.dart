@@ -85,8 +85,13 @@ class CalendarEntryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(entry.title, style: Theme.of(context).textTheme.titleSmall),
-            Text(when()),
+            Text(
+              when(),
+              style: Theme.of(context).textTheme.titleSmall!
+                  .copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+            const SizedBox(height: 6),
+            Text(entry.title, style: Theme.of(context).textTheme.titleMedium),
             if (entry.detail.isNotEmpty && !entry.allDay) Text(entry.detail),
             ReminderControl(
               key: ValueKey('reminder-${mode.name}-${entry.identity}'),
@@ -133,66 +138,77 @@ class CalendarMonthView extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Table(
-            defaultVerticalAlignment: TableCellVerticalAlignment.top,
-            border: TableBorder.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            children: [
-              TableRow(
-                children: [
-                  for (final day in [
-                    context.tr("Mon"),
-                    context.tr("Tue"),
-                    context.tr("Wed"),
-                    context.tr("Thu"),
-                    context.tr("Fri"),
-                    context.tr("Sat"),
-                    context.tr("Sun"),
-                  ])
-                    Padding(padding: const EdgeInsets.all(8), child: Text(day)),
-                ],
+          Card(
+            child: Table(
+              defaultVerticalAlignment: TableCellVerticalAlignment.top,
+              border: TableBorder.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
-              for (var row = 0; row < cells.length; row += 7)
+              children: [
                 TableRow(
                   children: [
-                    for (final day in cells.sublist(row, row + 7))
-                      day == null
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  TextButton(
-                                    onPressed: () => onDay(day.date),
-                                    child: Text(
-                                      MaterialLocalizations.of(context)
-                                          .formatDecimal(day.date.day),
-                                      semanticsLabel: context.tr(
-                                        "Open {0}, {1} events",
-                                        [
-                                          MaterialLocalizations.of(context)
-                                              .formatFullDate(day.date),
-                                          day.entries.length,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  for (final entry in day.entries)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 6),
-                                      child: Text(entry.title),
-                                    ),
-                                ],
-                              ),
-                            ),
+                    for (final day in [
+                      context.tr("Mon"),
+                      context.tr("Tue"),
+                      context.tr("Wed"),
+                      context.tr("Thu"),
+                      context.tr("Fri"),
+                      context.tr("Sat"),
+                      context.tr("Sun"),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(day),
+                      ),
                   ],
                 ),
-            ],
+                for (var row = 0; row < cells.length; row += 7)
+                  TableRow(
+                    children: [
+                      for (final day in cells.sublist(row, row + 7))
+                        day == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    TextButton(
+                                      onPressed: () => onDay(day.date),
+                                      child: Text(
+                                        MaterialLocalizations.of(context)
+                                            .formatDecimal(day.date.day),
+                                        semanticsLabel: context.tr(
+                                          "Open {0}, {1} events",
+                                          [
+                                            MaterialLocalizations.of(context)
+                                                .formatFullDate(day.date),
+                                            day.entries.length,
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    for (final entry in day.entries)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 6,
+                                        ),
+                                        child: Text(entry.title),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                    ],
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          Text(context.tr("Event details")),
+          Text(
+            context.tr("Event details"),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           CalendarAgenda(
             mode: page.mode,
             days: page.days.where((day) => day.entries.isNotEmpty).toList(),

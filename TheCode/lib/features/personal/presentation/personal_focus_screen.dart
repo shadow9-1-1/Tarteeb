@@ -80,7 +80,7 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(context.tr("Personal task focus")),
+                    Text(context.tr("Task focus")),
                     Text(
                       context.tr(
                         "Choose an open task, then start focus when you are ready. Paused time and breaks do not count toward task focus.",
@@ -94,10 +94,8 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                     ),
                     RepositoryStateView(
                       state: tasks,
-                      loadingLabel: context.tr("Loading Personal tasks"),
-                      errorMessage: context.tr(
-                        "Personal tasks could not be loaded.",
-                      ),
+                      loadingLabel: context.tr("Loading tasks"),
+                      errorMessage: context.tr("Tasks could not be loaded."),
                       retryLabel: context.tr("Retry focus tasks"),
                       onRetry: () => ref.invalidate(personalFocusTasksProvider),
                       builder: (_) => Column(
@@ -112,7 +110,7 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                             isExpanded: true,
                             itemHeight: null,
                             decoration: InputDecoration(
-                              labelText: context.tr("Personal task"),
+                              labelText: context.tr("Task"),
                             ),
                             items: [
                               DropdownMenuItem(
@@ -138,7 +136,7 @@ class _PersonalFocusState extends ConsumerState<PersonalFocusScreen>
                           if (candidates.isEmpty)
                             Text(
                               context.tr(
-                                "No open Personal tasks. Create or reopen a task to link a focus session.",
+                                "No open tasks. Create or reopen a task to link a focus session.",
                               ),
                             ),
                         ],

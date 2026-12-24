@@ -187,12 +187,12 @@ class _RoutinesState extends ConsumerState<PersonalRoutinesScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/personal'),
                 icon: const Icon(Icons.arrow_back),
-                label: Text(context.tr("Personal dashboard")),
+                label: Text(context.tr("Home")),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  context.tr("Personal routines"),
+                  context.tr("Routines"),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),

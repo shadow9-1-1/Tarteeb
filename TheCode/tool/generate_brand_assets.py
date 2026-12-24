@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-TEAL, INK, MINT = '#22665A', '#F5FAF7', '#BDEBDD'
+VIOLET, INK = '#6035E9', '#FFFFFF'
 # A checked first row and two ordered rows, inside adaptive-icon safe bounds.
 CHECK = [(27, 36), (31, 32), (36, 37), (43, 28), (47, 32), (36, 45)]
 BARS = [(51, 33, 79, 40), (51, 51, 79, 58), (51, 69, 69, 76)]
@@ -23,15 +23,15 @@ def write(path, content):
 
 def raster(path, size, background=True, rounded_background=False):
     scale = size * 4 / 108
-    image = Image.new('RGBA', (size * 4, size * 4), TEAL if background and not rounded_background else (0, 0, 0, 0))
+    image = Image.new('RGBA', (size * 4, size * 4), VIOLET if background and not rounded_background else (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     if rounded_background:
-        draw.rounded_rectangle((0, 0, size * 4, size * 4), radius=24 * scale, fill=TEAL)
-    draw.polygon([(x * scale, y * scale) for x, y in CHECK], fill=MINT)
+        draw.rounded_rectangle((0, 0, size * 4, size * 4), radius=24 * scale, fill=VIOLET)
+    draw.polygon([(x * scale, y * scale) for x, y in CHECK], fill=INK)
     for rect in BARS:
         draw.rounded_rectangle(tuple(v * scale for v in rect), radius=3.5 * scale, fill=INK)
     for rect in DOTS:
-        draw.rounded_rectangle(tuple(v * scale for v in rect), radius=2 * scale, fill=MINT)
+        draw.rounded_rectangle(tuple(v * scale for v in rect), radius=2 * scale, fill=INK)
     image = image.resize((size, size), Image.Resampling.LANCZOS)
     if background and not rounded_background:
         image = image.convert('RGB')  # iOS store icons must be opaque.
@@ -48,19 +48,19 @@ def rounded_path(rect, radius):
             f'H{x+r} Q{x},{bottom} {x},{bottom-r} V{y+r} Q{x},{y} {x+r},{y} Z')
 
 
-paths = [(MINT, 'M' + ' L'.join(f'{x},{y}' for x, y in CHECK) + ' Z')]
+paths = [(INK, 'M' + ' L'.join(f'{x},{y}' for x, y in CHECK) + ' Z')]
 paths += [(INK, rounded_path(rect, 3.5)) for rect in BARS]
-paths += [(MINT, rounded_path(rect, 2)) for rect in DOTS]
+paths += [(INK, rounded_path(rect, 2)) for rect in DOTS]
 svg_paths = ''.join(f'<path fill="{color}" d="{path}"/>' for color, path in paths)
 write('assets/branding/tarteeb.svg',
-      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="{TEAL}"/>{svg_paths}</svg>\n')
+      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="{VIOLET}"/>{svg_paths}</svg>\n')
 raster('assets/branding/launcher.png', 512)
 raster('docs/screenshots/brand-icon.png', 512)
 
 res = 'android/app/src/main/res/'
 vector_paths = ''.join(f'    <path android:fillColor="{color}" android:pathData="{path}"/>\n' for color, path in paths)
 for name, size, background in [('brand_foreground', 108, False), ('brand_splash', 144, True)]:
-    backdrop = f'    <path android:fillColor="{TEAL}" android:pathData="{rounded_path((0, 0, 108, 108), 24)}"/>\n' if background else ''
+    backdrop = f'    <path android:fillColor="{VIOLET}" android:pathData="{rounded_path((0, 0, 108, 108), 24)}"/>\n' if background else ''
     write(res + f'drawable/{name}.xml',
           f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{size}dp" android:height="{size}dp" android:viewportWidth="108" android:viewportHeight="108">\n{backdrop}{vector_paths}</vector>\n')
 # White silhouette for launchers that apply system themed colors.

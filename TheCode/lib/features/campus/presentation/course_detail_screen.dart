@@ -71,11 +71,11 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus'),
-                    child: Text(context.tr("Campus dashboard")),
+                    child: Text(context.tr("Home")),
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/tasks'),
-                    child: Text(context.tr("Campus tasks")),
+                    child: Text(context.tr("Tasks")),
                   ),
                   TextButton(
                     onPressed: () {
@@ -105,7 +105,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                   ),
                   TextButton(
                     onPressed: () => context.go('/campus/reminders'),
-                    child: Text(context.tr("Campus reminders")),
+                    child: Text(context.tr("Reminders")),
                   ),
                   OutlinedButton.icon(
                     onPressed: _refresh,
@@ -126,7 +126,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen>
                     ? AppEmptyState(
                         title: context.tr("Course not found"),
                         message: context.tr(
-                          "Choose a course from your Campus course list.",
+                          "Choose a course from your course list.",
                         ),
                       )
                     : _content(context, detail),

@@ -1,4 +1,5 @@
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/widgets/workspace_actions.dart';
 import '../application/habit_completion_providers.dart';
 import 'habit_progress_control.dart';
 import 'personal_goals_screen.dart';
@@ -67,89 +68,112 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
   }
 
   @override
-  Widget build(BuildContext context) => SliverMainAxisGroup(
-    slivers: [
-      sectionBox(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 24),
-            _heading(context, context.tr("Your personal day")),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => context.go('/personal/tasks'),
-                  icon: const Icon(Icons.checklist),
-                  label: Text(context.tr("Personal tasks")),
+  Widget build(BuildContext context) {
+    final state = ref.watch(personalDayProvider);
+    return SliverMainAxisGroup(
+      slivers: [
+        sectionBox(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  context.tr("Your day"),
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/personal/tasks/new'),
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr("Add task")),
+              ),
+              const SizedBox(height: 12),
+              if (state case AsyncData(:final value) when !state.isLoading) ...[
+                if (dashboardUsedCache(ref, TaskMode.personal))
+                  Text(
+                    context.tr("Saved dashboard · Refresh for latest changes."),
+                  ),
+                DashboardTotals(
+                  onRefresh: _refresh,
+                  data: value.summary,
+                  habits: value.habits.length,
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/personal/planner'),
-                  icon: const Icon(Icons.view_week_outlined),
-                  label: Text(context.tr("Open planner")),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/personal/focus'),
-                  icon: const Icon(Icons.timer_outlined),
-                  label: Text(context.tr("Focus on a task")),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/personal/habits'),
-                  icon: const Icon(Icons.repeat),
-                  label: Text(context.tr("Habits")),
-                ),
-                const GoalsButton(),
-                const ProjectsButton(),
-                const RoutinesButton(),
-                const QuickNotesButton(),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/personal/calendar'),
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(context.tr("Calendar")),
-                ),
-                OutlinedButton(
-                  onPressed: () => context.go('/personal/upcoming'),
-                  child: Text(context.tr("Upcoming activity")),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(context.tr("Refresh")),
-                ),
+                const SizedBox(height: 12),
               ],
-            ),
-            const SizedBox(height: 20),
-          ],
+              WorkspaceActions(
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => context.go('/personal/tasks'),
+                    icon: const Icon(Icons.checklist),
+                    label: Text(context.tr("Tasks")),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/tasks/new'),
+                    icon: const Icon(Icons.add),
+                    label: Text(context.tr("Add task")),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/planner'),
+                    icon: const Icon(Icons.view_week_outlined),
+                    label: Text(context.tr("Open planner")),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/focus'),
+                    icon: const Icon(Icons.timer_outlined),
+                    label: Text(context.tr("Focus on a task")),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/habits'),
+                    icon: const Icon(Icons.repeat),
+                    label: Text(context.tr("Habits")),
+                  ),
+                  const GoalsButton(),
+                  const ProjectsButton(),
+                  const RoutinesButton(),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/calendar'),
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(context.tr("Calendar")),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/personal/upcoming'),
+                    icon: const Icon(Icons.event_note_outlined),
+                    label: Text(context.tr("Upcoming activity")),
+                  ),
+                  if (ref.watch(quickNoteRepositoryProvider) != null)
+                    const QuickNotesButton(),
+                  if (state.isLoading || state.hasError)
+                    OutlinedButton.icon(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.tr("Refresh")),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
-      ),
-      sectionBox(const SuggestedOrderPreview()),
-      sectionBox(const EisenhowerPreview()),
-      sectionBox(const PersonalSummaryPreview()),
-      sectionBox(const QuickNotePreview()),
-      sectionBox(const GoalPreview()),
-      sectionBox(const ProjectPreview()),
-      sectionBox(const RoutinePreview()),
-      RepositoryStateView(
-        sliver: true,
-        state: ref.watch(personalDayProvider),
-        loadingLabel: context.tr("Loading your personal day"),
-        errorMessage: context.tr(
-          "Your personal day could not be loaded. Please retry.",
+        RepositoryStateView(
+          sliver: true,
+          state: state,
+          loadingLabel: context.tr("Loading your day"),
+          errorMessage: context.tr(
+            "Your day could not be loaded. Please retry.",
+          ),
+          retryLabel: context.tr("Retry"),
+          onRetry: _refresh,
+          builder: (day) => _content(context, day),
         ),
-        retryLabel: context.tr("Retry"),
-        onRetry: _refresh,
-        builder: (day) => _content(context, day),
-      ),
-      sectionBox(const SizedBox(height: 24)),
-    ],
-  );
+        sectionBox(const SizedBox(height: 24)),
+        sectionBox(const SuggestedOrderPreview()),
+        sectionBox(const EisenhowerPreview()),
+        sectionBox(const PersonalSummaryPreview()),
+        sectionBox(const QuickNotePreview()),
+        sectionBox(const GoalPreview()),
+        sectionBox(const ProjectPreview()),
+        sectionBox(const RoutinePreview()),
+        sectionBox(const SizedBox(height: 24)),
+      ],
+    );
+  }
 
   Widget _content(BuildContext context, PersonalDay day) {
     final summary = day.summary;
@@ -159,55 +183,10 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (dashboardUsedCache(ref, TaskMode.personal))
-                Text(
-                  context.tr("Saved dashboard · Refresh for latest changes."),
-                ),
-              Text('${day.date} · ${summary.timeZone}'),
               PersonalConflictPanel(
                 conflicts: day.conflicts,
                 zone: summary.timeZone,
               ),
-              const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 700
-                      ? 3
-                      : constraints.maxWidth >= 400
-                      ? 2
-                      : 1;
-                  return Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final count in <(String, int)>[
-                        (context.tr("Open tasks"), summary.openTasks),
-                        (context.tr("Completed tasks"), summary.completedTasks),
-                        (context.tr("Due today"), summary.dueToday),
-                        (context.tr("Overdue tasks"), summary.overdueTasks),
-                        (
-                          context.tr("Habits scheduled today"),
-                          day.habits.length,
-                        ),
-                        (
-                          context.tr("Focus minutes today"),
-                          summary.focusMinutes,
-                        ),
-                      ])
-                        SizedBox(
-                          width:
-                              (constraints.maxWidth - 12 * (columns - 1)) /
-                              columns,
-                          child: DashboardCountCard(
-                            label: count.$1,
-                            count: count.$2,
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 24),
               _heading(context, context.tr("Today’s tasks")),
               Text(
                 context.tr("{0} of {1} today’s tasks completed", [
@@ -218,7 +197,7 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
               if (day.tasks.isEmpty)
                 AppEmptyState(
                   message: context.tr(
-                    "No tasks due or scheduled today. Add a task or open Personal tasks.",
+                    "No tasks due or scheduled today. Add a task or open tasks.",
                   ),
                 ),
             ],
@@ -355,8 +334,9 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
   }
 
   Widget _task(BuildContext context, TaskDocument task, PersonalDay day) {
+    final domainTask = task.toDomain();
     final late = TaskDeadline.isOverdue(
-      task.toDomain(),
+      domainTask,
       now: day.summary.now,
       today: DashboardCalculator.local(day.summary.now, day.summary.timeZone),
     );
@@ -370,9 +350,32 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(task.title, style: Theme.of(context).textTheme.titleMedium),
+              Row(
+                children: [
+                  Icon(
+                    domainTask.isCompleted
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      task.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               Text(
-                '${task.status.label}${late ? context.tr(" · Overdue") : ''}',
+                '${context.tr(task.status.label)}${late ? context.tr(" · Overdue") : ''}',
+                style: TextStyle(
+                  color: late
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               if (task.dueDate != null)
                 Text(
@@ -400,7 +403,10 @@ class _PersonalDayScreenState extends ConsumerState<PersonalDayScreen>
                     ),
                   ]),
                 ),
-              Text(context.tr("Open task")),
+              Text(
+                context.tr("Open task"),
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              ),
               if (task.checklist.items.isNotEmpty)
                 Text(context.feedback(task.checklist.progressLabel)),
             ],

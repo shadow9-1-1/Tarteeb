@@ -1,33 +1,28 @@
 # Tarteeb
 
-Smart Planning & Productivity Platform for Campus and Personal planning.
+Tarteeb brings tasks, projects and study plans together in one planner.
 
-Android defaults to production. **Create account** opens registration and
-**Sign in** restores an existing account. Choose Campus or Personal when
-setting up a new account. Your plans are stored in your private Firestore
-workspace. Device reminders are scheduled locally.
-Firebase-enabled Android builds support email/password registration, returning-user
-sign-in, secure logout, provider password reset and private profiles; see
-[registration](docs/registration.md), [authentication](docs/authentication.md),
-and [FR-S03 password reset and verification](docs/password-reset.md).
-Accounts explicitly choose a profile-backed Campus or Personal default during
-onboarding; see [FR-S04 default mode and verification](docs/default-mode.md).
-The latest selected mode and account preferences restore after relaunch; see
-[FR-S05 preference restoration and verification](docs/preference-restoration.md).
-Authenticated users switch Campus/Personal with the same uid and separate lists;
-see [FR-S06 mode switching and verification](docs/mode-switching.md).
-Firebase builds show owner-scoped mode dashboards with upcoming activity and
-summary counts, and persist task creation and edits; see
-[FR-S07 dashboards and verification](docs/dashboards.md).
+Android opens **Tarteeb** by default. Choose **Let’s Start** to register or
+**Sign in** to use your existing account. Both paths lead to the same
+[planner](docs/design-system.md). The **Tasks** tab combines existing tasks and
+assignments. **Projects** organizes related tasks. **Tools** contains the
+calendar, study features, language controls and account preferences.
+
+Production uses [Firebase Authentication](docs/authentication.md) and private
+Firestore records. [Registration](docs/registration.md), [password reset](docs/password-reset.md)
+and [preference restoration](docs/preference-restoration.md) remain account-based.
+Existing links and records keep their original storage identifiers.
+The separate **Tarteeb Dev** demo uses fictional in-memory data.
+
 Task CRUD includes validated due dates and confirmed deletion; see
 [FR-S08 task lifecycle and verification](docs/task-crud.md).
 Task descriptions, categories, tags, start/end times and effort estimates are
-editable in both modes; see [FR-S09 extended task fields](docs/task-attributes.md).
+editable in task details; see [FR-S09 extended task fields](docs/task-attributes.md).
 Required fields, dates and optional time intervals show accessible inline
 feedback; see [FR-S10 validation and verification](docs/validation.md).
 Complete/reopen controls persist status and refresh dashboard counts; overdue
 labels are derived. See [FR-S11 completion and verification](docs/task-completion.md).
-Both workspaces provide daily, weekly and monthly calendars with account-local
+The planner provides daily, weekly and monthly calendars with account-local
 times and stable date-only deadlines; see [FR-S12 calendar and verification](docs/calendar.md).
 Both calendars provide a country/year public holiday lookup with independent
 loading, saved-date fallback and retry; see
@@ -35,31 +30,31 @@ loading, saved-date fallback and retry; see
 Android/iOS device reminders can be saved, changed and removed from task details
 and calendar entries. Permission denial never blocks task creation; see
 [FR-S13 reminders and verification](docs/reminders.md).
-Both workspaces offer configurable focus and break timers with timestamp-based
+Tools offers configurable focus and break timers with timestamp-based
 pause/resume and owner-scoped device restoration; see
 [FR-S14 focus timers and verification](docs/focus-timer.md).
 Finished focus sessions save actual active duration and UTC timestamps once,
 with optional task links and documented restoration; see
 [FR-S15 session records](docs/focus-session-records.md).
 Signed-in users can edit their profile name and time zone, choose a theme, and
-manage notification preferences from either workspace; see
+manage notification preferences in Preferences; see
 [FR-S17 profile management and verification](docs/profile-management.md).
 Firestore records restore after logout/login through fresh owner-scoped repository
 sessions; see [FR-S18 persistence and verification](docs/data-restoration.md).
-Both workspaces support [FR-S22 account deletion](docs/account-deletion.md)
+Tarteeb supports [FR-S22 account deletion](docs/account-deletion.md)
 through Preferences, with password verification and a server-side removal queue.
 From the same screen, signed-in users can [export their data as JSON](docs/data-export.md)
-including both workspaces, archives and reminders saved on this device.
-Use the globe on the welcome screen, in either workspace or in Preferences
+including all plans, archives and reminders saved on this device.
+Use the globe in Tools, on account forms or in Preferences
 to choose [English, Arabic or the device language](docs/language.md).
 Arabic mirrors the interface. Signed-in choices are saved per account on this device.
-In Campus, open **Resources** to save course links and notes.
+In Tools, open **Resources** to save course links and notes.
 [File attachments](docs/course-files.md) remain available for development
 testing only.
-In **Campus → Weekly timetable → Import schedule**, review a Zewail City
+In **Tools → Timetable → Import schedule**, review a Zewail City
 [SS-to-ical export](docs/university-import.md) and add its weekly classes.
 Production Android requires live Firebase. The explicit development demo keeps
-tasks in memory and saves onboarding/mode locally. See [routing and access](docs/navigation.md).
+tasks in memory and saves the last screen locally. See [routing and access](docs/navigation.md).
 
 ## Run from a fresh clone
 

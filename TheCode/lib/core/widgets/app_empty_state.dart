@@ -28,7 +28,16 @@ class AppEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
-            child: Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Icon(icon, size: 28, color: theme.colorScheme.primary),
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           if (title != null) ...[
@@ -47,7 +56,9 @@ class AppEmptyState extends StatelessWidget {
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.bodyLarge!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           if (actionLabel != null) ...[

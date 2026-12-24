@@ -53,7 +53,7 @@ class PersonalSummaryPreview extends ConsumerWidget {
                 Text(
                   report.isLoading
                       ? context.tr("Loading summary…")
-                      : context.tr("Open Personal summary"),
+                      : context.tr("Open summary"),
                 )
               else ...[
                 Wrap(

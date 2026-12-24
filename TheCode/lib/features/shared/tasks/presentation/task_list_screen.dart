@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/workspace_actions.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../domain/task_mode.dart';
 import '../application/task_providers.dart';
@@ -11,13 +12,16 @@ import 'task_list.dart';
 import 'task_navigation.dart';
 
 class TaskListScreen extends ConsumerWidget {
-  const TaskListScreen({required this.mode, this.additionalAction, super.key});
+  const TaskListScreen({
+    required this.mode,
+    this.additionalActions = const [],
+    super.key,
+  });
   final TaskMode mode;
-  final Widget? additionalAction;
+  final List<Widget> additionalActions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = TaskNavigation.label(mode);
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
@@ -29,12 +33,12 @@ class TaskListScreen extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: () => context.go('/${mode.name}'),
                   icon: const Icon(Icons.arrow_back),
-                  label: Text(context.tr('$label dashboard')),
+                  label: Text(context.tr('Home')),
                 ),
                 Semantics(
                   header: true,
                   child: Text(
-                    context.tr('$label tasks'),
+                    context.tr('Tasks'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                 ),
@@ -45,18 +49,19 @@ class TaskListScreen extends ConsumerWidget {
                       : context.tr(
                           "Mock workspace · Changes last until the app restarts.",
                         ),
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
+                WorkspaceActions(
                   children: [
                     AppButton(
                       label: context.tr("New task"),
                       icon: Icons.add,
                       onPressed: () => context.go(TaskNavigation.create(mode)),
                     ),
-                    ?additionalAction,
+                    ...additionalActions,
                   ],
                 ),
               ],

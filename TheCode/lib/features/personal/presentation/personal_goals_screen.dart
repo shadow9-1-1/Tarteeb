@@ -143,12 +143,12 @@ class _GoalsState extends ConsumerState<PersonalGoalsScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/personal'),
                 icon: const Icon(Icons.arrow_back),
-                label: Text(context.tr("Personal dashboard")),
+                label: Text(context.tr("Home")),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  context.tr("Personal goals"),
+                  context.tr("Goals"),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),

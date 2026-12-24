@@ -73,38 +73,26 @@ class DefaultModeViewModel {
       _emit(
         DefaultModeState(
           mode == null ? DefaultModeStatus.choosing : DefaultModeStatus.ready,
-          selected: mode,
+          selected: mode ?? TaskMode.personal,
         ),
       );
+      // New profiles still require a storage default for existing clients.
+      if (mode == null) await save();
     } catch (_) {
       if (_current(generation)) {
         _emit(
           const DefaultModeState(
             DefaultModeStatus.loadFailed,
-            message: 'Your default mode could not be loaded. Check your connection and retry.',
+            message: 'Your planner could not be loaded. Check your connection and retry.',
           ),
         );
       }
     }
   }
 
-  void choose(TaskMode mode) {
-    if (state.status != DefaultModeStatus.choosing || _disposed) return;
-    _emit(DefaultModeState(DefaultModeStatus.choosing, selected: mode));
-  }
-
   Future<void> save() async {
     if (state.status != DefaultModeStatus.choosing || _disposed) return;
-    final mode = state.selected;
-    if (mode == null) {
-      _emit(
-        const DefaultModeState(
-          DefaultModeStatus.choosing,
-          message: 'Choose Campus or Personal to continue.',
-        ),
-      );
-      return;
-    }
+    final mode = state.selected ?? TaskMode.personal;
     final generation = _generation;
     _emit(DefaultModeState(DefaultModeStatus.saving, selected: mode));
     try {
@@ -118,7 +106,7 @@ class DefaultModeViewModel {
           DefaultModeState(
             DefaultModeStatus.choosing,
             selected: mode,
-            message: 'Your choice could not be confirmed. Check your connection and retry.',
+            message: 'Your planner could not be set up. Check your connection and retry.',
           ),
         );
       }

@@ -39,6 +39,7 @@ class _CredentialFieldsState extends State<CredentialFields> {
       children: [
         AppTextField(
           label: context.tr("Email"),
+          leadingIcon: Icons.mail_outline_rounded,
           controller: widget.email,
           validator: widget.emailValidator,
           keyboardType: TextInputType.emailAddress,
@@ -51,6 +52,7 @@ class _CredentialFieldsState extends State<CredentialFields> {
         const SizedBox(height: AppSpacing.md),
         AppTextField(
           label: context.tr("Password"),
+          leadingIcon: Icons.lock_outline_rounded,
           controller: widget.password,
           validator: widget.passwordValidator,
           helperText: widget.passwordHelper,

@@ -5,7 +5,7 @@ import '../domain/field_validation.dart';
 import '../theme/app_tokens.dart';
 import 'app_text_field.dart';
 
-/// Reusable, vertically flowing interval inputs, including field-specific errors.
+/// Pairs each date and time when there is room for both inputs.
 class AppIntervalFields extends StatelessWidget {
   const AppIntervalFields({
     required this.controllers,
@@ -37,24 +37,41 @@ class AppIntervalFields extends StatelessWidget {
           "Use device-local dates (YYYY-MM-DD) and 24-hour times (HH:mm). Leave all four fields blank for no interval.",
         ),
       ),
-      for (final field in IntervalField.values) ...[
-        const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          key: fieldKeys[field],
-          label: switch (field) {
-            IntervalField.startDate => context.tr("Start date"),
-            IntervalField.startTime => context.tr("Start time"),
-            IntervalField.endDate => context.tr("End date"),
-            IntervalField.endTime => context.tr("End time"),
-          },
-          controller: controllers[field],
-          focusNode: focusNodes[field],
-          enabled: enabled,
-          validator: (_) => validate(field),
-          onChanged: (_) => onChanged(),
-          textInputAction: TextInputAction.next,
-        ),
-      ],
+      const SizedBox(height: AppSpacing.md),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final paired =
+              constraints.maxWidth >=
+              320 * MediaQuery.textScalerOf(context).scale(17) / 17;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 16,
+            children: [
+              for (final field in IntervalField.values)
+                SizedBox(
+                  width: paired
+                      ? (constraints.maxWidth - 12) / 2
+                      : constraints.maxWidth,
+                  child: AppTextField(
+                    key: fieldKeys[field],
+                    label: switch (field) {
+                      IntervalField.startDate => context.tr("Start date"),
+                      IntervalField.startTime => context.tr("Start time"),
+                      IntervalField.endDate => context.tr("End date"),
+                      IntervalField.endTime => context.tr("End time"),
+                    },
+                    controller: controllers[field],
+                    focusNode: focusNodes[field],
+                    enabled: enabled,
+                    validator: (_) => validate(field),
+                    onChanged: (_) => onChanged(),
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     ],
   );
 }

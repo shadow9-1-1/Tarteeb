@@ -1,3 +1,6 @@
+import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
+import 'package:tarteeb/features/shared/tasks/data/in_memory_task_repository.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -312,7 +315,7 @@ void main() {
     expect(model.state.ready, isTrue);
   });
   testWidgets(
-    'profile restoration gates routes; tab changes persist before navigation and logout clears state',
+    'profile restoration opens the planner, tabs keep the profile intact and logout clears state',
     (tester) async {
       final backend = MemoryRegistrationBackend();
       final accounts = AccountRegistrationRepository(backend);
@@ -348,6 +351,9 @@ void main() {
         ProviderScope(
           overrides: [
             registrationRepositoryProvider.overrideWithValue(accounts),
+            taskRepositoryProvider.overrideWithValue(
+              InMemoryTaskRepository([]),
+            ),
           ],
           child: TarteebApp(navigation: navigation),
         ),
@@ -355,38 +361,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Restoring your preferences'), findsOneWidget);
-      expect(find.text('Your personal day'), findsNothing);
+      expect(find.text('Task Groups'), findsNothing);
       preferences.readGate!.complete();
       await tester.pumpAndSettle();
       final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
       expect(router.routeInformationProvider.value.uri.path, '/personal');
-      preferences.writeGate = Completer<void>();
-      preferences.failWrite = true;
-      preferences.commitBeforeFailure = true;
-      await tester.tap(find.text('Campus').last);
-      await tester.pump();
-      expect(router.routeInformationProvider.value.uri.path, '/personal');
-      preferences.writeGate!.complete();
-      await tester.pumpAndSettle();
-      expect(find.textContaining('could not be confirmed'), findsOneWidget);
-      preferences.failWrite = false;
-      // A failed acknowledgement may still have committed Campus remotely.
-      expect(preferences.profiles[owner]!['lastMode'], 'campus');
-      await tester.tap(find.text('Personal').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Task Groups'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Tasks'));
+      expect(find.text('Today’s Tasks'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Tools'));
       expect(preferences.profiles[owner]!['lastMode'], 'personal');
-      expect(find.textContaining('could not be confirmed'), findsNothing);
-      await tester.tap(find.text('Campus').last);
-      await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, '/campus');
-      expect(preferences.profiles[owner]!['lastMode'], 'campus');
-      router.go('/');
-      await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, '/campus');
-      await tester.tap(find.byTooltip('Sign out'));
-      await tester.pumpAndSettle();
+      expect(preferences.writes, 0);
+      await tapVisible(tester, find.byTooltip('Preferences'));
+      await tapVisible(tester, find.byTooltip('Sign out'));
       expect(settings.state.settings.theme, ThemePreference.system);
-      expect(find.text('Your personal day'), findsNothing);
+      expect(find.text('Task Groups'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

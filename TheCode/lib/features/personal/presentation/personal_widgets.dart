@@ -27,11 +27,17 @@ class PersonalCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(icon, color: theme.colorScheme.primary, size: 28),
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              header: true,
-              child: Text(title, style: theme.textTheme.titleLarge),
+            Row(
+              children: [
+                Icon(icon, color: theme.colorScheme.primary, size: 24),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleLarge),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.md),
             ...children,

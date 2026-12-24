@@ -150,7 +150,7 @@ class _QuickNotesScreenState extends ConsumerState<QuickNotesScreen>
               Text(
                 taskId == null
                     ? context.tr(
-                        "Keep a thought on its own or link it to a Personal task.",
+                        "Keep a thought on its own or link it to a task.",
                       )
                     : titles[taskId] ??
                           (tasks.isLoading

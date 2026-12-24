@@ -75,8 +75,8 @@ class FocusSessionHistory extends ConsumerWidget {
                                     context.tr("Linked {0} task", [
                                       context.tr(
                                         mode == TaskMode.campus
-                                            ? 'Campus'
-                                            : 'Personal',
+                                            ? 'Study'
+                                            : 'Tasks',
                                       ),
                                     ]),
                         ),

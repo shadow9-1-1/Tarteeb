@@ -186,7 +186,7 @@ class _EisenhowerScreenState extends ConsumerState<EisenhowerScreen> {
                   AppEmptyState(
                     title: context.tr('No open tasks'),
                     message: context.tr(
-                      'Add a Personal task or reopen a completed one to see it here.',
+                      'Add a task or reopen a completed one to see it here.',
                     ),
                     actionLabel: context.tr('New task'),
                     onAction: () => context.go(TaskNavigation.create(_mode)),

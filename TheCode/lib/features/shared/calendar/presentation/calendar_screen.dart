@@ -7,7 +7,7 @@ import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/repository_state_view.dart';
 import '../../tasks/domain/task_mode.dart';
 import '../../holidays/presentation/public_holidays_panel.dart';
-import '../../tasks/presentation/task_navigation.dart';
+
 import '../application/calendar_view_model.dart';
 import '../domain/calendar.dart';
 import '../domain/free_intervals.dart';
@@ -66,31 +66,30 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                 child: TextButton.icon(
                   onPressed: () => context.go('/${widget.mode.name}'),
                   icon: const Icon(Icons.arrow_back),
-                  label: Text(
-                    context.tr(
-                      '${TaskNavigation.label(widget.mode)} dashboard',
-                    ),
-                  ),
+                  label: Text(context.tr("Home")),
                 ),
               ),
               Semantics(
                 header: true,
                 child: Text(
-                  context.tr("{0} calendar", [
-                    context.tr(TaskNavigation.label(widget.mode)),
-                  ]),
+                  context.tr(
+                    widget.mode == TaskMode.campus
+                        ? "Study calendar"
+                        : "Calendar",
+                  ),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
+                child: TextButton.icon(
                   onPressed: _refresh,
                   icon: const Icon(Icons.refresh),
                   label: Text(context.tr("Refresh calendar")),
                 ),
               ),
               PublicHolidaysPanel(mode: widget.mode),
+              const SizedBox(height: 16),
               RepositoryStateView(
                 state: ref.watch(calendarPageProvider(widget.mode)),
                 loadingLabel: context.tr("Loading calendar"),
@@ -113,7 +112,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr("Time zone: {0}", [page.timeZone])),
+        Text(
+          context.tr("Time zone: {0}", [page.timeZone]),
+          style: Theme.of(context).textTheme.bodyMedium!
+              .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -127,6 +130,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             ),
             if (widget.periodAction case final buildAction?)
               buildAction(page, (date) => model.select(date, selection.view)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
             for (final view in CalendarView.values)
               ChoiceChip(
                 label: Text(switch (view) {
@@ -135,6 +145,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
                   CalendarView.month => context.tr("Month"),
                 }),
                 selected: selection.view == view,
+                showCheckmark: false,
+                selectedColor: Theme.of(context).colorScheme.primary,
+                labelStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  color: selection.view == view
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
+                ),
                 onSelected: (_) => model.select(selection.date, view),
               ),
           ],

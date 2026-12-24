@@ -17,6 +17,11 @@ void main() {
       final c = theme.colorScheme;
       final pairs = <String, (Color, Color)>{
         'primary': (c.onPrimary, c.primary),
+        'dashboard action': (AppTheme.sky, AppTheme.charcoal),
+        'dashboard caption': (
+          Color.alphaBlend(Colors.white70, AppTheme.charcoal),
+          AppTheme.charcoal,
+        ),
         'primary container': (c.onPrimaryContainer, c.primaryContainer),
         'secondary': (c.onSecondary, c.secondary),
         'secondary container': (c.onSecondaryContainer, c.secondaryContainer),
@@ -79,14 +84,6 @@ void main() {
     );
   }
   test('launcher and splash mark colors exceed 4.5:1 contrast', () {
-    for (final foreground in [
-      const Color(0xFFF5FAF7),
-      const Color(0xFFBDEBDD),
-    ]) {
-      expect(
-        contrast(foreground, const Color(0xFF22665A)),
-        greaterThanOrEqualTo(4.5),
-      );
-    }
+    expect(contrast(Colors.white, AppTheme.action), greaterThanOrEqualTo(4.5));
   });
 }

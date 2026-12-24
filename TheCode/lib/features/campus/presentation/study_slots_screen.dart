@@ -72,7 +72,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
   Widget build(BuildContext context) {
     if (!ref.watch(liveDashboardEnabledProvider)) {
       return sectionBox(
-        Text(context.tr("Sign in to find study time in your Campus schedule.")),
+        Text(context.tr("Sign in to find study time in your schedule.")),
       );
     }
     final now =
@@ -88,7 +88,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
               TextButton.icon(
                 onPressed: () => context.go('/campus'),
                 icon: const Icon(Icons.arrow_back),
-                label: Text(context.tr("Campus dashboard")),
+                label: Text(context.tr("Home")),
               ),
               TextButton(
                 onPressed: () => context.go('/campus/classes'),
@@ -110,7 +110,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
           ),
           RepositoryStateView(
             state: ref.watch(timetableRecordsProvider),
-            loadingLabel: context.tr("Checking your Campus schedule"),
+            loadingLabel: context.tr("Checking your schedule"),
             errorMessage: context.tr(
               "Could not check your schedule. Please try again.",
             ),
@@ -143,7 +143,7 @@ class _StudySlotsScreenState extends ConsumerState<StudySlotsScreen> {
         ),
         Text(
           context.tr(
-            "See the earliest fit in each gap between Campus classes and scheduled activities.",
+            "See the earliest fit in each gap between classes and scheduled activities.",
           ),
         ),
         Wrap(

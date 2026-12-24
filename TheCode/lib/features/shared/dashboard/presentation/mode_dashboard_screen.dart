@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/workspace_actions.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/lazy_sections.dart';
 import '../../../../core/widgets/repository_state_view.dart';
@@ -51,7 +54,7 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final mode = widget.mode;
-    final label = TaskNavigation.label(mode);
+    final state = ref.watch(dashboardViewModelProvider(mode));
     return SliverMainAxisGroup(
       slivers: [
         sectionBox(
@@ -65,7 +68,7 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                   child: TextButton.icon(
                     onPressed: () => context.go('/${mode.name}'),
                     icon: const Icon(Icons.arrow_back),
-                    label: Text(context.tr('$label dashboard')),
+                    label: Text(context.tr('Home')),
                   ),
                 ),
               Semantics(
@@ -76,69 +79,83 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
                   'course' => context.tr("Course activity"),
                   'planner' => context.tr("Your daily planner"),
                   'upcoming' => context.tr("Upcoming activity"),
-                  _ => context.tr('Your ${mode.name} day'),
-                }, style: Theme.of(context).textTheme.headlineSmall),
+                  _ => context.tr('Today'),
+                }, style: Theme.of(context).textTheme.headlineMedium),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
+              if (state case AsyncData(:final value) when !state.isLoading) ...[
+                if (dashboardUsedCache(ref, mode))
+                  Text(
+                    context.tr("Saved dashboard · Refresh for latest changes."),
+                  ),
+                if (widget.section == null) ...[
+                  DashboardTotals(onRefresh: _refresh, data: value),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              WorkspaceActions(
                 children: [
                   FilledButton.icon(
                     onPressed: () => context.go(TaskNavigation.list(mode)),
                     icon: const Icon(Icons.checklist),
-                    label: Text(context.tr('$label tasks')),
+                    label: Text(context.tr('Tasks')),
                   ),
-                  if (mode == TaskMode.campus && widget.section != 'courses')
-                    OutlinedButton(
-                      onPressed: () => context.go('/campus/courses'),
-                      child: Text(context.tr("Courses")),
+                  if (widget.section == null)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go(TaskNavigation.create(mode)),
+                      icon: const Icon(Icons.add),
+                      label: Text(context.tr("Add task")),
                     ),
-                  if (mode == TaskMode.campus)
+                  if (mode == TaskMode.campus && widget.section == null) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/campus/courses'),
+                      icon: const Icon(Icons.menu_book_outlined),
+                      label: Text(context.tr("Courses")),
+                    ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/campus/classes'),
                       icon: const Icon(Icons.date_range_outlined),
                       label: Text(context.tr("Weekly timetable")),
                     ),
-                  if (mode == TaskMode.campus)
                     OutlinedButton.icon(
                       onPressed: () => context.go('/campus/study-slots'),
                       icon: const Icon(Icons.event_available_outlined),
                       label: Text(context.tr("Find study time")),
                     ),
-                  if (mode == TaskMode.campus)
                     OutlinedButton.icon(
                       onPressed: () => context.go('/campus/exams'),
                       icon: const Icon(Icons.event_note_outlined),
                       label: Text(context.tr("Upcoming exams")),
                     ),
-                  if (mode == TaskMode.campus)
                     OutlinedButton.icon(
                       onPressed: () => context.go('/campus/gpa'),
                       icon: const Icon(Icons.calculate_outlined),
                       label: Text(context.tr("GPA estimator")),
                     ),
-                  if (mode == TaskMode.campus)
                     OutlinedButton.icon(
                       onPressed: () => context.go('/campus/resources'),
                       icon: const Icon(Icons.folder_open_outlined),
                       label: Text(context.tr("Resources")),
                     ),
-                  if (mode == TaskMode.campus)
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: () => context.go('/campus/assignments'),
-                      child: Text(context.tr("View assignments")),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: Text(context.tr("View assignments")),
                     ),
-                  if (mode == TaskMode.campus)
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: () => context.go('/campus/reminders'),
-                      child: Text(context.tr("Campus reminders")),
+                      icon: const Icon(Icons.notifications_none),
+                      label: Text(context.tr("Reminders")),
                     ),
-                  OutlinedButton.icon(
-                    onPressed: _refresh,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.tr("Refresh")),
-                  ),
+                  ],
+                  if (widget.section != null ||
+                      state.isLoading ||
+                      state.hasError)
+                    OutlinedButton.icon(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.tr("Refresh")),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -151,7 +168,7 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
         ),
         RepositoryStateView(
           sliver: true,
-          state: ref.watch(dashboardViewModelProvider(mode)),
+          state: state,
           loadingLabel: context.tr("Loading your dashboard"),
           errorMessage: context.tr(
             "Your dashboard could not be loaded. Please retry.",
@@ -182,68 +199,15 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
     final visible = section == null ? activities.take(6).toList() : activities;
     return SliverMainAxisGroup(
       slivers: [
-        sectionBox(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (dashboardUsedCache(ref, data.mode))
-                Text(
-                  context.tr("Saved dashboard · Refresh for latest changes."),
-                ),
-              Text(
+        if (section != null)
+          sectionBox(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
                 '${context.displayDate(DashboardCalculator.dateKey(DashboardCalculator.local(data.now, data.timeZone)))} · ${data.timeZone}',
               ),
-              const SizedBox(height: 16),
-              if (section == null) ...[
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width = constraints.maxWidth >= 700
-                        ? (constraints.maxWidth - 24) / 3
-                        : constraints.maxWidth >= 400
-                        ? (constraints.maxWidth - 12) / 2
-                        : constraints.maxWidth;
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final entry in <(String, int)>[
-                          (context.tr("Open tasks"), data.openTasks),
-                          (context.tr("Completed tasks"), data.completedTasks),
-                          (context.tr("Due today"), data.dueToday),
-                          (context.tr("Overdue tasks"), data.overdueTasks),
-                          if (data.mode == TaskMode.campus) ...[
-                            (context.tr("Active courses"), data.courses.length),
-                            (
-                              context.tr("Classes in next 7 days"),
-                              data.classes,
-                            ),
-                          ] else ...[
-                            (
-                              context.tr("Habits scheduled today"),
-                              data.habitsToday,
-                            ),
-                            (
-                              context.tr("Focus minutes today"),
-                              data.focusMinutes,
-                            ),
-                          ],
-                        ])
-                          SizedBox(
-                            width: width,
-                            child: DashboardCountCard(
-                              label: entry.$1,
-                              count: entry.$2,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-              ],
-            ],
+            ),
           ),
-        ),
         if (section == 'courses' || section == 'course') ...[
           if (courses.isEmpty)
             sectionBox(
@@ -306,13 +270,14 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    context.tr("Upcoming activity"),
-                    style: Theme.of(context).textTheme.titleLarge,
+                if (section != 'upcoming')
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.tr("Upcoming activity"),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
-                ),
                 Text(
                   context.tr(
                     "Next 7 calendar days, including ongoing activity.",
@@ -351,6 +316,103 @@ class _ModeDashboardScreenState extends ConsumerState<ModeDashboardScreen>
   }
 }
 
+class DashboardTotals extends StatelessWidget {
+  const DashboardTotals({
+    required this.data,
+    required this.onRefresh,
+    this.habits,
+    super.key,
+  });
+  final ModeDashboard data;
+  final VoidCallback onRefresh;
+  final int? habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final date = DashboardCalculator.local(data.now, data.timeZone);
+    final entries = [
+      (context.tr("Open tasks"), data.openTasks),
+      (context.tr("Completed tasks"), data.completedTasks),
+      (context.tr("Due today"), data.dueToday),
+      (context.tr("Overdue tasks"), data.overdueTasks),
+      if (data.mode == TaskMode.campus) ...[
+        (context.tr("Active courses"), data.courses.length),
+        (context.tr("Classes in next 7 days"), data.classes),
+      ] else ...[
+        (context.tr("Habits scheduled today"), habits ?? data.habitsToday),
+        (context.tr("Focus minutes today"), data.focusMinutes),
+      ],
+    ];
+    return Card(
+      color: AppTheme.charcoal,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    '${MaterialLocalizations.of(context).formatMediumDate(date)} · ${data.timeZone}',
+                    style: type.titleSmall!.copyWith(color: Colors.white),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onRefresh,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.sky,
+                    iconColor: AppTheme.sky,
+                  ),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(context.tr("Refresh")),
+                ),
+              ],
+            ),
+            const Divider(color: Colors.white24, height: 1),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width =
+                    constraints.maxWidth *
+                    12 /
+                    MediaQuery.textScalerOf(context).scale(12);
+                final columns = width >= 840
+                    ? 6
+                    : width >= 270
+                    ? 3
+                    : width >= 180
+                    ? 2
+                    : 1;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final (label, count) in entries)
+                      SizedBox(
+                        width:
+                            (constraints.maxWidth - 12 * (columns - 1)) /
+                            columns,
+                        child: DashboardCountCard(label: label, count: count),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class DashboardCountCard extends StatelessWidget {
   const DashboardCountCard({
     required this.label,
@@ -359,24 +421,26 @@ class DashboardCountCard extends StatelessWidget {
   });
   final String label;
   final int count;
+
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.tr('{0}: {1}', [label, count]),
     excludeSemantics: true,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('{0}', [count]),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(label),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('{0}', [count]),
+          style: Theme.of(context).textTheme.headlineMedium!
+              .copyWith(color: Colors.white),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall!
+              .copyWith(color: Colors.white70),
+        ),
+      ],
     ),
   );
 }
@@ -416,10 +480,28 @@ class DashboardActivityCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                activity.title,
-                style: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  Icon(
+                    switch (activity.sourceKind ?? activity.kind) {
+                      ActivityKind.task => Icons.check_circle_outline,
+                      ActivityKind.meeting => Icons.school_outlined,
+                      ActivityKind.habit => Icons.repeat,
+                      ActivityKind.calendar => Icons.event_outlined,
+                    },
+                    size: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      activity.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 6),
               Text(
                 '${context.displayDate(DashboardCalculator.dateKey(local))} · $time${ongoing ? context.tr(" · Ongoing") : ''}',
               ),

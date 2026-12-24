@@ -12,6 +12,8 @@ import 'package:tarteeb/features/shared/settings/application/settings_providers.
 import 'package:tarteeb/features/shared/settings/data/preferences_account_settings_cache.dart';
 import 'package:tarteeb/features/shared/settings/domain/app_settings.dart';
 import 'package:tarteeb/features/shared/settings/presentation/profile_name_field.dart';
+import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
+import 'package:tarteeb/features/shared/tasks/data/in_memory_task_repository.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task_mode.dart';
 
 import '../support/account_settings_repository.dart';
@@ -47,6 +49,7 @@ void main() {
       ..modes['alice'] = TaskMode.campus;
     container = ProviderContainer(
       overrides: [
+        taskRepositoryProvider.overrideWithValue(InMemoryTaskRepository([])),
         accountSettingsCacheProvider.overrideWithValue(cache),
         accountSettingsRepositoryProvider.overrideWithValue(repository),
       ],
@@ -60,7 +63,6 @@ void main() {
     addTearDown(() async {
       navigation.dispose();
       navigation.auth.dispose();
-      container.dispose();
       await repository.sessions.close();
       await modes.sessions.close();
     });
@@ -101,12 +103,9 @@ void main() {
       await launch(tester);
       expect(repository.reads, 1);
       expect(path(tester), '/personal');
-      expect(find.text('Your personal day'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       expect(navigation.canSelectMode, isFalse);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        1,
-      );
+      expect(find.byTooltip('Home'), findsOneWidget);
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark,
@@ -118,10 +117,7 @@ void main() {
       repository.readGate!.complete();
       await tester.pumpAndSettle();
       expect(path(tester), '/campus');
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        0,
-      );
+      expect(find.byTooltip('Home'), findsOneWidget);
       expect(navigation.canSelectMode, isTrue);
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
@@ -129,6 +125,7 @@ void main() {
       );
       expect(repository.writes, 0);
       await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
     },
   );
 
@@ -140,6 +137,7 @@ void main() {
     expect(path(tester), '/personal');
     expect(navigation.lastLocation, '/campus');
     await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
   });
 
   testWidgets(
@@ -151,6 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(path(tester), '/personal');
       expect(find.textContaining('Using preferences saved'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Tools'));
       await tester.tap(find.byTooltip('Preferences'));
       await tester.pumpAndSettle();
       expect(find.byType(ProfileNameField), findsNothing);
@@ -167,6 +166,7 @@ void main() {
       expect(repository.reads, 2);
       expect(repository.writes, 0);
       await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
     },
   );
 }

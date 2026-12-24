@@ -1,3 +1,4 @@
+import '../planner.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../features/personal/presentation/personal_focus_screen.dart';
 
@@ -12,7 +13,6 @@ import '../../features/shared/search/presentation/content_search_screen.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../features/campus/presentation/campus_screen.dart';
 import '../../features/campus/presentation/course_resources_screen.dart';
-import '../../features/campus/presentation/campus_tasks_screen.dart';
 import '../../features/campus/presentation/assignment_editor_screen.dart';
 import '../../features/campus/presentation/assignment_list_screen.dart';
 import '../../features/campus/presentation/campus_reminders_screen.dart';
@@ -25,7 +25,6 @@ import '../../features/campus/presentation/gpa_screen.dart';
 import '../../features/campus/presentation/study_slots_screen.dart';
 import '../../features/campus/presentation/upcoming_exams_screen.dart';
 import '../../features/campus/presentation/study_focus_screen.dart';
-import '../../features/personal/presentation/personal_screen.dart';
 import '../../features/personal/presentation/eisenhower_screen.dart';
 import '../../features/personal/presentation/personal_conflicts.dart';
 import '../../features/personal/presentation/personal_goals_screen.dart';
@@ -35,15 +34,10 @@ import '../../features/personal/presentation/personal_routines_screen.dart';
 import '../../features/personal/presentation/personal_summary.dart';
 import '../../features/personal/application/personal_summary_providers.dart';
 import '../../features/personal/presentation/personal_habits_screen.dart';
-import '../../features/personal/presentation/personal_tasks_screen.dart';
 import '../../features/personal/presentation/personal_planner_screen.dart';
 import '../../features/personal/presentation/planner_schedule_dialog.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
-import '../../features/onboarding/presentation/privacy_screen.dart';
-import '../../features/onboarding/presentation/mode_selection_screen.dart';
 import '../../features/onboarding/presentation/default_mode_screen.dart';
-import '../../features/onboarding/application/default_mode_view_model.dart';
-import '../../features/onboarding/presentation/dashboard_preview_screen.dart';
 import '../../features/onboarding/presentation/account_entry_screen.dart';
 import '../../features/shared/password_reset/presentation/password_reset_screen.dart';
 import '../../features/shared/settings/presentation/preferences_screen.dart';
@@ -81,27 +75,24 @@ String? navigationRedirect(NavigationController navigation, Uri uri) {
     final next = AppRoutes.publicLocation(uri.queryParameters['next']);
     if (next != null) return next;
   }
-  // Old preview links must never lead a live account into fictional plans.
-  if (navigation.defaultMode != null &&
-      !navigation.auth.isAuthenticated &&
+  if ((!navigation.auth.isAuthenticated ||
+          navigation.defaultMode == null && !navigation.onboarded) &&
       const {
         AppRoutes.privacyPath,
         AppRoutes.chooseModePath,
         AppRoutes.campusPreviewPath,
         AppRoutes.personalPreviewPath,
       }.contains(uri.path)) {
-    return gate(AppRoutes.signInPath);
+    return gate(
+      navigation.defaultMode != null || navigation.onboarded
+          ? AppRoutes.signInPath
+          : AppRoutes.onboardingPath,
+    );
   }
   if (navigation.auth.isAuthenticated &&
       navigation.defaultMode != null &&
       !navigation.defaultMode!.state.ready) {
-    final selecting = [
-      DefaultModeStatus.choosing,
-      DefaultModeStatus.saving,
-    ].contains(navigation.defaultMode!.state.status);
-    final target = selecting
-        ? AppRoutes.chooseModePath
-        : gate(AppRoutes.chooseModePath);
+    final target = gate(AppRoutes.chooseModePath);
     return uri.toString() == target ? null : target;
   }
   if (!navigation.onboarded) {
@@ -175,12 +166,28 @@ GoRouter createAppRouter({
       path: AppRoutes.onboardingPath,
       builder: (context, state) => WelcomeScreen(
         accountsEnabled: navigation.defaultMode != null,
-        onStart: () => context.go(
-          AppRoutes.entry(
-            AppRoutes.privacyPath,
-            from: state.uri.queryParameters['from'],
-          ),
-        ),
+        onStart: () async {
+          final from = AppRoutes.destination(state.uri.queryParameters['from']);
+          if (!navigation.onboarded) {
+            await navigation.completeOnboarding(location: from);
+          }
+          if (!context.mounted) return;
+          if (!navigation.onboarded) {
+            if (navigation.errorMessage case final error?) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(context.tr(error))));
+            }
+            return;
+          }
+          if (demoAccessEnabled && navigation.auth.canSignIn) {
+            await navigation.signIn();
+            if (context.mounted && !navigation.auth.isAuthenticated) {
+              context.go(AppRoutes.entry(AppRoutes.signInPath, from: from));
+            }
+          } else {
+            context.go(AppRoutes.entry(AppRoutes.signInPath, from: from));
+          }
+        },
         onRegister: () => context.go(
           AppRoutes.entry(
             AppRoutes.registerPath,
@@ -195,93 +202,23 @@ GoRouter createAppRouter({
         ),
       ),
     ),
-    GoRoute(
-      name: AppRoutes.privacy,
-      path: AppRoutes.privacyPath,
-      builder: (context, state) => PrivacyScreen(
-        onBack: () => context.go(
-          AppRoutes.entry(
-            AppRoutes.onboardingPath,
-            from: state.uri.queryParameters['from'],
-          ),
-        ),
-        onContinue: () => context.go(
-          AppRoutes.entry(
-            AppRoutes.chooseModePath,
-            from: state.uri.queryParameters['from'],
-          ),
-        ),
+    for (final path in [
+      AppRoutes.privacyPath,
+      AppRoutes.campusPreviewPath,
+      AppRoutes.personalPreviewPath,
+    ])
+      GoRoute(
+        path: path,
+        redirect: (context, state) => AppRoutes.onboardingPath,
       ),
-    ),
     GoRoute(
       name: AppRoutes.chooseMode,
       path: AppRoutes.chooseModePath,
-      builder: (context, state) =>
-          navigation.auth.isAuthenticated && navigation.defaultMode != null
-          ? DefaultModeScreen(
-              model: navigation.defaultMode!,
-              onSignOut: navigation.signOut,
-            )
-          : ModeSelectionScreen(
-              suggestedMode: switch (AppRoutes.destination(
-                state.uri.queryParameters['from'],
-              )) {
-                AppRoutes.campusPath => TaskMode.campus,
-                AppRoutes.personalPath => TaskMode.personal,
-                _ => null,
-              },
-              onBack: () => context.go(
-                AppRoutes.entry(
-                  AppRoutes.privacyPath,
-                  from: state.uri.queryParameters['from'],
-                ),
-              ),
-              onSelect: (mode) => context.go(
-                mode == TaskMode.campus
-                    ? AppRoutes.campusPreviewPath
-                    : AppRoutes.personalPreviewPath,
-              ),
-            ),
+      builder: (context, state) => DefaultModeScreen(
+        model: navigation.defaultMode!,
+        onSignOut: navigation.signOut,
+      ),
     ),
-    for (final (name, path, mode, destination) in [
-      (
-        AppRoutes.campusPreview,
-        AppRoutes.campusPreviewPath,
-        TaskMode.campus,
-        AppRoutes.campusPath,
-      ),
-      (
-        AppRoutes.personalPreview,
-        AppRoutes.personalPreviewPath,
-        TaskMode.personal,
-        AppRoutes.personalPath,
-      ),
-    ])
-      GoRoute(
-        name: name,
-        path: path,
-        builder: (context, state) => ListenableBuilder(
-          listenable: navigation,
-          builder: (context, _) => DashboardPreviewScreen(
-            mode: mode,
-            busy: navigation.busy,
-            errorMessage: navigation.errorMessage,
-            onBack: () => context.go(
-              AppRoutes.entry(AppRoutes.chooseModePath, from: destination),
-            ),
-            onContinue: () async {
-              await navigation.completeOnboarding(location: destination);
-              if (context.mounted &&
-                  navigation.onboarded &&
-                  navigation.errorMessage == null) {
-                context.go(
-                  AppRoutes.entry(AppRoutes.signInPath, from: destination),
-                );
-              }
-            },
-          ),
-        ),
-      ),
     GoRoute(
       name: AppRoutes.resetPassword,
       path: AppRoutes.resetPasswordPath,
@@ -340,17 +277,17 @@ GoRouter createAppRouter({
                 );
               }
             },
-            onRegistered: () => context.go(
-              navigation.defaultMode != null
-                  ? AppRoutes.chooseModePath
-                  : navigation.onboarded
-                  ? (AppRoutes.destination(state.uri.queryParameters['from']) ??
-                        navigation.lastLocation)
-                  : AppRoutes.entry(
-                      AppRoutes.chooseModePath,
-                      from: state.uri.queryParameters['from'],
-                    ),
-            ),
+            onRegistered: () async {
+              final from = AppRoutes.destination(
+                state.uri.queryParameters['from'],
+              );
+              if (navigation.defaultMode == null && !navigation.onboarded) {
+                await navigation.completeOnboarding(location: from);
+              }
+              if (context.mounted) {
+                context.go(from ?? navigation.lastLocation);
+              }
+            },
             demo: demoAccessEnabled,
             busy: navigation.busy,
             errorMessage: navigation.errorMessage,
@@ -374,17 +311,13 @@ GoRouter createAppRouter({
             ),
             onSignIn: !navigation.auth.canSignIn
                 ? null
-                : () {
+                : () async {
                     if (!navigation.onboarded) {
-                      context.go(
-                        AppRoutes.entry(
-                          AppRoutes.privacyPath,
-                          from: state.uri.queryParameters['from'],
-                        ),
+                      await navigation.completeOnboarding(
+                        location: state.uri.queryParameters['from'],
                       );
-                    } else {
-                      navigation.signIn();
                     }
+                    if (navigation.onboarded) await navigation.signIn();
                   },
           ),
         ),
@@ -394,7 +327,11 @@ GoRouter createAppRouter({
       pageBuilder: (context, state, shell) => MaterialPage<void>(
         key: state.pageKey,
         restorationId: 'modeShellPage',
-        child: HomeScreen(shell: shell, navigation: navigation),
+        child: HomeScreen(
+          shell: shell,
+          navigation: navigation,
+          path: state.uri.path,
+        ),
       ),
       branches: [
         StatefulShellBranch(
@@ -482,7 +419,7 @@ GoRouter createAppRouter({
                       workspaceLabel: workspaceLabel,
                       mode: 'campus-$section',
                       child: section == 'tasks'
-                          ? const CampusTasksScreen()
+                          ? const PlannerTasks()
                           : section == 'classes'
                           ? TimetableScreen(
                               week: parseTimetableWeek(
@@ -552,7 +489,7 @@ GoRouter createAppRouter({
               builder: (context, state) => ModeWorkspace(
                 workspaceLabel: workspaceLabel,
                 mode: 'campus',
-                child: const CampusScreen(),
+                child: PlannerHome(navigation: navigation),
               ),
             ),
           ],
@@ -564,6 +501,17 @@ GoRouter createAppRouter({
               name: AppRoutes.personal,
               path: AppRoutes.personalPath,
               routes: [
+                GoRoute(
+                  path: 'tools',
+                  builder: (context, state) => ModeWorkspace(
+                    workspaceLabel: workspaceLabel,
+                    mode: 'tools',
+                    child: PlannerTools(
+                      navigation: navigation,
+                      workspaceLabel: workspaceLabel,
+                    ),
+                  ),
+                ),
                 _searchRoute(workspaceLabel, TaskMode.personal),
                 _summaryRoute(workspaceLabel, TaskMode.personal),
                 GoRoute(
@@ -602,7 +550,7 @@ GoRouter createAppRouter({
                   builder: (context, state) => ModeWorkspace(
                     workspaceLabel: workspaceLabel,
                     mode: 'personal-tasks',
-                    child: const PersonalTasksScreen(),
+                    child: const PlannerTasks(),
                   ),
                 ),
                 _taskOrderRoute(workspaceLabel, TaskMode.personal),
@@ -678,7 +626,7 @@ GoRouter createAppRouter({
               builder: (context, state) => ModeWorkspace(
                 workspaceLabel: workspaceLabel,
                 mode: 'personal',
-                child: const PersonalScreen(),
+                child: PlannerHome(navigation: navigation),
               ),
             ),
           ],
@@ -734,7 +682,10 @@ GoRoute _searchRoute(String workspaceLabel, TaskMode mode) => GoRoute(
     mode: '${mode.name}-search',
     child: ContentSearchScreen(
       workspace: mode,
-      query: ContentQuery.parse(state.uri.queryParameters, mode),
+      query: ContentQuery.parse({
+        ...state.uri.queryParameters,
+        'mode': 'all',
+      }, mode),
     ),
   ),
 );
