@@ -158,7 +158,8 @@ void main() {
       expect(exam.sourceId, course.metadata.id);
       expect(exam.endsAt, DateTime.utc(2026, 12, 15, 23));
       expect(find.text('90 min · Hall A'), findsOneWidget);
-      await tap('Campus tasks');
+      await tap('Tasks');
+      await tap('All dates');
       expect(find.text('Design report'), findsOneWidget);
       expect(store.writes, 3);
     },

@@ -46,33 +46,31 @@ Future<void> mount(
 
 void main() {
   testWidgets(
-    'quick actions, event cards and courses open their relevant screens',
+    'planner tools expose courses, study resources and protected details',
     (tester) async {
       await mount(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Your campus day'), findsOneWidget);
+      expect(find.text('View Tasks'), findsOneWidget);
       for (final item in [
-        ('Class schedule', 'classes', 'Usability testing studio'),
-        ('Deadlines', 'deadlines', 'Usability reflection'),
-        ('Resources', 'resources', 'Your resource shelf'),
-        ('Campus tasks', 'tasks', 'No tasks yet. Your plans will appear here.'),
+        ('Timetable', 'classes'),
+        ('Resources', 'resources'),
+        ('Courses', 'courses'),
       ]) {
-        await tapVisible(tester, find.text(item.$1));
+        await openTool(tester, item.$1);
         expect(
           router(tester).routeInformationProvider.value.uri.path,
           '/campus/${item.$2}',
         );
-        expect(find.text(item.$3), findsOneWidget);
-        await tapVisible(tester, find.text('Campus dashboard'));
+        expect(tester.takeException(), isNull);
       }
-      await tapVisible(tester, find.text('Prototyping workshop'));
+      await tapVisible(tester, find.text('Software Application Development'));
       expect(
         router(tester).routeInformationProvider.value.uri.path,
         '/campus/courses/software',
       );
       expect(find.text('Phase 1 prototype'), findsOneWidget);
       expect(find.text('SQL practice set 4'), findsNothing);
-      await tapVisible(tester, find.text('Campus dashboard'));
+      await openTool(tester, 'Courses');
       await tapVisible(tester, find.text('Database Systems'));
       expect(
         router(tester).routeInformationProvider.value.uri.path,
@@ -109,9 +107,9 @@ void main() {
       );
       expect(find.text('Software Application Development'), findsOneWidget);
       expect(requests, 1);
-      await tester.tap(find.text('Personal'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Campus'));
+      await tapVisible(tester, find.byTooltip('Home'));
+      expect(find.text('View Tasks'), findsOneWidget);
+      router(tester).go('/campus/courses/software');
       await tester.pumpAndSettle();
       expect(
         router(tester).routeInformationProvider.value.uri.path,
@@ -127,20 +125,21 @@ void main() {
       var calls = 0;
       await mount(
         tester,
+        path: '/campus/courses',
         source: () {
           calls++;
           return calls == 1 ? pending.future : Future.value(const CampusData());
         },
       );
       await tester.pump();
-      expect(find.text('Loading your campus day'), findsOneWidget);
+      expect(find.text('Loading your schedule'), findsOneWidget);
       pending.completeError(StateError('Private implementation detail'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Private implementation'), findsNothing);
       await tapVisible(tester, find.text('Retry'));
       expect(calls, 2);
       expect(find.text('A fresh semester'), findsOneWidget);
-      expect(find.text('A little breathing room'), findsNWidgets(2));
+      expect(find.text('Software Application Development'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -174,7 +173,11 @@ void main() {
           for (final paragraph in tester.renderObjectList<RenderParagraph>(
             find.byType(RichText),
           )) {
-            expect(paragraph.didExceedMaxLines, isFalse);
+            expect(
+              paragraph.didExceedMaxLines,
+              isFalse,
+              reason: '$path ${paragraph.text.toPlainText()}',
+            );
           }
           await tester.drag(
             find.byType(CustomScrollView).last,

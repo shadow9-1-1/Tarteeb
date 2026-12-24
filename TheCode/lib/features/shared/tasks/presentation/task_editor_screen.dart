@@ -1,3 +1,5 @@
+import '../../settings/presentation/language_menu.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -406,6 +408,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
+                const LanguageMenu(),
                 IconButton(
                   onPressed: _saving ? null : _save,
                   tooltip: context.tr(

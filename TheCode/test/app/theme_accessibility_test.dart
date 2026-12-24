@@ -62,7 +62,7 @@ void _expectFullParagraphs(WidgetTester tester) {
       strutStyle: paragraph.strutStyle,
       textHeightBehavior: paragraph.textHeightBehavior,
       locale: paragraph.locale,
-    )..layout(maxWidth: paragraph.size.width);
+    )..layout(maxWidth: paragraph.constraints.maxWidth);
     expect(
       paragraph.size.height + 0.01,
       greaterThanOrEqualTo(painter.height),
@@ -109,46 +109,46 @@ void main() {
             await _app(
               InMemoryTaskRepository([
                 for (final taskMode in TaskMode.values)
-                  Task(id: taskMode.name, title: title, mode: taskMode),
+                  Task(
+                    id: taskMode.name,
+                    title: '$title ${taskMode.name}',
+                    mode: taskMode,
+                  ),
               ]),
               mode: mode,
             ),
           );
           await tester.pumpAndSettle();
-          for (final label in ['Campus', 'Personal']) {
-            if (label == 'Personal') {
-              await tester.tap(find.text(label));
-              await tester.pumpAndSettle();
-              await tester.scrollUntilVisible(find.text('Personal tasks'), 100);
-              await tapVisible(tester, find.text('Personal tasks'));
-            }
-            await tester.scrollUntilVisible(find.text('$label tasks'), 100);
-            final heading = tester.widget<Text>(find.text('$label tasks'));
-            final theme = Theme.of(tester.element(find.text('$label tasks')));
-            expect(heading.style, theme.textTheme.headlineSmall);
-            await tester.scrollUntilVisible(find.text(title), 100);
+          for (final source in TaskMode.values) {
+            final text = find.text('$title ${source.name}');
+            await tester.scrollUntilVisible(
+              text,
+              150,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await Scrollable.ensureVisible(
+              tester.element(text),
+              alignment: 0.5,
+            );
+            await tester.pumpAndSettle();
+            final theme = Theme.of(tester.element(text));
             expect(
-              tester.widget<Text>(find.text(title)).style,
-              theme.textTheme.bodyLarge,
+              tester.widget<Text>(text).style,
+              theme.textTheme.titleMedium!.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             );
             final paragraph = tester.renderObject<RenderParagraph>(
-              find.descendant(
-                of: find.text(title),
-                matching: find.byType(RichText),
-              ),
+              find.descendant(of: text, matching: find.byType(RichText)),
             );
             expect(paragraph.textScaler.scale(16), 16 * scale);
             _expectFullParagraphs(tester);
-            await Scrollable.ensureVisible(
-              tester.element(find.byType(Card)),
-              alignment: 1,
+            expect(
+              tester
+                  .getRect(find.byType(CustomScrollView))
+                  .overlaps(tester.getRect(text)),
+              isTrue,
             );
-            await tester.pumpAndSettle();
-            _expectFullParagraphs(tester);
-            final card = tester.getRect(find.byType(Card));
-            final viewport = tester.getRect(find.byType(CustomScrollView));
-            expect(card.bottom, lessThanOrEqualTo(viewport.bottom));
-            expect(card.bottom, greaterThan(viewport.top));
           }
         },
       );
@@ -175,11 +175,13 @@ void main() {
         expect(find.text('Retry').hitTestable(), findsOneWidget);
         await tester.tap(find.text('Retry'));
         await tester.pumpAndSettle();
-        expect(repository.requests, 2);
-        expect(
-          find.text('No tasks yet. Your plans will appear here.'),
-          findsOneWidget,
+        expect(repository.requests, 4);
+        await tester.scrollUntilVisible(
+          find.text('No tasks to show'),
+          240,
+          scrollable: find.byType(Scrollable).first,
         );
+        expect(find.text('No tasks to show'), findsOneWidget);
         _expectFullParagraphs(tester);
       },
     );

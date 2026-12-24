@@ -153,8 +153,7 @@ void main() {
       (tester) async {
         viewport(tester, const Size(900, 1400));
         final repository = InMemoryTaskRepository([]);
-        await mount(tester, repository, path: '/${mode.name}/tasks');
-        await tapVisible(tester, action('New task'));
+        await mount(tester, repository, path: '/${mode.name}/tasks/new');
         await tapVisible(tester, action('Create task'));
         expect(find.text('Enter a task title.'), findsOneWidget);
         await tester.enterText(find.byType(TextFormField).first, '   ');
@@ -184,13 +183,21 @@ void main() {
           router(tester).routeInformationProvider.value.uri.path,
           '/${mode.name}/tasks',
         );
+        await tapVisible(tester, find.text('All dates'));
         expect(find.text('Pay electricity bill'), findsOneWidget);
         expect(find.text('Task created.'), findsOneWidget);
         final created = (await repository.fetchTasks(mode)).single;
         expect(created.priority, TaskPriority.high);
         expect(created.status, TaskStatus.inProgress);
         expect(created.dueDate, '2024-02-29');
-        expect(find.text('Due 2024-02-29'), findsOneWidget);
+        expect(
+          find.textContaining(
+            MaterialLocalizations.of(
+              tester.element(find.text('Pay electricity bill')),
+            ).formatShortDate(DateTime(2024, 2, 29)),
+          ),
+          findsOneWidget,
+        );
         final otherMode = mode == TaskMode.campus
             ? TaskMode.personal
             : TaskMode.campus;
@@ -228,25 +235,17 @@ void main() {
           (await repository.fetchTasks(mode)).single.dueDate,
           '2027-01-15',
         );
-        await tapVisible(
-          tester,
-          find.text(
-            'Back to ${mode == TaskMode.campus ? 'Campus' : 'Personal'} tasks',
-          ),
-        );
-        expect(find.text('Pay water bill'), findsOneWidget);
-        expect(find.text('Completed'), findsOneWidget);
-        router(tester).go('/${otherMode.name}/tasks');
-        await tester.pumpAndSettle();
-        expect(find.text('Pay water bill'), findsNothing);
-        router(tester).go('/${mode.name}/tasks');
-        await tester.pumpAndSettle();
-        expect(find.text('Pay water bill'), findsOneWidget);
-        if (mode == TaskMode.personal) {
-          router(tester).go('/personal');
+        await tapVisible(tester, find.text('Back to tasks'));
+        for (final source in [mode, otherMode]) {
+          router(tester).go('/${source.name}/tasks');
           await tester.pumpAndSettle();
-          expect(find.text('1 of 1 tasks complete'), findsOneWidget);
+          if (find.text('All dates').evaluate().isNotEmpty) {
+            await tapVisible(tester, find.text('All dates'));
+          }
+          expect(find.text('Pay water bill'), findsOneWidget);
+          expect(find.text('Completed'), findsNWidgets(2));
         }
+        expect(await repository.fetchTasks(otherMode), isEmpty);
         router(tester).go('/${mode.name}/tasks/${created.id}/edit');
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextFormField).at(1), '');
@@ -431,10 +430,7 @@ void main() {
       );
       expect(find.text('Task not found'), findsOneWidget);
       expect(find.text('Pick up groceries'), findsNothing);
-      await tapVisible(
-        tester,
-        find.text(suffix.isEmpty ? 'Back to Campus tasks' : 'Back to tasks'),
-      );
+      await tapVisible(tester, find.text('Back to tasks'));
       expect(
         router(tester).routeInformationProvider.value.uri.path,
         '/campus/tasks',

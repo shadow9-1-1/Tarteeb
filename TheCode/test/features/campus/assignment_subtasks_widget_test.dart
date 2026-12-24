@@ -41,7 +41,7 @@ void main() {
       expect(after.checklist.items.single.id, before.checklist.items.last.id);
       expect(after.isCompleted, isFalse);
       await tapVisible(tester, find.text('Final review'));
-      await tapVisible(tester, find.text('Back to Campus tasks'));
+      await tapVisible(tester, find.text('Back to tasks'));
       expect(find.text('0 of 1 subtask complete'), findsOneWidget);
       await tapVisible(tester, find.text('Write report'));
       expect(find.text('Final review'), findsOneWidget);

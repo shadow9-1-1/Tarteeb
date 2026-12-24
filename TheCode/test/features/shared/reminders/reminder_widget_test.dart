@@ -109,6 +109,7 @@ void main() {
         'Permission-independent task',
       );
       expect(device.requests, 0);
+      await tapVisible(tester, find.text('All dates'));
       await tapVisible(tester, find.text('Permission-independent task'));
       await tapVisible(tester, find.text('Save reminder'));
       expect(find.textContaining('Permission denied.'), findsOneWidget);

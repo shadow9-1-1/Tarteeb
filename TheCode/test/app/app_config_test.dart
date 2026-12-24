@@ -56,21 +56,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Task Groups'), findsOneWidget);
+    await openTaskList(tester);
+    expect(find.text('Review lecture notes'), findsNothing);
+    expect(find.text('Pick up groceries'), findsNothing);
+    expect(find.text('No tasks to show'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Tools'));
     expect(
       find.text('Preview workspace · Storage not connected'),
-      findsOneWidget,
-    );
-    expect(find.text('Review lecture notes'), findsNothing);
-    expect(find.text('Prototyping workshop'), findsNothing);
-    await tapVisible(tester, find.text('Campus tasks'));
-    expect(
-      find.text('No tasks yet. Your plans will appear here.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Personal'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('No tasks yet. Your plans will appear here.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

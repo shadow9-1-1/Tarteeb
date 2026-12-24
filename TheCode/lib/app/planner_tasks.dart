@@ -321,10 +321,29 @@ class _TaskCard extends StatelessWidget {
                 _Symbol(plan.tone(task, context), size: 25),
               ],
             ),
-            Text(
-              task.title,
-              style: type.titleMedium!.copyWith(fontWeight: FontWeight.w600),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    task.title,
+                    style: type.titleMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TaskCompletionControl(task: task, compact: true),
+              ],
             ),
+            if (task.checklist.items.isNotEmpty)
+              Text(
+                context.feedback(
+                  task.isAssignment
+                      ? task.checklist.subtaskProgress
+                      : task.checklist.progressLabel,
+                ),
+              ),
+            TaskOverdueIndicator(task: task),
+            TaskStatusFeedback(task: task),
             const SizedBox(height: 9),
             Row(
               children: [

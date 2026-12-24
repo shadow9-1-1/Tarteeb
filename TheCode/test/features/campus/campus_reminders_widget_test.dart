@@ -215,7 +215,7 @@ void main() {
     (tester) async {
       final store = campusReminderStore()..readGate = Completer<void>();
       await mount(tester, store, pending: true);
-      expect(find.text('Loading Campus reminders'), findsOneWidget);
+      expect(find.text('Loading reminders'), findsOneWidget);
       store.readError = StateError('Private source failure');
       store.readGate!.complete();
       await tester.pumpAndSettle();

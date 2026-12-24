@@ -26,6 +26,8 @@ Future<void> checkPriorityControls(
   await tester.pumpAndSettle();
   BuildContext screen() => tester.element(find.byType(Scaffold).first);
   final router = GoRouter.of(screen());
+  router.go('/personal/tools');
+  await tester.pumpAndSettle();
   if (Localizations.localeOf(screen()).languageCode != (arabic ? 'ar' : 'en')) {
     await tester.tap(find.byTooltip(screen().tr('Language')));
     await tester.pumpAndSettle();
@@ -116,7 +118,7 @@ Future<void> checkPriorityControls(
     await guidelines();
   }
 
-  for (final key in ['Language', 'Summary', 'Sign out']) {
+  for (final key in ['Language', 'Tasks', 'Add', 'Tools', 'Home', 'Projects']) {
     final icon = find.byTooltip(screen().tr(key));
     expect(icon.hitTestable(), findsOneWidget);
     final target = find.ancestor(of: icon, matching: find.byType(IconButton));
@@ -127,7 +129,11 @@ Future<void> checkPriorityControls(
     );
   }
   await open(arabic ? '/personal/tasks' : '/campus/tasks');
-  await action(arabic ? 'مهمة جديدة' : 'New task');
+  await tapVisible(tester, find.byTooltip(screen().tr('Add')));
+  await tapVisible(
+    tester,
+    find.widgetWithText(ListTile, screen().tr('Add Task')),
+  );
   await action(
     arabic ? 'اختيار تاريخ الاستحقاق' : 'Choose due date',
     tap: false,

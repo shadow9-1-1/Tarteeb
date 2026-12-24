@@ -10,6 +10,7 @@ import 'package:tarteeb/features/personal/application/goal_providers.dart';
 import 'package:tarteeb/features/personal/data/in_memory_personal_repository.dart';
 import 'package:tarteeb/features/personal/domain/personal_goal.dart';
 import 'package:tarteeb/features/personal/presentation/goal_progress_view.dart';
+import 'package:tarteeb/features/personal/presentation/personal_goals_screen.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_repository.dart';
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
@@ -73,6 +74,24 @@ Future<void> mount(
 }
 
 void main() {
+  Future<void> preview(WidgetTester t, InMemoryGoalRepository repo) async {
+    await t.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          appClockProvider.overrideWithValue(
+            () => DateTime.utc(2028, 2, 29, 12),
+          ),
+          goalRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: GoalPreview())),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
   Future<void> tap(WidgetTester t, String label) =>
       tapVisible(t, find.text(label).last);
   Future<void> enter(WidgetTester t, int index, String value) async {
@@ -154,7 +173,7 @@ void main() {
       await tap(t, 'Save goal');
       expectProgress(t, null);
       expect(find.text('Overdue · 2028-02-28'), findsOneWidget);
-      await tap(t, 'Personal dashboard');
+      await preview(t, repo);
       expectProgress(t, null);
       expect(find.text('Add a milestone to track progress.'), findsOneWidget);
     },
@@ -177,10 +196,10 @@ void main() {
           ]),
         ),
       );
-      await mount(t, repo, path: '/personal');
+      await preview(t, repo);
       expect(find.text('2 open goals'), findsOneWidget);
       expectProgress(t, 1 / 3);
-      await tap(t, 'Goals');
+      await mount(t, repo);
       final first = find.byKey(ValueKey('goal-$firstId'));
       for (final label in ['Train', 'Run']) {
         await tapVisible(
@@ -188,12 +207,7 @@ void main() {
           find.descendant(of: first, matching: find.text(label)),
         );
       }
-      await t.scrollUntilVisible(
-        find.text('Personal dashboard'),
-        -280,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tap(t, 'Personal dashboard');
+      await preview(t, repo);
       expect(find.text('1 open goal'), findsOneWidget);
       expect(find.text('Second race'), findsOneWidget);
       expectProgress(t, 0.5);
@@ -226,12 +240,12 @@ void main() {
       expect(find.text('Reload goals'), findsNothing);
       await tap(t, 'Run');
       expectProgress(t, 1);
-      await tap(t, 'Personal dashboard');
+      await preview(t, repo);
       expectProgress(t, 1);
       expect(find.text('All goals completed'), findsOneWidget);
-      await tap(t, 'Goals');
+      await mount(t, repo);
       await tap(t, 'Run');
-      await tap(t, 'Personal dashboard');
+      await preview(t, repo);
       expectProgress(t, 2 / 3);
       expect(find.text('Overdue · 2028-02-28'), findsOneWidget);
     },
@@ -260,7 +274,7 @@ void main() {
     (t) async {
       final repo = ControlledGoals();
       await mount(t, repo, path: '/personal');
-      await tap(t, 'Goals');
+      await openTool(t, 'Goals');
       expect(find.textContaining('No goals yet'), findsOneWidget);
       await draft(t);
       await tap(t, 'Add milestone');
@@ -290,11 +304,11 @@ void main() {
       );
       expect(saved.description, 'Read two novels');
       await tap(t, 'Finish both');
-      await tap(t, 'Personal dashboard');
+      await preview(t, repo);
       expect(find.text('Overdue · 2028-02-28'), findsOneWidget);
       expect(find.text('1 open goal'), findsOneWidget);
       expectProgress(t, 0);
-      router(t).go('/campus');
+      await mount(t, repo, path: '/campus');
       await t.pumpAndSettle();
       expect(find.byType(GoalProgressView), findsNothing);
       expect(find.text('Goals'), findsNothing);

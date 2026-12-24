@@ -86,7 +86,7 @@ void main() {
     (t) async {
       viewport(t, const Size(900, 1400));
       await mount(t, '/personal');
-      await tap(t, 'Quick notes');
+      await openTool(t, 'Quick notes');
       expect(find.text('No quick notes yet'), findsOneWidget);
       await tap(t, 'New note');
       await t.enterText(field, '  Tea  ');
@@ -122,7 +122,8 @@ void main() {
       );
       router(t).go('/personal');
       await t.pumpAndSettle();
-      expect(find.text('Recent notes'), findsOneWidget);
+      await openTool(t, 'Quick notes');
+      expect(find.text('Bring rolls'), findsOneWidget);
       router(t).go('/campus/tasks/exam');
       await t.pumpAndSettle();
       expect(find.text('Notes for this task'), findsNothing);

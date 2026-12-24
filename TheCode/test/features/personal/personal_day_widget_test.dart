@@ -85,11 +85,8 @@ void main() {
     (tester) async {
       final repository = DashboardStub()..gate = Completer<void>();
       await mount(tester, repository);
-      await tester.scrollUntilVisible(
-        find.text('Loading your personal day'),
-        250,
-      );
-      expect(find.text('Loading your personal day'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Loading your day'), 250);
+      expect(find.text('Loading your day'), findsOneWidget);
       expect(find.byType(DashboardCountCard), findsNothing);
       repository.error = const RepositoryFailure(FailureKind.network);
       repository.gate!.complete();
@@ -183,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final (label, path) in [
       ('Add task', '/personal/tasks/new'),
-      ('Personal tasks', '/personal/tasks'),
+      ('Tasks', '/personal/tasks'),
       ('Calendar', '/personal/calendar'),
       ('Upcoming activity', '/personal/upcoming'),
     ]) {

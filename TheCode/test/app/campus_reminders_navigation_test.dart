@@ -16,10 +16,7 @@ void main() {
         campus.router(tester).routeInformationProvider.value.uri.path,
         '/campus/reminders',
       );
-      expect(
-        find.text('Campus reminders need a signed-in workspace'),
-        findsOneWidget,
-      );
+      expect(find.text('Reminders need a signed-in workspace'), findsOneWidget);
       expect(AppRoutes.destination('/personal/reminders'), isNull);
     },
   );

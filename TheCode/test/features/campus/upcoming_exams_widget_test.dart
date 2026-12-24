@@ -93,7 +93,7 @@ void main() {
     'opens from Campus, keeps the correct same-code course, survives switching modes',
     (tester) async {
       final router = await mount(tester, path: '/campus', use24h: true);
-      await tapVisible(tester, find.text('Upcoming exams'));
+      await openTool(tester, 'Exams');
       expect(router.routeInformationProvider.value.uri.path, '/campus/exams');
       expect(find.text('Times shown in Africa/Cairo'), findsOneWidget);
       expect(find.text('Wednesday, December 2, 2026 · 13:15'), findsOneWidget);
@@ -108,10 +108,10 @@ void main() {
       expect(find.text('90 min · Hall A'), findsNothing);
       await tapVisible(tester, find.text('Upcoming exams'));
       expect(find.text('Starts in 10 days 2 hr'), findsOneWidget);
-      await tapVisible(tester, find.text('Personal'));
+      await tapVisible(tester, find.byTooltip('Home'));
       expect(find.byType(UpcomingExamsScreen), findsNothing);
       expect(find.text('Upcoming exams'), findsNothing);
-      await tapVisible(tester, find.text('Campus'));
+      await openTool(tester, 'Exams');
       expect(find.text('Starts in 1 hr 15 min'), findsOneWidget);
       expect(store.writes, 0);
     },

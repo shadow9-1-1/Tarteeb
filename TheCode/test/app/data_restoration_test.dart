@@ -104,20 +104,14 @@ void main() {
       readGate = null;
       await tester.pumpAndSettle();
       expect(find.text('Saved Alice record'), findsNothing);
-      expect(
-        find.text('No tasks yet. Your plans will appear here.'),
-        findsOneWidget,
-      );
+      expect(find.text('No tasks to show'), findsOneWidget);
       await accounts.signOut();
       await accounts.signIn(email: 'alice@example.test', password: 'secret');
       fail = true;
       router.go('/campus/tasks');
       await tester.pumpAndSettle();
       expect(find.textContaining('Cannot reach the service'), findsOneWidget);
-      expect(
-        find.text('No tasks yet. Your plans will appear here.'),
-        findsNothing,
-      );
+      expect(find.text('No tasks to show'), findsNothing);
       fail = false;
       readGate = Completer<void>();
       await tester.tap(find.text('Retry'));

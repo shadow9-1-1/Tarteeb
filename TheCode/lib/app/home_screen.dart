@@ -103,22 +103,25 @@ class ModeWorkspace extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
-    key: PageStorageKey(mode),
-    restorationId: '${mode}Scroll',
-    slivers: [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-          child: TaskFeedbackBanner(
-            mode: mode.startsWith('personal')
-                ? TaskMode.personal
-                : TaskMode.campus,
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: CustomScrollView(
+      key: PageStorageKey(mode),
+      restorationId: '${mode}Scroll',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: TaskFeedbackBanner(
+              mode: mode.startsWith('personal')
+                  ? TaskMode.personal
+                  : TaskMode.campus,
+            ),
           ),
         ),
-      ),
-      child,
-    ],
+        child,
+      ],
+    ),
   );
 }
 
@@ -130,22 +133,25 @@ class _QuickAdd extends ConsumerWidget {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (label, icon) in [
-              ('Add Task', Icons.task_alt_rounded),
-              if (projects) ('Add Project', Icons.create_new_folder_rounded),
-              if (assignments) ('Add assignment', Icons.school_rounded),
-            ])
-              ListTile(
-                leading: Icon(icon),
-                title: Text(context.tr(label)),
-                onTap: () => Navigator.pop(sheet, label),
-              ),
-            const SizedBox(height: 16),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (label, icon) in [
+                ('Add Task', Icons.task_alt_rounded),
+                if (projects) ('Add Project', Icons.create_new_folder_rounded),
+                if (assignments) ('Add assignment', Icons.school_rounded),
+              ])
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text(context.tr(label)),
+                  onTap: () => Navigator.pop(sheet, label),
+                ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

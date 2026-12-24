@@ -108,7 +108,7 @@ void main() {
       await tap(tester, 'Week');
       expect(find.text(overlap), findsOneWidget);
       await go(tester, '/personal');
-      expect(find.text(overlap), findsOneWidget);
+      expect(find.text('View Tasks'), findsOneWidget);
       await go(tester, '/personal/calendar');
       for (final view in ['Month', 'Week', 'Day']) {
         await tap(tester, view);

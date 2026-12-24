@@ -180,7 +180,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Open Campus focus'), findsOneWidget);
+      expect(find.text('Open study focus'), findsOneWidget);
       expect(find.textContaining('SWAPD402'), findsNothing);
       expect(find.text('Start focus'), findsNothing);
       expect(model.state.timer!.sessionId, receipt);

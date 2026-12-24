@@ -43,7 +43,7 @@ void main() {
       expect(find.text('Review lecture notes'), findsNothing);
     } else {
       await enterDemo(tester);
-      expect(find.text('Prototyping workshop'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });

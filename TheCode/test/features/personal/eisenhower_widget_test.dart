@@ -71,7 +71,7 @@ void main() {
         const Task(id: 'campus', title: 'Exam', mode: TaskMode.campus),
       ]);
       await mount(t, repo);
-      await tapVisible(t, find.text('Eisenhower matrix'));
+      await openTool(t, 'Eisenhower matrix');
       expect(find.text('Schedule · 1'), findsOneWidget);
       expect(find.text('Delegate · 1'), findsOneWidget);
       expect(find.text('Exam'), findsNothing);
@@ -101,8 +101,7 @@ void main() {
       await tapVisible(t, action('Save changes'));
       router(t).go('/personal');
       await t.pumpAndSettle();
-      expect(find.textContaining('Delegate · 2'), findsOneWidget);
-      await tapVisible(t, find.text('Eisenhower matrix'));
+      await openTool(t, 'Eisenhower matrix');
       expect(find.text('Delegate · 2'), findsOneWidget);
       router(t).go('/campus/tasks');
       await t.pumpAndSettle();

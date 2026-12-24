@@ -68,7 +68,7 @@ Future<void> verifyFeedbackScenario(WidgetTester tester) async {
       overrides: [taskRepositoryProvider.overrideWithValue(repository)],
       child: TarteebApp(
         navigation: navigation,
-        initialLocation: '/campus/tasks',
+        initialLocation: '/personal/tasks',
       ),
     ),
   );
@@ -77,15 +77,13 @@ Future<void> verifyFeedbackScenario(WidgetTester tester) async {
   repository.initialRead.complete();
   await tester.pumpAndSettle();
   expect(find.textContaining('Check your connection'), findsOneWidget);
-  expect(find.text('No tasks yet. Your plans will appear here.'), findsNothing);
+  expect(find.text('No tasks to show'), findsNothing);
   repository.failRead = false;
   await tapVisible(tester, find.text('Retry'));
-  expect(
-    find.text('No tasks yet. Your plans will appear here.'),
-    findsOneWidget,
-  );
+  expect(find.text('No tasks to show'), findsOneWidget);
 
-  await tapVisible(tester, find.text('New task'));
+  await tapVisible(tester, find.byTooltip('Add'));
+  await tapVisible(tester, find.widgetWithText(ListTile, 'Add Task'));
   final save = find.widgetWithText(AppButton, 'Create task');
   await tapVisible(tester, save);
   expect(find.text('Enter a task title.'), findsOneWidget);
@@ -110,19 +108,22 @@ Future<void> verifyFeedbackScenario(WidgetTester tester) async {
   await tapVisible(tester, save);
   expect(find.text('Task created.'), findsOneWidget);
   expect(repository.writes, 2);
-  expect(await repository.fetchTasks(TaskMode.campus), hasLength(1));
-  await tapVisible(tester, find.text('Personal').last);
-  expect(find.text('Task created.'), findsNothing);
+  expect(await repository.fetchTasks(TaskMode.personal), hasLength(1));
+  await tapVisible(tester, find.byTooltip('Tools'));
   expect(find.text('Feedback scenario task'), findsNothing);
-  await tapVisible(tester, find.text('Campus').last);
+  await tapVisible(tester, find.byTooltip('Tasks'));
   expect(find.text('Task created.'), findsOneWidget);
   await tapVisible(tester, find.byTooltip('Dismiss confirmation'));
   expect(find.text('Task created.'), findsNothing);
-  await tester.scrollUntilVisible(find.text('Feedback scenario task'), 150);
+  await tester.scrollUntilVisible(
+    find.text('Feedback scenario task'),
+    150,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tapVisible(tester, find.text('Feedback scenario task'));
   expect(find.text('Feedback scenario task'), findsOneWidget);
   expect(find.text('Task created.'), findsNothing);
-  expect(await repository.fetchTasks(TaskMode.personal), isEmpty);
+  expect(await repository.fetchTasks(TaskMode.campus), isEmpty);
   expect(tester.takeException(), isNull);
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpAndSettle();

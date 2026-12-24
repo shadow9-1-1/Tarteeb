@@ -69,7 +69,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byTooltip('Tools'), findsNothing);
       expect(repository.calls, isEmpty);
       router(tester).go(target);
       await tester.pumpAndSettle();
@@ -81,10 +81,8 @@ void main() {
       await tester.tap(find.text('Enter demo workspace'));
       await tester.pumpAndSettle();
       expect(router(tester).routeInformationProvider.value.uri.path, target);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        target == AppRoutes.campusPath ? 0 : 1,
-      );
+      expect(find.text('View Tasks'), findsOneWidget);
+      expect(repository.calls, unorderedEquals(TaskMode.values));
     });
   }
 
@@ -105,50 +103,57 @@ void main() {
       expect(repository.calls, isEmpty);
       restored.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to Tarteeb'), findsOneWidget);
-      router(tester).go('/sign-in?from=%2Fpersonal');
-      await tester.pumpAndSettle();
-      expect(find.text('Sign in to Tarteeb'), findsOneWidget);
+      expect(find.text('Let’s Start'), findsOneWidget);
       expect(repository.calls, isEmpty);
       await enterDemo(tester);
-      expect(find.text('Personal tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       expect(store.snapshot.onboarded, isTrue);
       expect(store.snapshot.location, '/personal');
-      expect(repository.calls, [TaskMode.personal]);
+      expect(repository.calls, unorderedEquals(TaskMode.values));
     },
   );
 
-  testWidgets('mode branches retain scroll and do not mix their data', (
-    tester,
-  ) async {
-    final navigation = await readyNavigation();
-    final repository = RecordingRepository();
-    await tester.pumpWidget(
-      app(navigation, repository: repository, location: '/campus/tasks'),
-    );
-    await tester.pumpAndSettle();
-    expect(router(tester).namedLocation(AppRoutes.campus), '/campus');
-    expect(router(tester).namedLocation(AppRoutes.personal), '/personal');
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
-    await tester.pumpAndSettle();
-    final offset = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position
-        .pixels;
-    expect(offset, greaterThan(0));
-    await tester.tap(find.text('Personal'));
-    await tester.pumpAndSettle();
-    expect(find.text('personal plan 0'), findsOneWidget);
-    expect(find.textContaining('campus plan'), findsNothing);
-    await tester.tap(find.text('Campus'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
-      offset,
-    );
-    expect(repository.calls, [TaskMode.campus, TaskMode.personal]);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'both task routes show the combined list and preserve scroll during rebuild',
+    (tester) async {
+      final navigation = await readyNavigation();
+      final repository = RecordingRepository();
+      await tester.pumpWidget(
+        app(navigation, repository: repository, location: '/campus/tasks'),
+      );
+      await tester.pumpAndSettle();
+      expect(router(tester).namedLocation(AppRoutes.campus), '/campus');
+      expect(router(tester).namedLocation(AppRoutes.personal), '/personal');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      final offset = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      expect(offset, greaterThan(0));
+      await tester.pumpWidget(
+        app(navigation, repository: repository, location: '/campus/tasks'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .pixels,
+        offset,
+      );
+      expect(repository.calls, unorderedEquals(TaskMode.values));
+      router(tester).go('/personal/tasks');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('personal plan 0'),
+        350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('personal plan 0'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'session expiry removes both protected branches and guards back navigation',
@@ -157,13 +162,12 @@ void main() {
       final navigation = testNavigation(auth: auth);
       await tester.pumpWidget(app(navigation));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Personal'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byTooltip('Tasks'));
       await auth.signOut();
       await tester.pumpAndSettle();
       expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-      expect(find.text('Campus tasks', skipOffstage: false), findsNothing);
-      expect(find.text('Personal tasks', skipOffstage: false), findsNothing);
+      expect(find.text('View Tasks', skipOffstage: false), findsNothing);
+      expect(find.text('Task Groups', skipOffstage: false), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       router(tester).goNamed(AppRoutes.personal);
@@ -171,9 +175,8 @@ void main() {
       expect(find.text('Sign in to Tarteeb'), findsOneWidget);
       await tester.tap(find.text('Enter demo workspace'));
       await tester.pumpAndSettle();
-      expect(find.text('Personal tasks'), findsOneWidget);
-      await tester.tap(find.byTooltip('Sign out'));
-      await tester.pumpAndSettle();
+      expect(find.text('Task Groups'), findsOneWidget);
+      await openTool(tester, 'Sign out');
       expect(find.text('Sign in to Tarteeb'), findsOneWidget);
     },
   );
@@ -186,8 +189,12 @@ void main() {
       var navigation = testNavigation(store: store);
       await tester.pumpWidget(app(navigation));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Personal'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byTooltip('Home'));
+      expect(
+        router(tester).routeInformationProvider.value.uri.path,
+        '/personal',
+      );
+      await navigation.remember('/personal');
       expect((await store.read()).location, '/personal');
       await tester.pumpWidget(const SizedBox.shrink());
       navigation = testNavigation(
@@ -195,16 +202,16 @@ void main() {
       );
       await tester.pumpWidget(app(navigation));
       await tester.pumpAndSettle();
-      expect(find.text('Personal tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       await tester.restartAndRestore();
       await tester.pumpAndSettle();
-      expect(find.text('Personal tasks'), findsOneWidget);
+      expect(find.text('Task Groups'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
         app(testNavigation(store: store), location: '/campus'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Campus tasks'), findsOneWidget);
+      expect(router(tester).routeInformationProvider.value.uri.path, '/campus');
     },
   );
 
@@ -221,7 +228,7 @@ void main() {
     await tester.restoreFrom(restoration);
     await tester.pumpAndSettle();
     expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-    expect(find.text('Personal tasks', skipOffstage: false), findsNothing);
+    expect(find.text('Task Groups', skipOffstage: false), findsNothing);
   });
 
   testWidgets('saved mode cannot authenticate; production has no demo bypass', (
@@ -239,7 +246,7 @@ void main() {
     expect(find.text('Enter demo workspace'), findsNothing);
     router(tester).go('/personal');
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byTooltip('Tools'), findsNothing);
     expect(find.text('Review lecture notes'), findsNothing);
   });
 
@@ -254,21 +261,21 @@ void main() {
         find.text('Tarteeb could not start. Please try again.'),
         findsOneWidget,
       );
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byTooltip('Tools'), findsNothing);
       store.fail = false;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to Tarteeb'), findsOneWidget);
+      expect(find.text('Let’s Start'), findsOneWidget);
       store.fail = true;
-      await finishIntroduction(tester, mode: 'Personal');
+      await tapVisible(tester, find.text('Let’s Start'));
       expect(
         find.text('Your setup could not be saved. Please try again.'),
         findsOneWidget,
       );
       expect(navigation.onboarded, isFalse);
       store.fail = false;
-      await tapVisible(tester, find.text('Continue with Personal'));
-      expect(find.text('Personal tasks'), findsOneWidget);
+      await tapVisible(tester, find.text('Let’s Start'));
+      expect(find.text('Task Groups'), findsOneWidget);
     },
   );
 
@@ -280,7 +287,7 @@ void main() {
     expect(find.text('Page not found'), findsOneWidget);
     await tester.tap(find.text('Go to home'));
     await tester.pumpAndSettle();
-    expect(find.text('Campus tasks'), findsOneWidget);
+    expect(find.text('View Tasks'), findsOneWidget);
   });
 
   test(

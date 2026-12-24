@@ -96,7 +96,7 @@ void main() {
           .toString();
       expect(Uri.parse(location).queryParameters, {
         'q': 'SCHEMA',
-        'mode': 'campus',
+        'mode': 'all',
         'status': 'toDo',
         'priority': 'high',
         'from': '2026-12-03',
@@ -125,16 +125,7 @@ void main() {
         tester.widget<TextField>(field('From date')).controller!.text,
         isEmpty,
       );
-      await tapVisible(tester, find.byType(DropdownButtonFormField<TaskMode>));
-      await tapVisible(
-        tester,
-        find
-            .descendant(
-              of: find.byType(DropdownMenuItem<TaskMode>),
-              matching: find.text('Personal'),
-            )
-            .last,
-      );
+      expect(find.byType(DropdownButtonFormField<TaskMode>), findsNothing);
       await tester.enterText(field('Search content'), 'Groceries');
       await tapVisible(tester, find.text('Apply filters'));
       expect(find.widgetWithText(ListTile, 'Groceries'), findsOneWidget);

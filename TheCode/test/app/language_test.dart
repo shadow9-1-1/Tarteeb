@@ -17,7 +17,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await tester.pumpWidget(createApp(config));
     await tester.pumpAndSettle();
-    final context = tester.element(find.text('مرحبًا بك في ترتيب'));
+    final context = tester.element(find.text('لنبدأ'));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(
       context.displayDate('2026-12-22'),
@@ -27,19 +27,19 @@ void main() {
     await tapVisible(tester, find.byTooltip('اللغة'));
     await tester.tapAt(tester.getCenter(find.text('English')));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to Tarteeb'), findsOneWidget);
+    expect(find.text('Let’s Start'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(createApp(config));
     await tester.pumpAndSettle();
     expect(
-      Directionality.of(tester.element(find.text('Get started'))),
+      Directionality.of(tester.element(find.text('Let’s Start'))),
       TextDirection.ltr,
     );
     await tapVisible(tester, find.byTooltip('Language'));
     await tester.tapAt(tester.getCenter(find.text('System language')));
     await tester.pumpAndSettle();
-    expect(find.text('ابدأ الآن'), findsOneWidget);
+    expect(find.text('لنبدأ'), findsOneWidget);
   });
 
   testWidgets('RTL mirrors workspace navigation and preserves the task draft', (
@@ -47,19 +47,18 @@ void main() {
   ) async {
     await tester.pumpWidget(createApp(config));
     await enterDemo(tester);
+    await tapVisible(tester, find.byTooltip('Tools'));
     await tapVisible(tester, find.byTooltip('Language'));
     await tester.tapAt(tester.getCenter(find.text('العربية')));
     await tester.pumpAndSettle();
-    expect(find.text('يومك الجامعي'), findsOneWidget);
+    expect(find.text('التخطيط'), findsOneWidget);
     expect(
-      tester.getCenter(find.text('الجامعة')).dx,
-      greaterThan(tester.getCenter(find.text('شخصي')).dx),
+      tester.getCenter(find.byTooltip('الرئيسية')).dx,
+      greaterThan(tester.getCenter(find.byTooltip('الأدوات')).dx),
     );
-    await tapVisible(tester, find.text('شخصي'));
-    expect(find.text('يومك الشخصي'), findsOneWidget);
-    await tapVisible(tester, find.text('المهام الشخصية'));
-    await tapVisible(tester, find.text('مهمة جديدة'));
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'إنشاء مهمة'));
+    await tapVisible(tester, find.byTooltip('إضافة'));
+    await tapVisible(tester, find.widgetWithText(ListTile, 'إضافة مهمة'));
+    await tapVisible(tester, find.byTooltip('إنشاء مهمة'));
     expect(find.text('أدخل عنوان المهمة.'), findsOneWidget);
     final title = find.byType(TextFormField).first;
     await tester.enterText(title, 'Campus • ملاحظاتي');
@@ -72,20 +71,22 @@ void main() {
       'Campus • ملاحظاتي',
     );
     expect(Directionality.of(tester.element(title)), TextDirection.ltr);
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Create task'));
-    expect(find.text('Campus • ملاحظاتي'), findsOneWidget);
-    // The list restores its scroll position. The confirmation is at the top.
-    await tester.drag(find.text('Personal tasks'), const Offset(0, 480));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byTooltip('Create task'));
     expect(find.text('Task created.'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Tools'));
     await tapVisible(tester, find.byTooltip('Language'));
     await tester.tapAt(tester.getCenter(find.text('العربية')));
     await tester.pumpAndSettle();
-    expect(find.text('تم إنشاء المهمة.'), findsOneWidget);
-    await tester.dragUntilVisible(
+    await tapVisible(tester, find.byTooltip('المهام'));
+    await tester.scrollUntilVisible(
       find.text('Campus • ملاحظاتي'),
-      find.byType(CustomScrollView),
-      const Offset(0, -150),
+      180,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.pumpAndSettle();
     expect(find.text('Campus • ملاحظاتي'), findsOneWidget);
@@ -98,32 +99,31 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await tester.pumpWidget(createApp(config));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to Tarteeb'), findsOneWidget);
+    expect(find.text('Let’s Start'), findsOneWidget);
     await tapVisible(tester, find.byTooltip('Language'));
     await tester.tapAt(const Offset(10, 500));
     await tester.pumpAndSettle();
     expect(find.text('العربية'), findsNothing);
-    expect(find.text('Welcome to Tarteeb'), findsOneWidget);
+    expect(find.text('Let’s Start'), findsOneWidget);
   });
 
-  testWidgets(
-    'narrow Arabic intro and privacy screen remain usable at large text',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(createApp(config));
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.byTooltip('Language'));
-      await tester.tapAt(tester.getCenter(find.text('العربية')));
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('ابدأ الآن'));
-      expect(find.text('خططك من اختيارك.'), findsOneWidget);
-      await tapVisible(tester, find.text('اختر مساحتك'));
-      expect(find.text('اختر مساحة البداية'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('narrow Arabic intro and planner remain usable at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(createApp(config));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byTooltip('Language'));
+    await tester.tapAt(tester.getCenter(find.text('العربية')));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('لنبدأ'));
+    expect(find.text('عرض المهام'), findsOneWidget);
+    await tapVisible(tester, find.text('عرض المهام'));
+    expect(find.byTooltip('الأدوات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

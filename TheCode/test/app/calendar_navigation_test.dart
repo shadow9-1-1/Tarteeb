@@ -49,7 +49,7 @@ void main() {
               as GoRouter;
       expect(router.routeInformationProvider.value.uri.path, '/$mode/calendar');
       expect(AppRoutes.destination('/$mode/calendar'), '/$mode/calendar');
-      expect(find.byTooltip('Calendar'), findsOneWidget);
+      expect(find.text('Refresh calendar'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     });

@@ -148,7 +148,7 @@ void main() {
     'dashboard opens a sorted current week, links the right course and keeps the week across modes',
     (tester) async {
       final router = await mount(tester, path: '/campus');
-      await tapVisible(tester, find.text('Weekly timetable'));
+      await openTool(tester, 'Timetable');
       expect(find.text('Nov 30 – Dec 6, 2026'), findsOneWidget);
       expect(find.text('Africa/Cairo'), findsOneWidget);
       expect(find.text('Lecture · A101 · Fall'), findsOneWidget);
@@ -168,10 +168,11 @@ void main() {
       expect(find.text('CS402 · App Development'), findsOneWidget);
       await tapVisible(tester, find.text('Weekly timetable'));
       expect(find.text('Monday · Dec 7'), findsOneWidget);
-      await tapVisible(tester, find.text('Personal'));
+      await tapVisible(tester, find.byTooltip('Home'));
       expect(find.byType(TimetableScreen), findsNothing);
       expect(find.text('Weekly timetable'), findsNothing);
-      await tapVisible(tester, find.text('Campus'));
+      router.go('/campus/classes?week=2026-12-07');
+      await tester.pumpAndSettle();
       expect(find.text('Monday · Dec 7'), findsOneWidget);
       await tapVisible(tester, find.byTooltip('Next week'));
       expect(find.text('No classes this week'), findsOneWidget);
@@ -184,7 +185,7 @@ void main() {
   );
 
   testWidgets(
-    'switching modes while records load preserves the selected week',
+    'returning through a timetable link preserves the selected week without a profile write',
     (tester) async {
       tester.view.physicalSize = const Size(384, 683);
       tester.view.devicePixelRatio = 1;
@@ -206,30 +207,22 @@ void main() {
         await settings.sessions.close();
       });
       await navigation.initialize();
-      await mount(
+      final router = await mount(
         tester,
         path: '/campus/classes?week=2026-12-07',
         navigation: navigation,
       );
       await tester.ensureVisible(find.byTooltip('Next week'));
       await tester.pumpAndSettle();
-      Future<void> switchMode(String label) async {
-        store.readGate = Completer<void>();
-        settings.writeGate = Completer<void>();
-        await tester.tap(find.text(label));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(find.byType(LinearProgressIndicator), findsOneWidget);
-        settings.writeGate!.complete();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        store.readGate!.complete();
-        await tester.pumpAndSettle();
-      }
-
-      await switchMode('Personal');
+      await tapVisible(tester, find.byTooltip('Home'));
       expect(find.byType(TimetableScreen), findsNothing);
-      await switchMode('Campus');
+      store.readGate = Completer<void>();
+      router.go('/campus/classes?week=2026-12-07');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      store.readGate!.complete();
+      await tester.pumpAndSettle();
+      expect(settings.writes, 0);
       expect(find.text('Monday · Dec 7'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

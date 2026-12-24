@@ -60,6 +60,7 @@ void main() {
       await tapVisible(tester, find.text('Add checklist item'));
       await tester.enterText(find.byType(TextFormField).last, 'Tickets');
       await tapVisible(tester, flow.action('Create task'));
+      await tapVisible(tester, find.text('All dates'));
       await tester.scrollUntilVisible(
         find.text('0 of 2 checklist items complete'),
         160,

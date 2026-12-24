@@ -10,7 +10,6 @@ import 'package:tarteeb/app/routing/app_routes.dart';
 import 'package:tarteeb/app/tarteeb_app.dart';
 import 'package:tarteeb/features/personal/application/personal_providers.dart';
 import 'package:tarteeb/features/personal/domain/personal_data.dart';
-import 'package:tarteeb/features/personal/presentation/personal_widgets.dart';
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
 import 'package:tarteeb/features/shared/tasks/data/in_memory_task_repository.dart';
 import 'package:tarteeb/features/shared/tasks/domain/task.dart';
@@ -67,7 +66,7 @@ class RetryTasks extends ReadOnlyTaskRepository {
 
 void main() {
   testWidgets(
-    'daily progress uses shared tasks and every quick action navigates',
+    'daily progress combines both sources and links to details and planner',
     (tester) async {
       tester.view.physicalSize = const Size(900, 1200);
       tester.view.devicePixelRatio = 1;
@@ -75,71 +74,60 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await mount(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Your personal day'), findsOneWidget);
-      expect(find.text('2 of 6 tasks complete'), findsOneWidget);
-      expect(find.text('33%'), findsOneWidget);
-      expect(find.text('25 min'), findsOneWidget);
-      expect(find.text('2 of 3 habits complete'), findsOneWidget);
-      expect(find.text('Review lecture notes'), findsNothing);
-      for (final label in ['Personal tasks', 'View all tasks']) {
-        await tapVisible(tester, find.text(label));
-        expect(
-          router(tester).routeInformationProvider.value.uri.path,
-          '/personal/tasks',
-        );
-        expect(find.text('Prepare for Monday'), findsOneWidget);
-        expect(find.text('Completed'), findsNWidgets(2));
-        expect(find.text('To do'), findsNWidgets(4));
-        await tapVisible(tester, find.text('Personal dashboard'));
-      }
+      expect(find.text('Task Groups'), findsOneWidget);
+      expect(find.text('25%'), findsWidgets);
+      await openTaskList(tester);
+      expect(find.text('Review lecture notes'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Pick up groceries'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tapVisible(tester, find.text('Pick up groceries'));
       expect(
         router(tester).routeInformationProvider.value.uri.path,
         '/personal/tasks/personal-3',
       );
-      await tapVisible(tester, find.text('Back to Personal tasks'));
-      await tapVisible(tester, find.text('Personal dashboard'));
-      for (final label in ['Open planner', 'See focus plan']) {
-        await tapVisible(tester, find.text(label));
-        expect(
-          router(tester).routeInformationProvider.value.uri.path,
-          '/personal/planner',
-        );
-        expect(find.text('Personal planner'), findsOneWidget);
-        expect(find.text('Unplanned tasks'), findsOneWidget);
-        await tapVisible(tester, find.text('Personal dashboard'));
-      }
+      await tapVisible(tester, find.text('Back to tasks'));
+      await openTool(tester, 'Planner');
+      expect(
+        router(tester).routeInformationProvider.value.uri.path,
+        '/personal/planner',
+      );
+      expect(find.text('Planner'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
   for (final path in ['/personal/tasks', '/personal/planner']) {
-    testWidgets(
-      '$path is guarded, restored after login and retained across modes',
-      (tester) async {
-        var requests = 0;
-        await mount(
-          tester,
-          path: path,
-          signedIn: false,
-          source: () async {
-            requests++;
-            return samplePersonal;
-          },
-        );
-        await tester.pumpAndSettle();
-        expect(requests, 0);
-        expect(find.text('Sign in to Tarteeb'), findsOneWidget);
-        await tapVisible(tester, find.text('Enter demo workspace'));
-        expect(router(tester).routeInformationProvider.value.uri.path, path);
-        await tester.tap(find.text('Campus'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Personal'));
-        await tester.pumpAndSettle();
-        expect(router(tester).routeInformationProvider.value.uri.path, path);
-        expect(AppRoutes.destination(path), path);
-      },
-    );
+    testWidgets('$path is guarded and can be reopened from the planner', (
+      tester,
+    ) async {
+      var requests = 0;
+      await mount(
+        tester,
+        path: path,
+        signedIn: false,
+        source: () async {
+          requests++;
+          return samplePersonal;
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(requests, 0);
+      expect(find.text('Sign in to Tarteeb'), findsOneWidget);
+      await tapVisible(tester, find.text('Enter demo workspace'));
+      expect(router(tester).routeInformationProvider.value.uri.path, path);
+      await tapVisible(tester, find.byTooltip('Home').first);
+      expect(find.text('View Tasks'), findsOneWidget);
+      if (path.endsWith('tasks')) {
+        await tapVisible(tester, find.byTooltip('Tasks'));
+      } else {
+        await openTool(tester, 'Planner');
+      }
+      expect(router(tester).routeInformationProvider.value.uri.path, path);
+      expect(AppRoutes.destination(path), path);
+    });
   }
 
   testWidgets('personal data can load, fail safely and retry to empty', (
@@ -149,6 +137,7 @@ void main() {
     var calls = 0;
     await mount(
       tester,
+      path: '/personal/upcoming',
       source: () {
         calls++;
         return calls == 1 ? pending.future : Future.value(const PersonalData());
@@ -156,21 +145,19 @@ void main() {
       repository: InMemoryTaskRepository([]),
     );
     await tester.pump();
-    expect(find.text('Loading your personal day'), findsOneWidget);
+    expect(find.text('Loading your plan'), findsOneWidget);
     pending.completeError(StateError('Private provider details'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Private provider'), findsNothing);
     await tapVisible(tester, find.text('Retry'));
     expect(calls, 2);
-    expect(find.text('0 of 0 tasks complete'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
-    expect(find.text('Your daily habits will appear here.'), findsOneWidget);
-    await tapVisible(tester, find.text('Open planner'));
-    expect(find.text('No tasks scheduled'), findsOneWidget);
+    expect(find.text('Room for what matters'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Home'));
+    expect(find.text('Your day is clear'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('task errors retry independently of focus and habits', (
+  testWidgets('task errors retry both sources and recover the planner', (
     tester,
   ) async {
     final repository = RetryTasks();
@@ -181,10 +168,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Private task'), findsNothing);
-    expect(find.text('25 min'), findsOneWidget);
-    await tapVisible(tester, find.text('Retry tasks'));
-    expect(repository.calls, 2);
-    expect(find.text('2 of 6 tasks complete'), findsOneWidget);
+    await tapVisible(tester, find.text('Retry'));
+    expect(repository.calls, 4);
+    expect(find.text('25%'), findsWidgets);
   });
 
   test('progress handles empty and fully completed Personal tasks', () async {
@@ -255,31 +241,22 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             if (path == '/personal') {
-              await tester.scrollUntilVisible(
-                find.text('Your personal day'),
-                100,
-              );
-              await tester.pumpAndSettle();
-              final progress = tester.getTopLeft(
-                find.byType(PersonalProgressCard),
-              );
-              final focus = tester.getTopLeft(find.byType(PersonalFocusCard));
-              if (size.width >= 800 && scale == 1) {
-                expect(focus.dy, progress.dy);
-                expect(focus.dx, greaterThan(progress.dx));
-              } else {
-                expect(focus.dy, greaterThan(progress.dy));
-              }
+              expect(find.text('View Tasks'), findsOneWidget);
+              expect(find.byTooltip('Tools'), findsOneWidget);
             }
             for (final paragraph in tester.renderObjectList<RenderParagraph>(
               find.byType(RichText),
             )) {
-              expect(paragraph.didExceedMaxLines, isFalse);
+              expect(
+                paragraph.didExceedMaxLines,
+                isFalse,
+                reason: '$path ${paragraph.text.toPlainText()}',
+              );
               final painter = TextPainter(
                 text: paragraph.text,
                 textDirection: paragraph.textDirection,
                 textScaler: paragraph.textScaler,
-              )..layout(maxWidth: paragraph.size.width);
+              )..layout(maxWidth: paragraph.constraints.maxWidth);
               expect(
                 paragraph.size.height + 0.01,
                 greaterThanOrEqualTo(painter.height),

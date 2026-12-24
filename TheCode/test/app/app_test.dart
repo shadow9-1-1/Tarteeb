@@ -35,33 +35,30 @@ Future<Widget> appWith(TaskRepository repository) async => ProviderScope(
 
 void main() {
   setUp(mockNavigationPreferences);
-  testWidgets('explicit development app works offline and switches modes', (
+  testWidgets('explicit development app shows both task sources offline', (
     tester,
   ) async {
     await tester.pumpWidget(
       createApp(const AppConfig(AppEnvironment.development)),
     );
     await enterDemo(tester);
-    expect(find.text('Your campus day'), findsOneWidget);
-    await tapVisible(tester, find.text('Campus tasks'));
-    expect(find.text('Campus tasks'), findsOneWidget);
-    // Workspace actions and device-feedback banners can push the lazy list
-    // below the initial viewport. Verify the task through normal scrolling.
-    await tester.scrollUntilVisible(
-      find.text('Review lecture notes'),
-      120,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Review lecture notes'), findsOneWidget);
-    await tester.tap(find.text('Personal'));
-    await tester.pumpAndSettle();
-    expect(find.text('Personal tasks'), findsOneWidget);
-    expect(find.text('Review lecture notes'), findsNothing);
-    expect(find.text('Your personal day'), findsOneWidget);
-    expect(find.text('2 of 6 tasks complete'), findsOneWidget);
-    await tester.tap(find.text('Campus'));
-    await tester.pumpAndSettle();
-    expect(find.text('Review lecture notes'), findsOneWidget);
+    expect(find.text('View Tasks'), findsOneWidget);
+    await openTaskList(tester);
+    for (final title in ['Review lecture notes', 'Pick up groceries']) {
+      await tester.scrollUntilVisible(
+        find.text(title),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text(title), findsOneWidget);
+    }
+    await tapVisible(tester, find.byTooltip('Home').first);
+    expect(find.text('View Tasks'), findsOneWidget);
   });
 
   testWidgets('loading transitions to error and explicit retry recovers', (
@@ -71,6 +68,7 @@ void main() {
     final retryRequest = Completer<List<Task>>();
     var calls = 0;
     final repository = CallbackTaskRepository((mode) {
+      if (mode == TaskMode.personal) return Future.value([]);
       calls++;
       return calls == 1 ? firstRequest.future : retryRequest.future;
     });
@@ -96,7 +94,7 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
-  testWidgets('late Campus response cannot replace Personal tasks', (
+  testWidgets('a late response is merged with the other task source', (
     tester,
   ) async {
     final campus = Completer<List<Task>>();
@@ -107,17 +105,17 @@ void main() {
       ];
     });
     await tester.pumpWidget(await appWith(repository));
-    await tester.tap(find.text('Personal'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(find.text('Loading tasks'), findsOneWidget);
     campus.complete([
       const Task(id: 'c', title: 'Campus plan', mode: TaskMode.campus),
     ]);
     await tester.pumpAndSettle();
     expect(find.text('Personal plan'), findsOneWidget);
-    expect(find.text('Campus plan'), findsNothing);
+    expect(find.text('Campus plan'), findsOneWidget);
   });
 
-  testWidgets('small viewport with large text can render and switch modes', (
+  testWidgets('small viewport with large text can render and open tools', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 568);
@@ -129,9 +127,9 @@ void main() {
     await tester.pumpWidget(await appWith(InMemoryTaskRepository(demoTasks)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Personal'));
+    await tester.tap(find.byTooltip('Tools'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Personal tasks'), findsOneWidget);
+    expect(find.text('Planning'), findsOneWidget);
   });
 }

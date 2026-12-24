@@ -24,6 +24,8 @@ void main() {
       expect(find.text('Enter a due date.'), findsOneWidget);
       await t.enterText(find.byType(TextFormField).at(1), '2096-02-29');
       await tapVisible(t, action('Create task'));
+      await tapVisible(t, find.text('All dates'));
+      await tapVisible(t, find.text('Laundry'));
       expect(find.text('Due 2096-02-29 · Weekly'), findsOneWidget);
       final task = (await repo.fetchTasks(TaskMode.personal)).single;
       expect(task.repeat!.frequency, RepeatFrequency.weekly);

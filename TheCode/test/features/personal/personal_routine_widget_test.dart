@@ -86,7 +86,7 @@ void main() {
     (t) async {
       viewport(t, const Size(600, 1500));
       await mount(t, path: '/personal');
-      await tap(t, 'Routines');
+      await openTool(t, 'Routines');
       expect(find.textContaining('No routines yet'), findsOneWidget);
       await tap(t, 'Add routine');
       await tap(t, 'Save routine');
@@ -100,9 +100,9 @@ void main() {
       expect(find.text('Coffee break'), findsOneWidget);
       expect(find.text('Custom'), findsOneWidget);
       await tap(t, 'Grind beans');
-      await tap(t, 'Personal dashboard');
-      expect(find.text('Next step · Brew'), findsOneWidget);
-      await tap(t, 'Today’s routines');
+      await tapVisible(t, find.byTooltip('Home'));
+      await openTool(t, 'Routines');
+      expect(find.text('Brew'), findsOneWidget);
       expect(find.text('1 of 2 steps complete'), findsOneWidget);
       await tap(t, 'Brew');
       expect(find.text('2 of 2 steps complete'), findsOneWidget);

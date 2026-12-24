@@ -64,15 +64,13 @@ class TaskChecklistEditor extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text('${context.tr(_item)} ${index + 1}'),
               TextFormField(
                 key: ValueKey('checklist-title-${items[index].id}'),
                 initialValue: items[index].title,
                 enabled: enabled,
                 maxLines: null,
-                decoration: InputDecoration(
-                  labelText: '${context.tr(_item)} ${index + 1}',
-                  errorMaxLines: 4,
-                ),
+                decoration: const InputDecoration(errorMaxLines: 4),
                 validator: (value) =>
                     !_checklist && (value ?? '').trim().isEmpty
                     ? context.tr("Enter a {0} title.", [

@@ -108,8 +108,7 @@ void main() {
     (t) async {
       viewport(t, const Size(800, 1700));
       await mount(t, '/personal');
-      expect(find.text('1 of 2'), findsOneWidget);
-      await tapVisible(t, find.text('View summary'));
+      await openTool(t, 'Summary');
       expect(metric(t, 'Recorded focus time'), '0h 5m 5s');
       expect(metric(t, 'Completed tasks'), '1');
       expect(find.text('50% of scheduled habit days complete'), findsOneWidget);

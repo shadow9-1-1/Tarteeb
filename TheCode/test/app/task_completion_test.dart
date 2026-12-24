@@ -8,7 +8,7 @@ import 'package:tarteeb/core/state/app_clock.dart';
 import 'package:tarteeb/features/shared/dashboard/application/dashboard_view_model.dart';
 import 'package:tarteeb/features/shared/dashboard/domain/dashboard.dart';
 import 'package:tarteeb/features/shared/dashboard/domain/dashboard_repository.dart';
-import 'package:tarteeb/features/shared/dashboard/presentation/mode_dashboard_screen.dart';
+import 'package:tarteeb/features/shared/tasks/presentation/task_completion_control.dart';
 import 'package:tarteeb/features/shared/planning/application/planning_providers.dart';
 import 'package:tarteeb/features/shared/planning/domain/planning_document.dart';
 import 'package:tarteeb/features/shared/tasks/application/task_providers.dart';
@@ -82,15 +82,16 @@ Future<void> mount(
   await tester.pumpAndSettle();
 }
 
-int count(WidgetTester tester, String label) => tester
-    .widgetList<DashboardCountCard>(find.byType(DashboardCountCard))
-    .firstWhere((card) => card.label == label)
-    .count;
-
+Finder checkbox(String id) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) => w is TaskCompletionControl && w.task.id == id,
+  ),
+  matching: find.byType(Checkbox),
+);
 void main() {
   for (final mode in TaskMode.values) {
     testWidgets(
-      '${mode.name}: list completion and detail reopening update only that dashboard',
+      '${mode.name}: list completion and detail reopening update the correct record',
       (tester) async {
         flow.viewport(tester, const Size(900, 1500));
         final other = mode == TaskMode.campus
@@ -107,24 +108,18 @@ void main() {
           Task(id: 'other', title: 'Other mode', mode: other),
         ]);
         await mount(tester, tasks, '/${mode.name}/tasks');
+        await tapVisible(tester, find.text('All dates'));
         expect(find.text('Overdue'), findsOneWidget);
-        await tapVisible(tester, find.byType(Checkbox));
+        await tapVisible(tester, checkbox('opaque'));
         expect(
           flow.router(tester).routeInformationProvider.value.uri.path,
           '/${mode.name}/tasks',
         );
         expect(find.text('Overdue'), findsNothing);
-        expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-        flow.router(tester).go('/${mode.name}');
-        await tester.pumpAndSettle();
-        expect(
-          (
-            count(tester, 'Open tasks'),
-            count(tester, 'Completed tasks'),
-            count(tester, 'Overdue tasks'),
-          ),
-          (0, 1, 0),
-        );
+        expect(tester.widget<Checkbox>(checkbox('opaque')).value, isTrue);
+        expect(tester.widget<Checkbox>(checkbox('other')).value, isFalse);
+        expect((await tasks.fetchTasks(mode)).single.isCompleted, isTrue);
+        expect((await tasks.fetchTasks(other)).single.isCompleted, isFalse);
         flow.router(tester).go('/${mode.name}/tasks/opaque');
         await tester.pumpAndSettle();
         await tapVisible(tester, flow.action('Reopen task'));
@@ -135,22 +130,12 @@ void main() {
           (reopened.status, reopened.dueDate),
           (TaskStatus.toDo, '2026-12-01'),
         );
-        flow.router(tester).go('/${mode.name}');
+        flow.router(tester).go('/${other.name}/tasks');
         await tester.pumpAndSettle();
-        expect(
-          (
-            count(tester, 'Open tasks'),
-            count(tester, 'Completed tasks'),
-            count(tester, 'Overdue tasks'),
-          ),
-          (1, 0, 1),
-        );
-        flow.router(tester).go('/${other.name}');
-        await tester.pumpAndSettle();
-        expect(
-          (count(tester, 'Open tasks'), count(tester, 'Completed tasks')),
-          (1, 0),
-        );
+        await tapVisible(tester, find.text('All dates'));
+        expect(tester.widget<Checkbox>(checkbox('opaque')).value, isFalse);
+        expect(find.text('Overdue'), findsOneWidget);
+        expect(tester.widget<Checkbox>(checkbox('other')).value, isFalse);
         expect(tester.takeException(), isNull);
       },
     );
@@ -162,6 +147,7 @@ void main() {
       flow.viewport(tester, const Size(900, 1500));
       final tasks = PendingStatusTasks()..gate = Completer<void>();
       await mount(tester, tasks, '/campus/tasks');
+      await tapVisible(tester, find.text('All dates'));
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
       expect(find.text('Updating status'), findsOneWidget);
@@ -181,11 +167,9 @@ void main() {
       await tapVisible(tester, find.byType(Checkbox));
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
       expect(find.text('Overdue'), findsNothing);
-      flow.router(tester).go('/campus');
-      await tester.pumpAndSettle();
       expect(
-        (count(tester, 'Open tasks'), count(tester, 'Completed tasks')),
-        (0, 1),
+        (await tasks.fetchTasks(TaskMode.campus)).single.isCompleted,
+        isTrue,
       );
     },
   );
@@ -202,6 +186,7 @@ void main() {
       clock: () => now,
       persistent: true,
     );
+    await tapVisible(tester, find.text('All dates'));
     expect(find.text('Overdue'), findsNothing);
     now = DateTime.utc(2026, 12, 1, 22);
     await tester.pump(const Duration(minutes: 1));

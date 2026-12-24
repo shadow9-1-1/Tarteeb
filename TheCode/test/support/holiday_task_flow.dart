@@ -129,7 +129,13 @@ void holidayTaskFlowTests() {
               await tester.scrollUntilVisible(
                 find.text(title),
                 180,
-                scrollable: find.byType(Scrollable).last,
+                scrollable: find
+                    .byWidgetPredicate(
+                      (widget) =>
+                          widget is Scrollable &&
+                          widget.axisDirection == AxisDirection.down,
+                    )
+                    .last,
                 maxScrolls: 20,
               );
               await tester.pumpAndSettle();

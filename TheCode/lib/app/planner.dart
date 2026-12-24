@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/repository_state_view.dart';
+import '../features/shared/tasks/presentation/task_completion_control.dart';
+import '../features/shared/tasks/presentation/task_overdue_indicator.dart';
 import '../features/personal/application/project_providers.dart';
 import '../features/shared/calendar/domain/calendar.dart';
 import '../features/shared/planning/domain/planning_document.dart';
@@ -87,6 +90,7 @@ final _planProvider = Provider.autoDispose<AsyncValue<_Plan>>((ref) {
       ref.watch(accountSettingsStateProvider).asData?.value.settings.timeZone ??
       'UTC';
   for (final list in lists) {
+    if (list.isLoading) return const AsyncLoading();
     if (list.hasError) return AsyncError(list.error!, list.stackTrace!);
     if (!list.hasValue) return const AsyncLoading();
   }
@@ -112,29 +116,17 @@ class _PlannerData extends ConsumerWidget {
   const _PlannerData(this.builder);
   final Widget Function(_Plan) builder;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(_planProvider)
-      .when(
-        data: builder,
-        loading: () => const SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator()),
+  Widget build(BuildContext context, WidgetRef ref) =>
+      RepositoryStateView<_Plan>(
+        state: ref.watch(_planProvider),
+        sliver: true,
+        loadingLabel: context.tr('Loading tasks'),
+        errorMessage: context.tr(
+          'Tasks could not be loaded. Please try again.',
         ),
-        error: (_, _) => SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.tr("Could not load tasks.")),
-                TextButton(
-                  onPressed: () => _refresh(ref),
-                  child: Text(context.tr("Retry")),
-                ),
-              ],
-            ),
-          ),
-        ),
+        retryLabel: context.tr('Retry'),
+        onRetry: () => _refresh(ref),
+        builder: builder,
       );
 }
 
@@ -196,8 +188,6 @@ class PlannerHome extends ConsumerWidget {
                                   ? 'Tarteeb'
                                   : user,
                               style: type.titleLarge,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -572,7 +562,7 @@ class _ActiveCard extends StatelessWidget {
     final tone = colors[index % colors.length];
     final checklist = task.checklist;
     return SizedBox(
-      width: MediaQuery.textScalerOf(context).scale(16) * 2 + 184,
+      width: MediaQuery.textScalerOf(context).scale(16) * 2 + 232,
       child: _Tile(
         fill: Color.alphaBlend(
           tone.withValues(

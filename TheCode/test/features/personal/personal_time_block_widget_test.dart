@@ -139,7 +139,7 @@ void main() {
       expect(find.text('Read'), findsOneWidget);
       expect(find.text('2028-02-29 09:00 – 2028-02-29 10:00'), findsOneWidget);
       await go(tester, '/personal');
-      expect(find.text('Read'), findsOneWidget);
+      expect(find.text('View Tasks'), findsOneWidget);
       await go(tester, '/personal/calendar');
       await tap(tester, 'Day');
       expect(find.text('Read'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
       expect(find.text('Tomorrow'), findsOneWidget);
       expect(find.text('Read'), findsNothing);
       await go(tester, '/campus/calendar');
-      expect(find.text('Campus calendar'), findsOneWidget);
+      expect(find.text('Study calendar'), findsOneWidget);
       expect(find.text('Add time block'), findsNothing);
       expect(find.text('Read'), findsNothing);
       await go(tester, '/personal/planner');

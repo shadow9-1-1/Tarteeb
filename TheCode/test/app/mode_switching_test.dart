@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +20,7 @@ import '../support/registration_backend.dart';
 
 void main() {
   testWidgets(
-    'authenticated round trip keeps uid and isolates mode lists; failed save retries',
+    'authenticated planner reads both collections without changing profile or session',
     (tester) async {
       final backend = MemoryRegistrationBackend();
       final accounts = AccountRegistrationRepository(backend);
@@ -73,59 +71,20 @@ void main() {
       await tester.pumpAndSettle();
       final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
       expect(find.text('Campus only record'), findsOneWidget);
-      expect(find.text('Personal only record'), findsNothing);
-
-      repository.writeGate = Completer<void>();
-      repository.failWrite = true;
-      await tester.tap(find.text('Personal').last);
-      await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        0,
-      );
-      expect(
-        tester
-            .widgetList<NavigationDestination>(
-              find.byType(NavigationDestination),
-            )
-            .every((d) => !d.enabled),
-        isTrue,
-      );
-      await tester.tap(find.text('Personal').last);
-      expect(repository.writes, 1);
-      repository.writeGate!.complete();
-      await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, '/campus/tasks');
-      expect(find.textContaining('could not be confirmed'), findsOneWidget);
-      repository.failWrite = false;
-      await tester.tap(find.text('Personal').last);
-      await tester.pumpAndSettle();
-      expect(accounts.readyOwnerId, uid);
-      router.go('/personal/tasks');
-      await tester.pumpAndSettle();
       expect(find.text('Personal only record'), findsOneWidget);
-      expect(find.text('Campus only record'), findsNothing);
-
-      await tester.tap(find.text('Campus').last);
-      await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, '/campus/tasks');
+      await tapVisible(tester, find.byTooltip('Home').first);
+      expect(find.text('Task Groups'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Tasks'));
+      expect(router.routeInformationProvider.value.uri.path, '/personal/tasks');
+      expect(find.text('Personal only record'), findsOneWidget);
       expect(find.text('Campus only record'), findsOneWidget);
-      expect(find.text('Personal only record'), findsNothing);
       expect(accounts.readyOwnerId, uid);
       expect(backend.creates, 1);
       expect(backend.signIns, 0);
       expect(backend.signOuts, 0);
       expect(repository.profiles[uid]!['defaultMode'], 'campus');
-      expect(repository.profiles[uid]!['lastMode'], 'campus');
-      // A late save must not navigate back into either protected branch.
-      repository.writeGate = Completer<void>();
-      await tester.tap(find.text('Personal').last);
-      await tester.pump();
-      await tester.tap(find.byTooltip('Sign out'));
-      await tester.pumpAndSettle();
-      repository.writeGate!.complete();
-      await tester.pumpAndSettle();
+      expect(repository.writes, 0);
+      await openTool(tester, 'Sign out');
       expect(accounts.readyOwnerId, isNull);
       expect(router.routeInformationProvider.value.uri.path, '/sign-in');
       expect(find.text('Campus only record'), findsNothing);

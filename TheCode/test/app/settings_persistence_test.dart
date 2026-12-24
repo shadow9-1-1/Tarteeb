@@ -19,7 +19,7 @@ void main() {
       const config = AppConfig(AppEnvironment.development);
       await tester.pumpWidget(createApp(config));
       await enterDemo(tester);
-      await tester.tap(find.text('Personal'));
+      await tester.tap(find.byTooltip('Tasks'));
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MaterialApp)),
@@ -48,7 +48,9 @@ void main() {
       // A persisted preference never restores an authenticated session.
       expect(find.text('Enter demo workspace'), findsOneWidget);
       await enterDemo(tester);
-      expect(find.text('Your personal day'), findsOneWidget);
+      expect(find.byTooltip('Tools'), findsOneWidget);
+      await tapVisible(tester, find.byTooltip('Home').first);
+      expect(find.text('View Tasks'), findsOneWidget);
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.dark,

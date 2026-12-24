@@ -192,7 +192,7 @@ void main() {
       );
       router.go('/personal');
       await tester.pumpAndSettle();
-      expect(find.text('Your personal day'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
       expect(find.text('Find study time'), findsNothing);
       expect(find.text('Habits scheduled today'), findsOneWidget);
       expect(find.text('Active courses'), findsNothing);

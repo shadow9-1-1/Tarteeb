@@ -206,7 +206,7 @@ void main() {
         find.byKey(ValueKey('course-assignment-${task.metadata.id}')),
         findsOneWidget,
       );
-      await tap(tester, find.text('Campus tasks'));
+      await tap(tester, find.text('Tasks'));
       expect(find.text('Assignment report'), findsOneWidget);
       expect(find.text('New assignment'), findsOneWidget);
     },

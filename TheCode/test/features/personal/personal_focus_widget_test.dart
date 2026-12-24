@@ -147,7 +147,7 @@ void main() {
       await tap(tester, find.text('Start focus'));
       await mount(tester, campus: true);
       expect(find.text('Linked task: Read a chapter'), findsNothing);
-      expect(find.text('Open Personal focus'), findsOneWidget);
+      expect(find.text('Open task focus'), findsOneWidget);
       now = now.add(const Duration(seconds: 3));
       await model.finish();
       await tester.pumpAndSettle();

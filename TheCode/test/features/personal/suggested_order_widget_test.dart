@@ -94,7 +94,7 @@ void main() {
       await t.enterText(field('Estimated effort (minutes, optional)'), '45');
       await tapVisible(t, find.text('High'));
       await tapVisible(t, action('Create task'));
-      await tapVisible(t, find.text('Suggested order'));
+      await openTool(t, 'Suggested order');
       expect(find.text('1. Call home'), findsOneWidget);
       expect(find.text('2. Paint'), findsOneWidget);
       expect(find.text('High priority · 45 min'), findsOneWidget);
@@ -109,8 +109,7 @@ void main() {
       expect(find.text('1. Call home'), findsOneWidget);
       router(t).go('/personal');
       await t.pumpAndSettle();
-      expect(find.text('First up · Call home'), findsOneWidget);
-      await tapVisible(t, find.text('Suggested order'));
+      await openTool(t, 'Suggested order');
       expect(find.text('1. Call home'), findsOneWidget);
       router(t).go('/campus/tasks');
       await t.pumpAndSettle();
@@ -149,7 +148,7 @@ void main() {
         const Task(id: 'private', mode: TaskMode.personal, title: 'Private'),
       ]);
       await mount(t, '/campus/tasks');
-      await tapVisible(t, find.text('Task order'));
+      await openTool(t, 'Assignment order');
       expect(find.text('1. Quiz'), findsOneWidget);
       expect(find.text('2. Lab'), findsOneWidget);
       expect(find.textContaining('Private'), findsNothing);
@@ -163,7 +162,7 @@ void main() {
       router(t).pop();
       await t.pumpAndSettle();
       await tapVisible(t, find.text('All tasks'));
-      expect(find.text('Campus tasks'), findsOneWidget);
+      expect(find.text('All dates'), findsOneWidget);
       expect((await repo.fetchTasks(TaskMode.campus)).map((t) => t.id), [
         'lab',
         'quiz',

@@ -208,7 +208,10 @@ void main() {
           '2026-12-15',
         );
         expect(store.reads.keys, [mode]);
-        await tapVisible(tester, find.byTooltip('Summary'));
+        await openTool(
+          tester,
+          mode == TaskMode.campus ? 'Study summary' : 'Summary',
+        );
         expect(
           tester.widget<SummaryScreen>(find.byType(SummaryScreen)).mode,
           mode,

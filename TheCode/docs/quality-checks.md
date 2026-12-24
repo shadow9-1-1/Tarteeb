@@ -18,14 +18,16 @@ Every command runs in `TheCode/`, in this order:
 | Locked dependencies | `flutter pub get --enforce-lockfile` | Fails on an inconsistent lockfile/resolution |
 | Formatter | `dart format --output=none --set-exit-if-changed lib test integration_test tool` | Fails if any checked Dart file needs formatting; never rewrites source |
 | Static analysis | `flutter analyze --no-pub --fatal-infos --fatal-warnings` | Errors, warnings and lint info fail the job |
-| Unit/widget tests | `flutter test --no-pub --reporter expanded` | Any failing test fails the job |
+| Unit/widget tests | `flutter test --no-pub --reporter expanded --concurrency=4` | Any failing test fails the job |
 
 Steps use normal fail-fast behavior: there is no `continue-on-error`, ignored
 exit code or success-only wrapper. Later steps may be skipped after a failure,
 but the **job is failed**, not successful. Formatter/analysis cover device test
 sources too; the test command runs `test/` and does not launch an Android
 emulator. Native integration tests and the existing Firestore security workflow
-remain separate checks. The sequential test setting in `dart_test.yaml` applies.
+remain separate checks. CI runs up to four test suites in parallel. On machines
+with limited memory, omit `--concurrency=4` to use the sequential default in
+`dart_test.yaml`.
 
 ## Required status check
 
@@ -67,7 +69,7 @@ cd TheCode
 flutter pub get --enforce-lockfile
 dart format --output=none --set-exit-if-changed lib test integration_test tool
 flutter analyze --no-pub --fatal-infos --fatal-warnings
-flutter test --no-pub --reporter expanded
+flutter test --no-pub --reporter expanded --concurrency=4
 ```
 
 To fix formatting, run `dart format lib test integration_test tool`, inspect the
