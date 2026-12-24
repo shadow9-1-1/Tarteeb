@@ -89,6 +89,38 @@ Replace `<android-device-id>` with an ID from `flutter devices` (do not type the
 angle brackets). The installed app is **Tarteeb**, ID `com.tarteeb.tarteeb`.
 For the separate offline **Tarteeb Dev** app use `--flavor development`.
 
+To run **Tarteeb with live Firebase** from PowerShell in `TheCode`, use
+
+```powershell
+.\run-android.ps1
+```
+
+The launcher prefers an authorized Android phone, then a running emulator.
+If neither is connected it starts a saved Android emulator. With multiple phones
+or emulators, select a device with `.\run-android.ps1 -Device emulator-5554`
+using the ID from `adb devices`. For USB testing, enable USB debugging and
+accept the computer authorization prompt on your phone.
+
+The script builds the current source, installs it and opens the app. A fresh
+emulator uses a production debug build. A fresh phone uses the signed phone
+build described below. Existing installations keep their build type. If Android
+rejects an update, the launcher stops without uninstalling the app. The command
+exits after launch. Run it again to pick up changes.
+
+To build a signed APK for phone testing, run this in PowerShell from `TheCode`.
+
+```powershell
+.\build-apk.ps1
+```
+
+The script uses live Firebase settings from `config/production.firebase.local.json`.
+It increments the Android build number, signs and verifies the production release,
+then saves `Tarteeb-<version>-build<number>.apk` in Downloads. It uses Android SDK
+Build Tools 36.0.0 and the existing phone-test key and Windows-protected password
+in `%LOCALAPPDATA%\Tarteeb\PhoneTestSigning`. Run it under the Windows account
+that created those files. Keep the key for future updates. Changes you make in
+the installed app affect real Firebase data.
+
 For a quick web run with Chrome installed:
 
 ```sh
